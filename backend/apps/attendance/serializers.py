@@ -83,7 +83,15 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
             return obj._attendance_counts
         from django.db.models import Count, Q
 
-        agg = obj.records.aggregate(
+        rows = obj.records
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        # Students may inspect their own attendance history, but session-wide
+        # totals reveal other students' attendance. Return only their own row.
+        if getattr(user, "role", None) == User.Role.STUDENT:
+            rows = rows.filter(student=user)
+
+        agg = rows.aggregate(
             total=Count("id"),
             present=Count("id", filter=Q(status="PRESENT")),
             late=Count("id", filter=Q(status="LATE")),

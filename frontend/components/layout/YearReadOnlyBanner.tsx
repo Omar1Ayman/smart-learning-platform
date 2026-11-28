@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useAuthStore } from "@/lib/auth/store";
 import { useActiveYearStore } from "@/lib/hooks/useActiveYear";
 
 /**
- * يظهر في أعلى كل صفحة dashboard:
+ * يظهر في أعلى صفحات المالك والمسؤول:
  *   - لا سنة مختارة → تنبيه "اختر السنة"
  *   - السنة ARCHIVED → تنبيه "قراءة فقط"
  *   - السنة ACTIVE / CLOSING → لا شيء
  */
 export function YearReadOnlyBanner() {
+  const role = useAuthStore((s) => s.user?.role);
   const activeYearId = useActiveYearStore((s) => s.activeYearId);
   const activeYearName = useActiveYearStore((s) => s.activeYearName);
   const activeYearStatus = useActiveYearStore((s) => s.activeYearStatus);
+
+  if (role !== "OWNER" && role !== "ADMIN") return null;
 
   if (!activeYearId) {
     return (

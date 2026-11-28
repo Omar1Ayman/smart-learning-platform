@@ -64,6 +64,13 @@ export async function createUser(input: UserInput) {
   return data;
 }
 
+export async function resendUserInvitation(id: string) {
+  const { data } = await apiClient.post<{ detail: string; email: string }>(
+    `/users/${id}/resend-invitation/`
+  );
+  return data;
+}
+
 export interface UserUpdateInput {
   first_name?: string;
   last_name?: string;

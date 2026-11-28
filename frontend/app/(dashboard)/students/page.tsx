@@ -28,6 +28,7 @@ import {
   createUser,
   deleteUser,
   listUsers,
+  resendUserInvitation,
   updateUser,
   type UserUpdateInput,
 } from "@/lib/api/users";
@@ -49,6 +50,7 @@ interface StudentRow {
   last_name: string;
   role: string;
   is_active: boolean;
+  password_setup_pending?: boolean;
   student_code?: string;
   parent_name?: string;
   parent_email?: string;
@@ -186,6 +188,7 @@ export default function StudentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<StudentRow | null>(null);
   const [busyDelete, setBusyDelete] = useState(false);
   const [busyToggleId, setBusyToggleId] = useState<string | null>(null);
+  const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
 
   // --- Grades & Groups ---
   const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades() });
@@ -270,6 +273,19 @@ export default function StudentsPage() {
     }
   }
 
+  async function handleResendInvitation(student: StudentRow) {
+    if (!student.password_setup_pending || busyInvitationId) return;
+    setBusyInvitationId(student.id);
+    try {
+      const result = await resendUserInvitation(student.id);
+      toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
+    } catch (error) {
+      toastError(error, "تعذّر إعادة إرسال الدعوة.");
+    } finally {
+      setBusyInvitationId(null);
+    }
+  }
+
   async function handleDelete() {
     if (!deleteTarget) return;
     setBusyDelete(true);
@@ -286,6 +302,17 @@ export default function StudentsPage() {
   }
 
   const rowActions = (student: StudentRow) => [
+    ...(student.password_setup_pending
+      ? [
+          {
+            label:
+              busyInvitationId === student.id
+                ? "جارٍ إرسال الدعوة..."
+                : "إعادة إرسال رابط تعيين كلمة المرور",
+            onClick: () => handleResendInvitation(student),
+          },
+        ]
+      : []),
     { label: "عرض الملف", onClick: () => router.push(`/students/${student.id}`) },
     { label: "تعديل البيانات", onClick: () => setEditTarget(student) },
     { label: "بطاقة الطالب", onClick: () => router.push(`/students/${student.id}/card`) },
@@ -458,6 +485,11 @@ export default function StudentsPage() {
                                 <p dir="ltr" className="mt-1 max-w-[250px] truncate text-start text-xs text-ink-400">
                                   {student.email}
                                 </p>
+                                {student.password_setup_pending && (
+                                  <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                                    بانتظار تعيين كلمة المرور
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -504,9 +536,16 @@ export default function StudentsPage() {
 
                           {/* Status */}
                           <td className="px-4 py-4">
-                            <StatusBadge variant={student.is_active ? "success" : "danger"} withDot>
-                              {student.is_active ? "نشط" : "معطّل"}
-                            </StatusBadge>
+                            <div className="flex flex-col items-start gap-1.5">
+                              <StatusBadge variant={student.is_active ? "success" : "danger"} withDot>
+                                {student.is_active ? "نشط" : "معطّل"}
+                              </StatusBadge>
+                              {student.password_setup_pending && (
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                                  دعوة معلّقة
+                                </span>
+                              )}
+                            </div>
                           </td>
 
                           {/* Actions */}
@@ -563,6 +602,11 @@ export default function StudentsPage() {
                       <StatusBadge variant={student.is_active ? "success" : "danger"} withDot>
                         {student.is_active ? "نشط" : "معطّل"}
                       </StatusBadge>
+                      {student.password_setup_pending && (
+                        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                          دعوة معلّقة
+                        </span>
+                      )}
                       {student.current_grade_name && (
                         <span className="inline-flex items-center rounded-lg bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent-dark">
                           {student.current_grade_name}

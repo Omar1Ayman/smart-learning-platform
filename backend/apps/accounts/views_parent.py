@@ -33,7 +33,7 @@ def _build_child_summary(student, link):
 
     attendance = (
         AttendanceRecord.objects.for_tenant(student.tenant)
-        .filter(student=student)
+        .filter(student=student, session__status="CLOSED")
         .aggregate(
             total=Count("id"),
             present=Count("id", filter=Q(status="PRESENT")),
@@ -114,7 +114,7 @@ class ParentChildDetailView(TenantContextMixin, APIView):
 
         recent_att = (
             AttendanceRecord.objects.for_tenant(request.tenant)
-            .filter(student=student)
+            .filter(student=student, session__status="CLOSED")
             .select_related("session__group")
             .order_by("-session__date", "-session__start_time")[:20]
         )

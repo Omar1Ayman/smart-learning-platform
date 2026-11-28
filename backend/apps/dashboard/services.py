@@ -19,6 +19,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.assessments.models import Assessment
 from apps.assessments.services import visible_assessments_for_student
+from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.exam_engine.models import ExamAttempt
 from apps.people.models import Enrollment, TeacherAssignment
 
@@ -253,11 +254,72 @@ def teacher_dashboard(tenant, teacher, days=30):
         for a in pending_attempts
     ]
 
+    # Attendance follow-up is scoped to sessions this teacher can see. An
+    # OPEN session is still being marked, so only CLOSED sessions contribute
+    # to absence counts.
+    today = timezone.localdate()
+    attendance_sessions = (
+        AttendanceSession.objects.for_tenant(tenant)
+        .filter(date=today)
+        .filter(
+            Q(teacher=teacher)
+            | Q(group_id__in=narrowed_group_ids)
+            | Q(group__grade_id__in=whole_grade_ids)
+        )
+        .select_related("group")
+        .annotate(
+            absent_count=Count(
+                "records",
+                filter=Q(records__status=AttendanceRecord.Status.ABSENT),
+            )
+        )
+        .distinct()
+    )
+    today_sessions = list(attendance_sessions)
+    open_sessions = [s for s in today_sessions if s.status == AttendanceSession.Status.OPEN]
+    closed_sessions = [s for s in today_sessions if s.status == AttendanceSession.Status.CLOSED]
+    closed_session_ids = [s.id for s in closed_sessions]
+    recent_absence_rows = list(
+        AttendanceRecord.objects.for_tenant(tenant)
+        .filter(
+            session_id__in=closed_session_ids,
+            status=AttendanceRecord.Status.ABSENT,
+        )
+        .select_related("student", "session", "session__group")
+        .order_by("-session__start_time", "student__first_name", "student__email")[:5]
+    )
+    attendance = {
+        "open_sessions_count": len(open_sessions),
+        "closed_sessions_count": len(closed_sessions),
+        "absent_students_count": sum(s.absent_count for s in closed_sessions),
+        "open_sessions": [
+            {
+                "session_id": str(s.id),
+                "group_name": s.group.name,
+                "start_time": s.start_time.strftime("%H:%M"),
+            }
+            for s in open_sessions[:5]
+        ],
+        "recent_absences": [
+            {
+                "session_id": str(r.session_id),
+                "student_name": (
+                    f"{r.student.first_name} {r.student.last_name}".strip()
+                    or r.student.email
+                ),
+                "group_name": r.session.group.name,
+                "start_time": r.session.start_time.strftime("%H:%M"),
+            }
+            for r in recent_absence_rows
+        ],
+    }
+
     return {
         "metrics": metrics,
         "chart": _daily_series(my_attempts, days=days),
         "recent_assessments": recent_assessments,
         "pending_grading_items": pending_grading_items,
+        "attendance": attendance,
     }
 
 
@@ -376,12 +438,55 @@ def student_dashboard(tenant, student, days=30):
 
     unread_notifications_count = Notification.objects.filter(user=student, is_read=False).count()
 
+    # Only closed sessions are final attendance records. In-progress classes
+    # start with ABSENT defaults and must not affect a student's rate yet.
+    attendance_rows = (
+        AttendanceRecord.objects.for_tenant(tenant)
+        .filter(student=student, session__status=AttendanceSession.Status.CLOSED)
+        .select_related("session", "session__group")
+    )
+    attendance_counts = attendance_rows.aggregate(
+        total=Count("id"),
+        present=Count("id", filter=Q(status=AttendanceRecord.Status.PRESENT)),
+        late=Count("id", filter=Q(status=AttendanceRecord.Status.LATE)),
+        absent=Count("id", filter=Q(status=AttendanceRecord.Status.ABSENT)),
+        excused=Count("id", filter=Q(status=AttendanceRecord.Status.EXCUSED)),
+    )
+    attendance_total = attendance_counts["total"] or 0
+    attendance_pct = (
+        round(
+            ((attendance_counts["present"] + attendance_counts["late"]) / attendance_total)
+            * 100,
+            1,
+        )
+        if attendance_total
+        else None
+    )
+    recent_attendance = [
+        {
+            "date": row.session.date.isoformat(),
+            "start_time": row.session.start_time.strftime("%H:%M"),
+            "group_name": row.session.group.name,
+            "status": row.status,
+        }
+        for row in attendance_rows.order_by("-session__date", "-session__start_time")[:5]
+    ]
+
     return {
         "metrics": metrics,
         "chart": _daily_series(my_attempts, days=days),
         "upcoming": upcoming,
         "recent_results": recent_results,
         "unread_notifications_count": unread_notifications_count,
+        "attendance": {
+            "total_sessions": attendance_total,
+            "attendance_pct": attendance_pct,
+            "present": attendance_counts["present"] or 0,
+            "late": attendance_counts["late"] or 0,
+            "absent": attendance_counts["absent"] or 0,
+            "excused": attendance_counts["excused"] or 0,
+            "recent": recent_attendance,
+        },
     }
 
 

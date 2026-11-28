@@ -4,6 +4,7 @@ import pytest
 from django.utils import timezone
 
 from apps.assessments.models import AssessmentTarget
+from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.exam_engine.models import ExamAttempt
 
 from .conftest import login_as
@@ -123,3 +124,140 @@ def test_student_dashboard_shows_recent_results(api_client):
     resp = client.get("/api/v1/dashboard/student/")
     assert len(resp.data["recent_results"]) == 1
     assert resp.data["recent_results"][0]["percentage"] == 80.0
+
+
+def test_student_dashboard_shows_only_own_attendance_from_closed_sessions(api_client):
+    group = GroupFactory()
+    student = StudentUserFactory(tenant=group.tenant)
+    peer = StudentUserFactory(tenant=group.tenant)
+    closed = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=group,
+        teacher=TeacherUserFactory(tenant=group.tenant),
+        date=timezone.localdate(),
+        start_time="09:00",
+        end_time="10:00",
+        status=AttendanceSession.Status.CLOSED,
+    )
+    open_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=group,
+        teacher=closed.teacher,
+        date=timezone.localdate(),
+        start_time="10:00",
+        end_time="11:00",
+        status=AttendanceSession.Status.OPEN,
+    )
+    AttendanceRecord.objects.create(
+        tenant=group.tenant,
+        session=closed,
+        student=student,
+        status=AttendanceRecord.Status.PRESENT,
+    )
+    AttendanceRecord.objects.create(
+        tenant=group.tenant,
+        session=closed,
+        student=peer,
+        status=AttendanceRecord.Status.ABSENT,
+    )
+    AttendanceRecord.objects.create(
+        tenant=group.tenant,
+        session=open_session,
+        student=student,
+        status=AttendanceRecord.Status.ABSENT,
+    )
+
+    client = login_as(api_client, student)
+    response = client.get("/api/v1/dashboard/student/")
+
+    assert response.status_code == 200
+    assert response.data["attendance"] == {
+        "total_sessions": 1,
+        "attendance_pct": 100.0,
+        "present": 1,
+        "late": 0,
+        "absent": 0,
+        "excused": 0,
+        "recent": [
+            {
+                "date": timezone.localdate().isoformat(),
+                "start_time": "09:00",
+                "group_name": group.name,
+                "status": "PRESENT",
+            }
+        ],
+    }
+
+
+def test_teacher_dashboard_attendance_is_scoped_to_assigned_sessions(api_client):
+    group = GroupFactory()
+    other_group = GroupFactory(tenant=group.tenant)
+    teacher = TeacherUserFactory(tenant=group.tenant)
+    other_teacher = TeacherUserFactory(tenant=group.tenant)
+    from apps.people.models import TeacherAssignment
+
+    from .factories import CourseFactory
+
+    assignment = TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=teacher,
+        course=CourseFactory(grade=group.grade, tenant=group.tenant),
+    )
+    assignment.groups.set([group])
+    other_assignment = TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=other_teacher,
+        course=CourseFactory(grade=other_group.grade, tenant=group.tenant),
+    )
+    other_assignment.groups.set([other_group])
+    student = StudentUserFactory(tenant=group.tenant, first_name="Mona")
+
+    open_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=group,
+        teacher=teacher,
+        date=timezone.localdate(),
+        start_time="09:00",
+        end_time="10:00",
+        status=AttendanceSession.Status.OPEN,
+    )
+    closed_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=group,
+        teacher=teacher,
+        date=timezone.localdate(),
+        start_time="08:00",
+        end_time="09:00",
+        status=AttendanceSession.Status.CLOSED,
+    )
+    outside_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=other_group,
+        teacher=other_teacher,
+        date=timezone.localdate(),
+        start_time="11:00",
+        end_time="12:00",
+        status=AttendanceSession.Status.CLOSED,
+    )
+    for session in (open_session, closed_session, outside_session):
+        AttendanceRecord.objects.create(
+            tenant=group.tenant,
+            session=session,
+            student=student,
+            status=AttendanceRecord.Status.ABSENT,
+        )
+
+    client = login_as(api_client, teacher)
+    response = client.get("/api/v1/dashboard/teacher/")
+
+    assert response.status_code == 200
+    attendance = response.data["attendance"]
+    assert attendance["open_sessions_count"] == 1
+    assert attendance["closed_sessions_count"] == 1
+    assert attendance["absent_students_count"] == 1
+    assert [row["session_id"] for row in attendance["open_sessions"]] == [
+        str(open_session.id)
+    ]
+    assert [row["session_id"] for row in attendance["recent_absences"]] == [
+        str(closed_session.id)
+    ]

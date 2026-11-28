@@ -28,6 +28,7 @@ import {
   createUser,
   deleteUser,
   listUsers,
+  resendUserInvitation,
   updateUser,
   type UserUpdateInput,
 } from "@/lib/api/users";
@@ -58,6 +59,7 @@ interface TeamRow {
   role: StaffRole;
   is_active: boolean;
   assignments_count?: number;
+  password_setup_pending?: boolean;
 }
 
 interface MetricCardProps {
@@ -404,6 +406,7 @@ export default function TeamPage() {
 
   const [busyDelete, setBusyDelete] = useState(false);
   const [busyToggleId, setBusyToggleId] = useState<string | null>(null);
+  const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -463,6 +466,19 @@ export default function TeamPage() {
     }
   }
 
+  async function handleResendInvitation(user: TeamRow) {
+    if (!user.password_setup_pending || busyInvitationId) return;
+    setBusyInvitationId(user.id);
+    try {
+      const result = await resendUserInvitation(user.id);
+      toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
+    } catch (error) {
+      toastError(error, "تعذّر إعادة إرسال الدعوة.");
+    } finally {
+      setBusyInvitationId(null);
+    }
+  }
+
   async function handleDelete() {
     if (!deleteTarget || !canAct(deleteTarget)) return;
 
@@ -506,6 +522,17 @@ export default function TeamPage() {
   }
 
   const rowActions = (user: TeamRow) => [
+    ...(user.password_setup_pending
+      ? [
+          {
+            label:
+              busyInvitationId === user.id
+                ? "جارٍ إرسال الدعوة..."
+                : "إعادة إرسال رابط تعيين كلمة المرور",
+            onClick: () => handleResendInvitation(user),
+          },
+        ]
+      : []),
     ...(user.role === "TEACHER"
       ? [
           {
@@ -857,6 +884,11 @@ export default function TeamPage() {
                                 <p className="mt-1 max-w-[250px] truncate text-xs text-ink-400">
                                   {user.email}
                                 </p>
+                                {user.password_setup_pending && (
+                                  <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                                    بانتظار تعيين كلمة المرور
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -1008,6 +1040,12 @@ export default function TeamPage() {
                       <RoleBadge role={user.role} />
 
                       <MemberStatus active={user.is_active} />
+
+                      {user.password_setup_pending && (
+                        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                          بانتظار كلمة المرور
+                        </span>
+                      )}
 
                       {user.role === "TEACHER" && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-accent/5 px-2.5 py-1 text-[11px] font-semibold text-accent-dark dark:text-accent">

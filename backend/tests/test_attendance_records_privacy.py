@@ -76,6 +76,12 @@ def test_student_attendance_records_include_only_their_safe_record(api_client):
     assert peer.email not in str(response.data)
     assert "private peer note" not in str(response.data)
 
+    session_response = client.get(f"/api/v1/attendance/sessions/{session.id}/")
+    assert session_response.status_code == 200
+    assert session_response.data["total_students"] == 1
+    assert session_response.data["present_count"] == 1
+    assert session_response.data["absent_count"] == 0
+
 
 def test_staff_can_still_read_the_attendance_roster(api_client):
     session, _student, peer, teacher, _own_record, peer_record = _session_with_two_students()

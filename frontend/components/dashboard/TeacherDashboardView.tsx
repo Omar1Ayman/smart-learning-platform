@@ -165,6 +165,90 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         />
       </div>
 
+      {/* Attendance actions are limited to this teacher's assigned sessions. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="p-5 card">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold font-display text-ink">
+                حصص مفتوحة الآن
+              </h2>
+              <p className="mt-1 text-xs text-ink-400">
+                افتح الجلسة لمتابعة تسجيل حضور الطلاب.
+              </p>
+            </div>
+            <span className="rounded-full bg-success/10 px-2.5 py-1 text-sm font-bold text-success">
+              {data.attendance.open_sessions_count}
+            </span>
+          </div>
+          {data.attendance.open_sessions.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {data.attendance.open_sessions.map((session) => (
+                <li key={session.session_id}>
+                  <Link
+                    href={`/attendance/${session.session_id}`}
+                    className="flex items-center justify-between gap-3 py-3 hover:text-accent-dark"
+                  >
+                    <span className="truncate text-sm font-medium">
+                      {session.group_name}
+                    </span>
+                    <span className="shrink-0 text-xs text-ink-400">
+                      {session.start_time} · مفتوحة ←
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-ink-400">لا توجد حصة مفتوحة حاليًا.</p>
+          )}
+        </section>
+
+        <section className="p-5 card">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold font-display text-ink">
+                غيابات اليوم المسجّلة
+              </h2>
+              <p className="mt-1 text-xs text-ink-400">
+                تُعرض الغيابات بعد إغلاق الحصة حتى لا تظهر حالة غير نهائية.
+              </p>
+            </div>
+            <span className="rounded-full bg-danger/10 px-2.5 py-1 text-sm font-bold text-danger">
+              {data.attendance.absent_students_count}
+            </span>
+          </div>
+          {data.attendance.recent_absences.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {data.attendance.recent_absences.map((absence, index) => (
+                <li key={`${absence.session_id}-${index}`}>
+                  <Link
+                    href={`/attendance/${absence.session_id}`}
+                    className="flex items-center justify-between gap-3 py-3 hover:text-accent-dark"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">
+                        {absence.student_name}
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-ink-400">
+                        {absence.group_name} · {absence.start_time}
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger">
+                      غائب
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-ink-400">
+              لا توجد غيابات مسجلة في حصصك المغلقة اليوم.
+            </p>
+          )}
+        </section>
+      </div>
+
       {/* ============ Pending grading list ============ */}
       {data.pending_grading_items.length > 0 && (
         <div className="p-5 card">

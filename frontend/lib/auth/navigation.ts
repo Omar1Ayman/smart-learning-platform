@@ -8,6 +8,7 @@ const RESTRICTED_ROUTES: {
   { prefix: "/parent", roles: ["PARENT"] },
   { prefix: "/reports", roles: ["OWNER"] },
   { prefix: "/team", roles: ["OWNER", "ADMIN"] },
+  { prefix: "/academic-years", roles: ["OWNER", "ADMIN"] },
   { prefix: "/settings/tenant", roles: ["OWNER", "ADMIN"] },
   { prefix: "/settings/data", roles: ["OWNER", "ADMIN"] },
   { prefix: "/settings/audit", requiresAuditCapability: true },

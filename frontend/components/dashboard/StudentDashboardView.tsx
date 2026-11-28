@@ -105,7 +105,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
             مرحبًا{name ? `، ${name}` : ""} 👋
           </h1>
           <p className="mt-1 text-sm text-ink-400">
-            امتحاناتك القادمة ونتائجك
+            امتحاناتك القادمة ونتائجك وحضورك
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -144,6 +144,60 @@ export function StudentDashboardView({ name }: { name?: string }) {
           accent="warning"
         />
       </div>
+
+      {/* Personal attendance only; the API excludes other students' data. */}
+      <section className="p-5 card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold font-display text-ink">
+              سجل حضوري
+            </h2>
+            <p className="mt-1 text-xs text-ink-400">
+              يشمل الحصص التي أُغلقت فقط حتى لا تُحسب الحصة أثناء تسجيل الحضور.
+            </p>
+          </div>
+          <div className="text-left">
+            <p className="text-[10px] text-ink-400">نسبة الحضور</p>
+            <p className="text-xl font-bold font-display text-ink">
+              {data.attendance.attendance_pct !== null
+                ? `${data.attendance.attendance_pct}%`
+                : "—"}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 mt-4 sm:grid-cols-4">
+          <AttendanceCount label="حاضر" value={data.attendance.present} tone="success" />
+          <AttendanceCount label="متأخر" value={data.attendance.late} tone="warning" />
+          <AttendanceCount label="غائب" value={data.attendance.absent} tone="danger" />
+          <AttendanceCount label="بعذر" value={data.attendance.excused} tone="info" />
+        </div>
+
+        {data.attendance.recent.length > 0 ? (
+          <ul className="mt-4 divide-y divide-line">
+            {data.attendance.recent.map((row, index) => (
+              <li
+                key={`${row.date}-${row.start_time}-${index}`}
+                className="flex items-center justify-between gap-3 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {row.group_name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-400">
+                    {row.date} · {row.start_time}
+                  </p>
+                </div>
+                <AttendanceStatus status={row.status} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 rounded-lg bg-ink-50/50 px-3 py-4 text-center text-sm text-ink-400">
+            لا توجد سجلات حضور مكتملة حتى الآن.
+          </p>
+        )}
+      </section>
 
       {/* Remaining upcoming */}
       {remaining.length > 0 && (
@@ -202,6 +256,55 @@ export function StudentDashboardView({ name }: { name?: string }) {
 
       <ActivityChart data={data.chart} />
     </div>
+  );
+}
+
+function AttendanceCount({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "success" | "warning" | "danger" | "info";
+}) {
+  const toneClass = {
+    success: "text-success bg-success/5",
+    warning: "text-accent-dark bg-accent/5",
+    danger: "text-danger bg-danger/5",
+    info: "text-info bg-info/5",
+  }[tone];
+
+  return (
+    <div className={`rounded-lg px-3 py-2 text-center ${toneClass}`}>
+      <p className="text-lg font-bold font-display">{value}</p>
+      <p className="text-[10px]">{label}</p>
+    </div>
+  );
+}
+
+function AttendanceStatus({
+  status,
+}: {
+  status: "PRESENT" | "LATE" | "ABSENT" | "EXCUSED";
+}) {
+  const label = {
+    PRESENT: "حاضر",
+    LATE: "متأخر",
+    ABSENT: "غائب",
+    EXCUSED: "بعذر",
+  }[status];
+  const style = {
+    PRESENT: "bg-success/10 text-success",
+    LATE: "bg-accent/10 text-accent-dark",
+    ABSENT: "bg-danger/10 text-danger",
+    EXCUSED: "bg-info/10 text-info",
+  }[status];
+
+  return (
+    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${style}`}>
+      {label}
+    </span>
   );
 }
 

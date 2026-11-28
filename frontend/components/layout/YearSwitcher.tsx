@@ -20,7 +20,9 @@ const STATUS_META: Record<
 
 export function YearSwitcher() {
   const role = useAuthStore((s) => s.user?.role);
-  const isStaff = role === "OWNER" || role === "ADMIN" || role === "TEACHER";
+  const canManageAllYears = role === "OWNER" || role === "ADMIN";
+  const canViewCurrentYear =
+    role === "OWNER" || role === "ADMIN" || role === "TEACHER" || role === "STUDENT";
 
   const {
     activeYearId,
@@ -33,20 +35,32 @@ export function YearSwitcher() {
   const ref = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
-  // Fetch all years (staff only)
+  // Managers can choose any year. Teachers and students use the current
+  // active year, but cannot switch the tenant's academic context.
   const { data, isLoading } = useQuery({
-    queryKey: ["academic-years", "for-switcher"],
-    queryFn: () => listAcademicYears(),
+    queryKey: ["academic-years", "for-switcher", role],
+    queryFn: () =>
+      listAcademicYears(canManageAllYears ? undefined : { status: "ACTIVE" }),
     staleTime: 60_000,
-    enabled: isStaff,
+    enabled: canViewCurrentYear,
   });
 
-  // Auto-select logic:
-  //   1) If no year selected → pick the ACTIVE one
-  //   2) If selected year was deleted → pick the ACTIVE one
+  // Managers can keep a valid selected year. Teachers and students are
+  // pinned to the active year so a previous admin selection cannot follow
+  // them into their workspace.
   useEffect(() => {
     if (!data) return;
     const years = data.results;
+
+    if (role === "TEACHER" || role === "STUDENT") {
+      const active = years.find((year) => year.status === "ACTIVE");
+      if (active && activeYearId !== active.id) {
+        setActiveYear({ id: active.id, name: active.name, status: active.status });
+      } else if (!active && activeYearId) {
+        useActiveYearStore.getState().clearActiveYear();
+      }
+      return;
+    }
 
     if (!activeYearId) {
       const active = years.find((y) => y.status === "ACTIVE");
@@ -65,7 +79,7 @@ export function YearSwitcher() {
         useActiveYearStore.getState().clearActiveYear();
       }
     }
-  }, [data, activeYearId, setActiveYear]);
+  }, [data, activeYearId, role, setActiveYear]);
 
   // Click-outside + Escape
   useEffect(() => {
@@ -84,14 +98,29 @@ export function YearSwitcher() {
     };
   }, [open]);
 
-  // Non-staff: nothing to show
-  if (!isStaff) return null;
+  // Students do not need an academic-year control in their workspace.
+  if (!canViewCurrentYear) return null;
+  if (role === "STUDENT") return null;
 
   if (isLoading) {
     return <div className="h-8 w-32 animate-pulse rounded-lg bg-ink-50" />;
   }
 
   const years = (data?.results ?? []).filter((y) => y.status !== "DRAFT");
+
+  if (role === "TEACHER") {
+    const active = years.find((year) => year.status === "ACTIVE");
+    if (!active) return null;
+    return (
+      <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-2.5 py-1.5">
+        <span className="text-xs text-ink-400" aria-hidden="true">📅</span>
+        <span className="text-sm font-medium text-ink">{active.name}</span>
+        <span className="rounded-full bg-success/10 px-1.5 py-0.5 text-[10px] font-medium text-success">
+          {STATUS_META.ACTIVE.label}
+        </span>
+      </div>
+    );
+  }
 
   if (years.length === 0) {
     return (

@@ -4,6 +4,7 @@ import type { AcademicYear, Paginated } from "@/types";
 export async function listAcademicYears(params?: {
   page?: number;
   page_size?: number;
+  status?: AcademicYear["status"];
 }) {
   const { data } = await apiClient.get<Paginated<AcademicYear>>(
     "/academic-years/",

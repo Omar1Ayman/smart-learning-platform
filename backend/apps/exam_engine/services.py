@@ -457,11 +457,11 @@ def _select_question_ids(assessment):
 
     if assessment.question_count and assessment.question_count < len(ids):
         if assessment.randomize_question_order:
-            ids = secrets.sample(ids, assessment.question_count)
+            ids = secrets.SystemRandom().sample(ids, assessment.question_count)
         else:
             ids = ids[: assessment.question_count]
     elif assessment.randomize_question_order:
-        secrets.shuffle(ids)
+        secrets.SystemRandom().shuffle(ids)
     return ids
 
 
@@ -475,7 +475,7 @@ def _build_option_order(assessment, question_ids):
         assessment=assessment, question_id__in=question_ids
     ).prefetch_related("question__options"):
         option_ids = [str(o.id) for o in link.question.options.all()]
-        secrets.shuffle(option_ids)
+        secrets.SystemRandom().shuffle(option_ids)
         result[str(link.question_id)] = option_ids
     return result
 

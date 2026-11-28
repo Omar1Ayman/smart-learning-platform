@@ -38,7 +38,13 @@ def _enrolled_student_targeted_by_grade():
     return student, group, assessment
 
 
-def _link(assessment, question_type=Question.QuestionType.MCQ, with_options=True, points="2.00"):
+def _link(
+    assessment,
+    question_type=Question.QuestionType.MCQ,
+    with_options=True,
+    points="2.00",
+    order=1,
+):
     bank = QuestionBankFactory(tenant=assessment.tenant)
     q = QuestionFactory(
         bank=bank,
@@ -58,7 +64,7 @@ def _link(assessment, question_type=Question.QuestionType.MCQ, with_options=True
         q.accepted_answers = ["Cairo", "القاهرة"]
         q.save(update_fields=["accepted_answers"])
     AssessmentQuestion.objects.create(
-        tenant=assessment.tenant, assessment=assessment, question=q, order=1
+        tenant=assessment.tenant, assessment=assessment, question=q, order=order
     )
     return q
 
@@ -125,6 +131,34 @@ def test_start_attempt_snapshots_question_order_and_max_score():
     attempt = start_attempt(assessment, student, assessment.tenant)
     assert len(attempt.question_order) == 1
     assert Decimal(attempt.max_score) == Decimal("5.00")
+
+
+@pytest.mark.parametrize("question_count", [None, 1])
+def test_start_attempt_randomizes_questions_and_options_without_failing(question_count):
+    student, _, assessment = _enrolled_student_targeted_by_grade()
+    assessment.randomize_question_order = True
+    assessment.randomize_option_order = True
+    assessment.question_count = question_count
+    assessment.save(
+        update_fields=["randomize_question_order", "randomize_option_order", "question_count"]
+    )
+    first = _link(assessment, order=1)
+    second = _link(assessment, order=2)
+
+    attempt = start_attempt(assessment, student, assessment.tenant)
+
+    expected_count = question_count or 2
+    assert len(attempt.question_order) == expected_count
+    assert set(attempt.question_order).issubset({str(first.id), str(second.id)})
+    assert len(attempt.option_order) == expected_count
+    for question_id, option_ids in attempt.option_order.items():
+        assert len(option_ids) == 2
+        assert set(option_ids).issubset(
+            {
+                str(option.id)
+                for option in Question.objects.get(id=question_id).options.all()
+            }
+        )
 
 
 def test_start_attempt_returns_existing_in_progress_attempt():

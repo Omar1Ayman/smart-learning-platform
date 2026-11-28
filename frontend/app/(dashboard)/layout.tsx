@@ -16,8 +16,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <MobileSidebarToggle />
             <Topbar />
             <main className="flex-1 overflow-x-auto p-4 sm:p-6">
-              {children}
               <YearReadOnlyBanner />
+              {children}
             </main>
           </div>
         </div>

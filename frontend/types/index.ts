@@ -389,6 +389,22 @@ export interface TeacherDashboard {
   recent_assessments: AssessmentSummary[];
   // Batch 14: top 5 attempts awaiting manual grading.
   pending_grading_items: PendingGradingItem[];
+  attendance: {
+    open_sessions_count: number;
+    closed_sessions_count: number;
+    absent_students_count: number;
+    open_sessions: Array<{
+      session_id: string;
+      group_name: string;
+      start_time: string;
+    }>;
+    recent_absences: Array<{
+      session_id: string;
+      student_name: string;
+      group_name: string;
+      start_time: string;
+    }>;
+  };
 }
 export interface StudentDashboard {
   metrics: {
@@ -403,6 +419,20 @@ export interface StudentDashboard {
   recent_results: RecentResult[];
   // F-20 (Batch 10): shown as a badge in the greeting.
   unread_notifications_count: number;
+  attendance: {
+    total_sessions: number;
+    attendance_pct: number | null;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    recent: Array<{
+      date: string;
+      start_time: string;
+      group_name: string;
+      status: "PRESENT" | "LATE" | "ABSENT" | "EXCUSED";
+    }>;
+  };
 }
 
 // ---------- Platform Admin (Wave 19) ----------

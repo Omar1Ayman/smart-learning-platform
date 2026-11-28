@@ -23,6 +23,7 @@ from django.db.models import Q
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -44,6 +45,7 @@ from apps.people.models import Enrollment, TeacherAssignment
 from apps.tenants.permissions import user_can
 
 from .models import User, UserSession
+from .invitations import send_account_invitation
 from .serializers import (
     ChangePasswordSerializer,
     MeSerializer,
@@ -424,6 +426,31 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
         if self.action in ("update", "partial_update"):
             return UserUpdateSerializer
         return UserSerializer
+
+    @action(detail=True, methods=["post"], url_path="resend-invitation")
+    def resend_invitation(self, request, pk=None):
+        """Send a fresh password-setup link for an invited account."""
+        user = self.get_object()
+        if user.has_usable_password():
+            return Response(
+                {"error": {"status": 400, "detail": "تم إعداد كلمة مرور هذا الحساب بالفعل."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not user.is_active:
+            return Response(
+                {"error": {"status": 400, "detail": "فعّل الحساب قبل إعادة إرسال الدعوة."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        send_account_invitation(user)
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="user.invitation_resent",
+            obj=user,
+            metadata={"email": user.email},
+        )
+        return Response({"detail": "تم إرسال رابط جديد لتعيين كلمة المرور.", "email": user.email})
 
     def perform_create(self, serializer):
         if (

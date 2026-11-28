@@ -43,6 +43,13 @@ Build from `backend/` using its `Dockerfile`. Set these runtime variables:
 | `REFRESH_TOKEN_COOKIE_SAMESITE` | `None` for separate frontend/backend domains; `Strict` when same-site deployment permits |
 | `MEDIA_ROOT` | Path on a persistent private volume for uploaded content |
 
+Set `DEFAULT_FROM_EMAIL` to an address on a domain verified with your email
+provider, for example `Smart Learning <noreply@your-domain.example>`. The
+invitation subject and message are in `backend/apps/accounts/invitations.py`;
+the recipient chooses their password through the expiring setup link. Change
+the environment variable in the backend host's service settings to change the
+sender. Do not put SMTP credentials in frontend settings or commit them.
+
 Generate a secret locally, then add it only to the host's secret manager:
 
 ```powershell
