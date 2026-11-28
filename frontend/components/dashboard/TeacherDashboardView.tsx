@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { getTeacherDashboard, type DashboardRange } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
@@ -61,6 +61,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
   if (isError || !data) return <ErrorState message="تعذّر تحميل اللوحة." />;
 
   const hasPending = data.metrics.pending_grading > 0;
+  const firstPending = data.pending_grading_items[0];
 
   return (
     <div className="flex flex-col gap-6">
@@ -73,7 +74,10 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           <p className="mt-1 text-sm text-ink-400">أداء طلابك وامتحاناتك</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DateRangeSelector value={days} onChange={(v) => setRangeRaw(String(v))} />
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-[10px] text-ink-400">فترة المحاولات والنتائج</span>
+            <DateRangeSelector value={days} onChange={(v) => setRangeRaw(String(v))} />
+          </div>
         </div>
       </div>
 
@@ -91,11 +95,16 @@ export function TeacherDashboardView({ name }: { name?: string }) {
               </p>
             </div>
             <div className="shrink-0">
-              <Link href="/assessments">
-                <Button variant="primary" className="w-full sm:w-auto sm:min-w-[180px]">
-                  ابدأ التصحيح ←
-                </Button>
-              </Link>
+              <ButtonLink
+                href={
+                  firstPending
+                    ? `/assessments/${firstPending.assessment_id}/results/${firstPending.attempt_id}/grade`
+                    : "/assessments"
+                }
+                className="w-full sm:w-auto sm:min-w-[180px]"
+              >
+                ابدأ بأقدم محاولة ←
+              </ButtonLink>
             </div>
           </div>
         </div>
@@ -112,7 +121,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">إنشاء امتحان جديد</p>
-            <p className="mt-0.5 text-xs text-ink-400">6 خطوات — دقيقتين</p>
+            <p className="mt-0.5 text-xs text-ink-400">ابدأ إعداد اختبار لطلابك</p>
           </div>
         </Link>
         <Link
@@ -300,11 +309,9 @@ export function TeacherDashboardView({ name }: { name?: string }) {
             <h2 className="text-base font-bold font-display text-ink">
               محاولات بانتظار التصحيح
             </h2>
-            <Link href="/assessments">
-              <Button variant="ghost" className="text-xs">
-                عرض الكل
-              </Button>
-            </Link>
+            <ButtonLink href="/assessments" variant="ghost" size="sm">
+              عرض الكل
+            </ButtonLink>
           </div>
           <ul className="divide-y divide-line">
             {data.pending_grading_items.map((item) => (
@@ -335,17 +342,21 @@ export function TeacherDashboardView({ name }: { name?: string }) {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Link href={`/assessments/${a.id}/results`}>
-                    <Button variant="ghost" className="text-xs">
-                      النتائج
-                    </Button>
-                  </Link>
+                  <ButtonLink
+                    href={`/assessments/${a.id}/results`}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    النتائج
+                  </ButtonLink>
                   {a.status === "DRAFT" && (
-                    <Link href={`/assessments/${a.id}/edit`}>
-                      <Button variant="secondary" className="text-xs">
-                        تحرير
-                      </Button>
-                    </Link>
+                    <ButtonLink
+                      href={`/assessments/${a.id}/edit`}
+                      variant="secondary"
+                      size="sm"
+                    >
+                      تحرير
+                    </ButtonLink>
                   )}
                 </div>
               </li>
@@ -375,13 +386,13 @@ function PendingGradingRow({ item }: { item: PendingGradingItem }) {
         </p>
       </div>
       <div className="shrink-0">
-        <Link
+        <ButtonLink
           href={`/assessments/${item.assessment_id}/results/${item.attempt_id}/grade`}
+          variant="secondary"
+          size="sm"
         >
-          <Button variant="secondary" className="text-xs">
-            صحّح
-          </Button>
-        </Link>
+          صحّح
+        </ButtonLink>
       </div>
     </li>
   );

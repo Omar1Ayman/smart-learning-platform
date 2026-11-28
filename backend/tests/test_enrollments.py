@@ -13,6 +13,7 @@ from apps.people.models import Enrollment, TeacherAssignment
 from .conftest import login_as
 from .factories import (
     AcademicYearFactory,
+    CourseFactory,
     EnrollmentFactory,
     GroupFactory,
     StudentUserFactory,
@@ -168,9 +169,11 @@ def test_teacher_with_narrowed_groups_sees_only_those_groups(api_client):
         grade=group_a.grade, academic_year=group_a.academic_year, tenant=group_a.tenant
     )
     teacher = TeacherUserFactory(tenant=group_a.tenant)
-    from .factories import CourseFactory
-
-    course = CourseFactory(grade=group_a.grade, tenant=group_a.tenant)
+    course = CourseFactory(
+        grade=group_a.grade,
+        tenant=group_a.tenant,
+        academic_year=group_a.academic_year,
+    )
     assignment = TeacherAssignment.objects.create(
         tenant=group_a.tenant, teacher=teacher, course=course
     )
@@ -195,9 +198,11 @@ def test_teacher_with_whole_grade_assignment_sees_every_group_in_grade(api_clien
         grade=group_a.grade, academic_year=group_a.academic_year, tenant=group_a.tenant
     )
     teacher = TeacherUserFactory(tenant=group_a.tenant)
-    from .factories import CourseFactory
-
-    course = CourseFactory(grade=group_a.grade, tenant=group_a.tenant)
+    course = CourseFactory(
+        grade=group_a.grade,
+        tenant=group_a.tenant,
+        academic_year=group_a.academic_year,
+    )
     # no .groups.set(...) at all -> "whole grade" per the model's own docstring
     TeacherAssignment.objects.create(tenant=group_a.tenant, teacher=teacher, course=course)
 
@@ -207,6 +212,44 @@ def test_teacher_with_whole_grade_assignment_sees_every_group_in_grade(api_clien
     client = login_as(api_client, teacher)
     resp = client.get("/api/v1/enrollments/")
     assert resp.data["count"] == 2
+
+
+def test_teacher_whole_grade_assignment_does_not_include_other_years(api_client):
+    group = GroupFactory()
+    same_year_group = GroupFactory(
+        grade=group.grade,
+        academic_year=group.academic_year,
+        tenant=group.tenant,
+    )
+    previous_year = AcademicYearFactory(tenant=group.tenant)
+    previous_year_group = GroupFactory(
+        grade=group.grade,
+        academic_year=previous_year,
+        tenant=group.tenant,
+    )
+    teacher = TeacherUserFactory(tenant=group.tenant)
+    TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=teacher,
+        course=CourseFactory(
+            grade=group.grade,
+            tenant=group.tenant,
+            academic_year=group.academic_year,
+        ),
+    )
+    expected = [
+        EnrollmentFactory(group=current_group, tenant=group.tenant)
+        for current_group in (group, same_year_group)
+    ]
+    EnrollmentFactory(group=previous_year_group, tenant=group.tenant)
+
+    client = login_as(api_client, teacher)
+    response = client.get("/api/v1/enrollments/")
+
+    assert response.status_code == 200
+    assert {row["id"] for row in response.data["results"]} == {
+        str(enrollment.id) for enrollment in expected
+    }
 
 
 def test_teacher_with_no_assignment_sees_nothing(api_client):
@@ -225,9 +268,11 @@ def test_teacher_cannot_directly_fetch_an_out_of_scope_enrollment_by_id(api_clie
         grade=group_a.grade, academic_year=group_a.academic_year, tenant=group_a.tenant
     )
     teacher = TeacherUserFactory(tenant=group_a.tenant)
-    from .factories import CourseFactory
-
-    course = CourseFactory(grade=group_a.grade, tenant=group_a.tenant)
+    course = CourseFactory(
+        grade=group_a.grade,
+        tenant=group_a.tenant,
+        academic_year=group_a.academic_year,
+    )
     assignment = TeacherAssignment.objects.create(
         tenant=group_a.tenant, teacher=teacher, course=course
     )

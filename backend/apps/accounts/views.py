@@ -19,7 +19,7 @@ Wave Zero fixes reflected here:
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, status, viewsets
@@ -909,16 +909,16 @@ def _teacher_can_view_student(teacher, student, tenant) -> bool:
     narrowed_group_ids = list(
         assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
     )
-    whole_grade_ids = list(
-        assignments.filter(groups__isnull=True).values_list("course__grade_id", flat=True)
+    whole_grade_assignments = assignments.filter(
+        groups__isnull=True,
+        course__grade_id=OuterRef("group__grade_id"),
+        course__academic_year_id=OuterRef("academic_year_id"),
     )
-    if not narrowed_group_ids and not whole_grade_ids:
-        return False
 
     return (
         Enrollment.objects.for_tenant(tenant)
         .filter(student=student, status=Enrollment.Status.ACTIVE)
-        .filter(Q(group_id__in=narrowed_group_ids) | Q(group__grade_id__in=whole_grade_ids))
+        .filter(Q(group_id__in=narrowed_group_ids) | Q(Exists(whole_grade_assignments)))
         .exists()
     )
 

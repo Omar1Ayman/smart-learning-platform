@@ -4,6 +4,7 @@ request.tenant in __init__ — this is the "Relationship permission" layer
 from ARCHITECTURE.md #2, step 5.
 """
 
+from django.db.models import Q
 from rest_framework import serializers
 
 from apps.common.serializers import TenantScopedModelSerializer
@@ -191,7 +192,18 @@ class GroupSerializer(TenantScopedModelSerializer):
         # حساب عدد المعلمين المسندين لهذه المجموعة
         from apps.people.models import TeacherAssignment
 
-        return TeacherAssignment.objects.filter(groups=obj).count()
+        return (
+            TeacherAssignment.objects.filter(
+                Q(groups=obj)
+                | Q(
+                    groups__isnull=True,
+                    course__grade=obj.grade,
+                    course__academic_year=obj.academic_year,
+                )
+            )
+            .distinct()
+            .count()
+        )
 
     def validate(self, attrs):
         # FIX (bug 12): changing academic_year on a group that already has

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { startAssessment } from "@/lib/api/assessments";
 import {
@@ -125,7 +126,10 @@ export function StudentDashboardView({ name }: { name?: string }) {
               <span>{data.unread_notifications_count} إشعار جديد</span>
             </Link>
           )}
-          <DateRangeSelector value={days} onChange={(v) => setRangeRaw(String(v))} />
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-[10px] text-ink-400">نطاق المحاولات والنتائج</span>
+            <DateRangeSelector value={days} onChange={(v) => setRangeRaw(String(v))} />
+          </div>
         </div>
       </div>
 
@@ -135,7 +139,10 @@ export function StudentDashboardView({ name }: { name?: string }) {
       {/* Metrics */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard label="امتحانات قادمة" value={data.metrics.upcoming_assessments} />
-        <MetricCard label="محاولاتي" value={data.metrics.total_attempts} />
+        <MetricCard
+          label={`محاولاتي خلال ${days} يومًا`}
+          value={data.metrics.total_attempts}
+        />
         <MetricCard
           label="متوسط درجاتي"
           value={
@@ -144,11 +151,13 @@ export function StudentDashboardView({ name }: { name?: string }) {
               : "—"
           }
           accent="success"
+          hint={`للمحاولات خلال آخر ${days} يومًا`}
         />
         <MetricCard
           label="نسبة النجاح"
           value={data.metrics.pass_rate !== null ? `${data.metrics.pass_rate}%` : "—"}
           accent="warning"
+          hint={`للمحاولات خلال آخر ${days} يومًا`}
         />
       </div>
 
@@ -157,7 +166,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold font-display text-ink">
-              سجل حضوري
+              إجمالي سجل حضوري
             </h2>
             <p className="mt-1 text-xs text-ink-400">
               يشمل الحصص التي أُغلقت فقط حتى لا تُحسب الحصة أثناء تسجيل الحضور.
@@ -207,45 +216,49 @@ export function StudentDashboardView({ name }: { name?: string }) {
       </section>
 
       {(needsAttendanceFollowUp || lowestRecentResult) && (
-        <section className="flex flex-col gap-3 p-4 border card border-accent/30 bg-accent/5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-accent-dark">
-              اقتراح تلقائي حسب سجلك
+        <section aria-labelledby="student-follow-up-title" className="flex flex-col gap-3">
+          <div>
+            <h2 id="student-follow-up-title" className="text-base font-bold text-ink">
+              اقتراحات تساعدك على التقدّم
+            </h2>
+            <p className="mt-1 text-xs text-ink-400">
+              مبنية على الحضور والنتائج المسجلة، ويمكن أن يظهر أكثر من اقتراح.
             </p>
-            {needsAttendanceFollowUp ? (
-              <>
-                <h2 className="mt-1 text-base font-bold font-display text-ink">
-                  تابع نسبة حضورك
-                </h2>
-                <p className="mt-1 text-sm text-ink-700">
-                  نسبة حضورك {data.attendance.attendance_pct}% في الحصص المكتملة.
-                  راجع السجل لمعرفة الحصص التي تحتاج توضيحًا.
-                </p>
-              </>
-            ) : lowestRecentResult ? (
-              <>
-                <h2 className="mt-1 text-base font-bold font-display text-ink">
-                  راجع نتيجة تحتاج تحسينًا
-                </h2>
-                <p className="mt-1 truncate text-sm text-ink-700">
-                  {lowestRecentResult.assessment_title} · {lowestRecentResult.percentage}%
-                </p>
-              </>
-            ) : null}
           </div>
-          {needsAttendanceFollowUp ? (
-            <Link href="#student-attendance" className="shrink-0">
-              <Button variant="secondary" className="w-full sm:w-auto">
-                عرض سجل الحضور
-              </Button>
-            </Link>
-          ) : lowestRecentResult ? (
-            <Link href={`/results/${lowestRecentResult.attempt_id}`} className="shrink-0">
-              <Button variant="secondary" className="w-full sm:w-auto">
-                مراجعة النتيجة
-              </Button>
-            </Link>
-          ) : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {needsAttendanceFollowUp && (
+              <article className="flex flex-col items-start justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 p-4 sm:flex-row sm:items-center">
+                <div>
+                  <h3 className="text-sm font-bold text-ink">تابع نسبة حضورك</h3>
+                  <p className="mt-1 text-sm text-ink-700">
+                    حضورك {data.attendance.attendance_pct}% من الحصص المكتملة. راجع السجل إذا كنت تتوقع تصحيح غياب.
+                  </p>
+                </div>
+                <Link
+                  href="#student-attendance"
+                  className="inline-flex shrink-0 items-center rounded-lg border border-line bg-paper-elevated px-3 py-2 text-xs font-medium text-ink hover:bg-paper-muted"
+                >
+                  عرض سجل الحضور
+                </Link>
+              </article>
+            )}
+            {lowestRecentResult && (
+              <article className="flex flex-col items-start justify-between gap-3 rounded-xl border border-info/30 bg-info/5 p-4 sm:flex-row sm:items-center">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-ink">راجع نتيجة للاهتمام</h3>
+                  <p className="mt-1 truncate text-sm text-ink-700">
+                    {lowestRecentResult.assessment_title} · {lowestRecentResult.percentage}%
+                  </p>
+                </div>
+                <Link
+                  href={`/results/${lowestRecentResult.attempt_id}`}
+                  className="inline-flex shrink-0 items-center rounded-lg border border-line bg-paper-elevated px-3 py-2 text-xs font-medium text-ink hover:bg-paper-muted"
+                >
+                  مراجعة النتيجة
+                </Link>
+              </article>
+            )}
+          </div>
         </section>
       )}
 
@@ -292,11 +305,13 @@ export function StudentDashboardView({ name }: { name?: string }) {
                   {r.is_passed === false && (
                     <span className="text-xs text-danger">✗ راسب</span>
                   )}
-                  <Link href={`/results/${r.attempt_id}`}>
-                    <Button variant="ghost" className="text-xs">
-                      تفاصيل
-                    </Button>
-                  </Link>
+                  <ButtonLink
+                    href={`/results/${r.attempt_id}`}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    تفاصيل
+                  </ButtonLink>
                 </div>
               </li>
             ))}

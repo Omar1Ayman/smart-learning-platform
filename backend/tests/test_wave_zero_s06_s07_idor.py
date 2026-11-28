@@ -66,9 +66,27 @@ def _build_tenant_with_two_subjects():
     math = SubjectFactory(tenant=tenant, name="Math")
     bio = SubjectFactory(tenant=tenant, name="Bio")
 
-    course_math_g1 = CourseFactory(tenant=tenant, subject=math, grade=grade_1, name="Math G1")
-    course_bio_g1 = CourseFactory(tenant=tenant, subject=bio, grade=grade_1, name="Bio G1")
-    course_math_g2 = CourseFactory(tenant=tenant, subject=math, grade=grade_2, name="Math G2")
+    course_math_g1 = CourseFactory(
+        tenant=tenant,
+        subject=math,
+        grade=grade_1,
+        academic_year=year,
+        name="Math G1",
+    )
+    course_bio_g1 = CourseFactory(
+        tenant=tenant,
+        subject=bio,
+        grade=grade_1,
+        academic_year=year,
+        name="Bio G1",
+    )
+    course_math_g2 = CourseFactory(
+        tenant=tenant,
+        subject=math,
+        grade=grade_2,
+        academic_year=year,
+        name="Math G2",
+    )
 
     teacher_math = TeacherUserFactory(tenant=tenant, email="math@test.com")
     teacher_bio = TeacherUserFactory(tenant=tenant, email="bio@test.com")

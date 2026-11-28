@@ -1139,6 +1139,7 @@ export interface ParentChildSummary {
   grade_name: string | null;
   stage_name: string | null;
   academic_year_name: string | null;
+  attendance_total_sessions: number;
   attendance_pct: number | null;
   avg_percentage: number | null;
   total_attempts: number;

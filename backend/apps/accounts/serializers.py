@@ -574,7 +574,7 @@ class TeacherDetailSerializer(serializers.ModelSerializer):
         ]
 
     def get_students_summary(self, obj):
-        from django.db.models import Q
+        from django.db.models import Exists, OuterRef, Q
 
         from apps.people.models import Enrollment, TeacherAssignment
 
@@ -582,14 +582,16 @@ class TeacherDetailSerializer(serializers.ModelSerializer):
         narrowed_group_ids = list(
             assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
         )
-        whole_grade_ids = list(
-            assignments.filter(groups__isnull=True).values_list("course__grade_id", flat=True)
+        whole_grade_assignments = assignments.filter(
+            groups__isnull=True,
+            course__grade_id=OuterRef("group__grade_id"),
+            course__academic_year_id=OuterRef("academic_year_id"),
         )
 
         students_qs = (
             Enrollment.objects.for_tenant(obj.tenant)
             .filter(status="ACTIVE")
-            .filter(Q(group_id__in=narrowed_group_ids) | Q(group__grade_id__in=whole_grade_ids))
+            .filter(Q(group_id__in=narrowed_group_ids) | Q(Exists(whole_grade_assignments)))
             .values("student_id")
             .distinct()
         )

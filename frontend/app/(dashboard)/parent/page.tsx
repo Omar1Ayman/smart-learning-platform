@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageShell } from "@/components/ui/PageShell";
 import { listMyChildren, RELATIONSHIP_LABEL } from "@/lib/api/parent";
 import { listNotifications } from "@/lib/api/notifications";
@@ -31,7 +31,7 @@ export default function ParentHomePage() {
         title={`مرحبًا${parentName ? `، ${parentName}` : ""} 👋`}
         description={
           children.length > 0
-            ? `${children.length} ${children.length === 1 ? "ابن/ابنة" : "أبناء"}`
+            ? `${children.length} ${children.length === 1 ? "ابن/ابنة" : "أبناء"} · المؤشرات إجمالية من السجلات المتاحة`
             : "تابع أداء أبنائك التعليمي"
         }
         isLoading={childrenQ.isLoading}
@@ -58,11 +58,9 @@ export default function ParentHomePage() {
             <h2 className="font-display text-base font-bold text-ink">
               🔔 آخر الإشعارات
             </h2>
-            <Link href="/notifications">
-              <Button variant="ghost" className="text-xs">
-                الكل
-              </Button>
-            </Link>
+            <ButtonLink href="/notifications" variant="ghost" size="sm">
+              الكل
+            </ButtonLink>
           </div>
           <ul className="divide-y divide-line">
             {recentNotifications.map((n) => (
@@ -83,10 +81,17 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
 
   const attendancePct = child.attendance_pct;
   const avgPct = child.avg_percentage;
+  const attendanceNeedsFollowUp =
+    child.attendance_total_sessions >= 3 &&
+    attendancePct !== null &&
+    attendancePct < 75;
+  const resultsNeedFollowUp =
+    child.total_attempts >= 2 && avgPct !== null && avgPct < 60;
 
   return (
     <Link
       href={`/parent/children/${child.id}`}
+      aria-label={`عرض تفاصيل ${fullName}`}
       className="card flex flex-col gap-4 p-5 transition-shadow hover:shadow-card-hover"
     >
       <div className="flex items-start gap-3">
@@ -103,6 +108,21 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
           </p>
         </div>
       </div>
+
+      {(attendanceNeedsFollowUp || resultsNeedFollowUp) && (
+        <div className="flex flex-wrap gap-1.5" aria-label="مؤشرات تحتاج متابعة">
+          {attendanceNeedsFollowUp && (
+            <span className="rounded-full bg-danger/10 px-2.5 py-1 text-[10px] font-medium text-danger">
+              متابعة الحضور
+            </span>
+          )}
+          {resultsNeedFollowUp && (
+            <span className="rounded-full bg-accent/10 px-2.5 py-1 text-[10px] font-medium text-accent-dark">
+              متابعة النتائج
+            </span>
+          )}
+        </div>
+      )}
 
       {child.group_name ? (
         <div className="rounded-lg bg-paper-muted/30 px-3 py-2 text-xs text-ink-700">
@@ -132,14 +152,19 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
             className={`mt-1 font-display text-lg font-bold ${
               attendancePct === null
                 ? "text-ink-400"
-                : attendancePct >= 80
+              : attendancePct >= 90
                 ? "text-success"
-                : attendancePct >= 50
+              : attendancePct >= 75
                 ? "text-accent-dark"
                 : "text-danger"
             }`}
           >
             {attendancePct !== null ? `${attendancePct}%` : "—"}
+          </p>
+          <p className="mt-1 text-[10px] text-ink-400">
+            {child.attendance_total_sessions > 0
+              ? `من أصل ${child.attendance_total_sessions} حصة`
+              : "لا توجد حصص مكتملة"}
           </p>
         </div>
         <div className="rounded-lg border border-line p-2.5 text-center">
@@ -150,23 +175,28 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
                 ? "text-ink-400"
                 : avgPct >= 70
                 ? "text-success"
-                : avgPct >= 40
+              : avgPct >= 60
                 ? "text-accent-dark"
                 : "text-danger"
             }`}
           >
             {avgPct !== null ? `${avgPct}%` : "—"}
           </p>
+          <p className="mt-1 text-[10px] text-ink-400">
+            {child.total_attempts > 0
+              ? `من ${child.total_attempts} اختبار مصحح`
+              : "لا توجد نتائج مصححة"}
+          </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between border-t border-line pt-3">
         <span className="text-[10px] text-ink-400">
-          {child.total_attempts} امتحان
+          {child.total_attempts} نتيجة مصححة
         </span>
-        <Button variant="ghost" className="text-xs pointer-events-none">
-          عرض التفاصيل →
-        </Button>
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-dark">
+          عرض التفاصيل <span aria-hidden="true">←</span>
+        </span>
       </div>
     </Link>
   );

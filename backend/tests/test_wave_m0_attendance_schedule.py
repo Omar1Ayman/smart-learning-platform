@@ -210,7 +210,6 @@ def test_today_scoped_to_teacher_assignments(api_client):
     """TEACHER sees only their own group's schedule."""
     tenant = TenantFactory()
     teacher_a = TeacherUserFactory(tenant=tenant)
-    teacher_b = TeacherUserFactory(tenant=tenant)
     group_a = GroupFactory(tenant=tenant)
     group_b = GroupFactory(tenant=tenant)
 
@@ -220,7 +219,9 @@ def test_today_scoped_to_teacher_assignments(api_client):
     ta.groups.set([group_a])
 
     _make_schedule(group_a, teacher=teacher_a)
-    _make_schedule(group_b, teacher=teacher_b)
+    # The schedule's teacher field alone must not widen the teacher's
+    # dashboard scope beyond their group/course assignment.
+    _make_schedule(group_b, teacher=teacher_a)
 
     client = login_as(api_client, teacher_a)
     r = client.get("/api/v1/attendance/sessions/today/")
@@ -240,6 +241,42 @@ def test_today_empty_for_student(api_client):
     r = client.get("/api/v1/attendance/sessions/today/")
     assert r.status_code == 200
     assert r.data == []
+
+
+def test_schedule_list_blocks_students_and_limits_teacher_to_assignment_year(api_client):
+    group = GroupFactory()
+    previous_year = AcademicYearFactory(tenant=group.tenant)
+    previous_year_group = GroupFactory(
+        tenant=group.tenant,
+        grade=group.grade,
+        academic_year=previous_year,
+    )
+    teacher = TeacherUserFactory(tenant=group.tenant)
+    assignment = TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=teacher,
+        course=CourseFactory(
+            tenant=group.tenant,
+            grade=group.grade,
+            academic_year=group.academic_year,
+        ),
+    )
+    current_schedule = _make_schedule(group, teacher=teacher)
+    _make_schedule(previous_year_group, teacher=teacher)
+    assert not assignment.groups.exists()
+
+    teacher_client = login_as(api_client, teacher)
+    teacher_response = teacher_client.get("/api/v1/attendance/schedules/")
+
+    assert teacher_response.status_code == 200
+    assert [row["id"] for row in teacher_response.data["results"]] == [
+        str(current_schedule.id)
+    ]
+
+    student = StudentUserFactory(tenant=group.tenant)
+    student_client = login_as(api_client, student)
+    student_response = student_client.get("/api/v1/attendance/schedules/")
+    assert student_response.status_code == 403
 
 
 # ---------------------------------------------------------------------------
@@ -322,6 +359,41 @@ def test_from_schedule_teacher_out_of_scope_denied(api_client):
         format="json",
     )
     assert r.status_code == 403
+
+
+def test_whole_grade_assignment_cannot_start_schedule_in_another_year(api_client):
+    group = GroupFactory()
+    previous_year = AcademicYearFactory(tenant=group.tenant)
+    previous_year_group = GroupFactory(
+        tenant=group.tenant,
+        grade=group.grade,
+        academic_year=previous_year,
+    )
+    teacher = TeacherUserFactory(tenant=group.tenant)
+    TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=teacher,
+        course=CourseFactory(
+            tenant=group.tenant,
+            grade=group.grade,
+            academic_year=group.academic_year,
+        ),
+    )
+    schedule = _make_schedule(
+        previous_year_group,
+        teacher=teacher,
+        start_offset_minutes=0,
+    )
+    client = login_as(api_client, teacher)
+
+    response = client.post(
+        "/api/v1/attendance/sessions/from-schedule/",
+        {"schedule": str(schedule.id)},
+        format="json",
+    )
+
+    assert response.status_code == 403
+    assert not AttendanceSession.objects.filter(group=previous_year_group).exists()
 
 
 # ---------------------------------------------------------------------------

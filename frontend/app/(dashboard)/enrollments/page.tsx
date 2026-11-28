@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EnrollmentCard } from "@/components/enrollments/EnrollmentCard";
 import { EnrollmentForm } from "@/components/enrollments/EnrollmentForm";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/api/enrollments";
 import { listGroups } from "@/lib/api/groups";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { useAuthStore } from "@/lib/auth/store";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlEnumState } from "@/lib/hooks/useUrlEnumState";
 import { useUrlState } from "@/lib/hooks/useUrlState";
@@ -94,6 +96,86 @@ function statusLabel(status: EnrollmentStatus): string {
 }
 
 export default function EnrollmentsPage() {
+  const role = useAuthStore((state) => state.user?.role);
+  return role === "STUDENT" ? <StudentEnrollmentHistory /> : <StaffEnrollmentsPage />;
+}
+
+function StudentEnrollmentHistory() {
+  const q = useQuery({
+    queryKey: ["student-enrollments"],
+    queryFn: () =>
+      listEnrollments({ page: 1, page_size: 100, ordering: "-enrolled_at" }),
+  });
+
+  const enrollments = q.data?.results ?? [];
+  const current = enrollments.filter((enrollment) => enrollment.status === "ACTIVE");
+  const previous = enrollments.filter((enrollment) => enrollment.status !== "ACTIVE");
+
+  function renderEnrollment(enrollment: Enrollment) {
+    return (
+      <article key={enrollment.id} className="card flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-semibold text-ink">
+              {enrollment.group_name}
+            </h3>
+            <p className="mt-1 text-xs text-ink-400">
+              {enrollment.academic_year_name}
+              {enrollment.term_name ? ` · ${enrollment.term_name}` : ""}
+            </p>
+          </div>
+          <StatusBadge variant={statusVariant(enrollment.status)}>
+            {statusLabel(enrollment.status)}
+          </StatusBadge>
+        </div>
+        <p className="border-t border-line pt-2.5 text-xs text-ink-400">
+          سُجّلت في{" "}
+          {new Date(enrollment.enrolled_at).toLocaleDateString("ar-EG", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          })}
+        </p>
+      </article>
+    );
+  }
+
+  return (
+    <ListPage
+      title="تسجيلي الدراسي"
+      description="مجموعتك الحالية وسجل تسجيلاتك السابقة"
+      isLoading={q.isLoading}
+      isError={q.isError}
+      errorMessage="تعذّر تحميل سجل تسجيلك الدراسي."
+      onRetry={() => q.refetch()}
+      isEmpty={enrollments.length === 0}
+      emptyIcon="🎓"
+      emptyDescription="لا يوجد تسجيل دراسي مرتبط بحسابك حاليًا. تواصل مع إدارة المركز إذا كنت تتوقع ظهور تسجيلك."
+    >
+      <div className="flex flex-col gap-5">
+        {current.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-base font-bold text-ink">التسجيل الحالي</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {current.map(renderEnrollment)}
+            </div>
+          </section>
+        )}
+        {previous.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-base font-bold text-ink">السجل السابق</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {previous.map(renderEnrollment)}
+            </div>
+          </section>
+        )}
+      </div>
+    </ListPage>
+  );
+}
+
+function StaffEnrollmentsPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const canManage = useCanWrite();
 
@@ -250,7 +332,7 @@ export default function EnrollmentsPage() {
       {
         label: "تفاصيل الطالب",
         onClick: () => {
-          window.location.href = `/students/${e.student}`;
+          router.push(`/students/${e.student}`);
         },
       },
       ...(canTransition

@@ -117,12 +117,14 @@ class EnrollmentViewSet(YearAwareViewSet):
             narrowed_group_ids = list(
                 assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
             )
-            whole_grade_ids = list(
-                assignments.filter(groups__isnull=True).values_list("course__grade_id", flat=True)
+            whole_grade_assignments = assignments.filter(
+                groups__isnull=True,
+                course__grade_id=models.OuterRef("group__grade_id"),
+                course__academic_year_id=models.OuterRef("academic_year_id"),
             )
             scoped = qs.filter(
                 models.Q(group_id__in=narrowed_group_ids)
-                | models.Q(group__grade_id__in=whole_grade_ids)
+                | models.Q(models.Exists(whole_grade_assignments))
             )
             if grade_id:
                 scoped = scoped.filter(group__grade_id=grade_id)

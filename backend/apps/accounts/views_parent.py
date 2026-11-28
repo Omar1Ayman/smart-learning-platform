@@ -65,6 +65,7 @@ def _build_child_summary(student, link):
         "grade_name": enrollment.group.grade.name if enrollment else None,
         "stage_name": enrollment.group.grade.stage.name if enrollment else None,
         "academic_year_name": (enrollment.academic_year.name if enrollment else None),
+        "attendance_total_sessions": total_att,
         "attendance_pct": attendance_pct,
         "avg_percentage": avg_pct,
         "total_attempts": len(graded),
@@ -167,7 +168,7 @@ class ParentChildDetailView(TenantContextMixin, APIView):
                 else None
             ),
             "attendance": {
-                "total_sessions": len(recent_attendance),
+                "total_sessions": summary["attendance_total_sessions"],
                 "percentage": summary["attendance_pct"],
             },
             "exams": {

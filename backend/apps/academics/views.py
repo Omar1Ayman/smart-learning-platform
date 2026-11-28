@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from apps.assessments.models import Assessment
 from apps.audit.services import log_action
-from apps.common.permissions import IsAdminForWriteActions
+from apps.common.permissions import IsAdminForWriteActions, IsStaffMember
 from apps.common.views import TenantScopedViewSet, YearAwareViewSet
 from apps.content.models import Content
 from apps.people.models import Enrollment, TeacherAssignment
@@ -291,8 +291,41 @@ class GroupViewSet(YearAwareViewSet):
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
     draft_write_allowed = True
-    permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
+    permission_classes = TenantScopedViewSet.permission_classes + [
+        IsAdminForWriteActions,
+        IsStaffMember,
+    ]
     filterset_fields = ["grade", "academic_year"]
+
+    def get_queryset(self):
+        """Keep group directory and roster reads inside the caller's role scope.
+
+        Group detail includes student and teacher contact details, so it is a
+        staff feature. Teachers see only groups covered by their assignments;
+        OWNER/ADMIN retain the full tenant directory.
+        """
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.role in ("OWNER", "ADMIN"):
+            return qs
+        if user.role != "TEACHER":
+            return qs.none()
+
+        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(
+            teacher=user
+        )
+        assigned_group_ids = assignments.filter(groups__isnull=False).values_list(
+            "groups__id", flat=True
+        )
+        whole_grade_assignments = assignments.filter(
+            groups__isnull=True,
+            course__grade_id=models.OuterRef("grade_id"),
+            course__academic_year_id=models.OuterRef("academic_year_id"),
+        )
+        return qs.filter(
+            models.Q(id__in=assigned_group_ids)
+            | models.Q(models.Exists(whole_grade_assignments))
+        ).distinct()
 
     @action(detail=True, methods=["get"], url_path="detail")
     def aggregated_detail(self, request, pk=None):
@@ -318,8 +351,16 @@ class GroupViewSet(YearAwareViewSet):
 
         assignments = (
             TeacherAssignment.objects.for_tenant(tenant)
-            .filter(groups=group)
+            .filter(
+                models.Q(groups=group)
+                | models.Q(
+                    groups__isnull=True,
+                    course__grade=group.grade,
+                    course__academic_year=group.academic_year,
+                )
+            )
             .select_related("teacher", "course")
+            .distinct()
         )
         teachers_data = [
             {

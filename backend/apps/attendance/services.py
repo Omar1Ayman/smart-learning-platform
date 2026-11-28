@@ -114,7 +114,11 @@ def teacher_can_manage_group(teacher, group: Group) -> bool:
 def models_q_group_or_grade(group: Group):
     from django.db.models import Q
 
-    return Q(groups=group) | Q(groups__isnull=True, course__grade=group.grade)
+    return Q(groups=group) | Q(
+        groups__isnull=True,
+        course__grade=group.grade,
+        course__academic_year=group.academic_year,
+    )
 
 
 # ---------------------------------------------------------------------------

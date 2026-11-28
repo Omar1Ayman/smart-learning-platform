@@ -3,9 +3,12 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.attendance.models import AttendanceRecord, AttendanceSession
+from apps.people.models import TeacherAssignment
 
 from .conftest import login_as
 from .factories import (
+    AcademicYearFactory,
+    CourseFactory,
     EnrollmentFactory,
     GroupFactory,
     StudentUserFactory,
@@ -103,3 +106,48 @@ def test_parent_cannot_read_attendance_roster(api_client):
     response = client.get(f"/api/v1/attendance/sessions/{session.id}/records/")
 
     assert response.status_code in {403, 404}
+
+
+def test_teacher_session_list_is_limited_to_whole_grade_assignment_year(api_client):
+    group = GroupFactory()
+    previous_year = AcademicYearFactory(tenant=group.tenant)
+    previous_year_group = GroupFactory(
+        tenant=group.tenant,
+        grade=group.grade,
+        academic_year=previous_year,
+    )
+    teacher = TeacherUserFactory(tenant=group.tenant)
+    other_teacher = TeacherUserFactory(tenant=group.tenant)
+    TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=teacher,
+        course=CourseFactory(
+            tenant=group.tenant,
+            grade=group.grade,
+            academic_year=group.academic_year,
+        ),
+    )
+    current_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=group,
+        teacher=other_teacher,
+        date=timezone.localdate(),
+        start_time="09:00",
+        end_time="10:00",
+    )
+    previous_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=previous_year_group,
+        teacher=other_teacher,
+        date=timezone.localdate(),
+        start_time="10:00",
+        end_time="11:00",
+    )
+    client = login_as(api_client, teacher)
+
+    response = client.get("/api/v1/attendance/sessions/")
+    previous_detail = client.get(f"/api/v1/attendance/sessions/{previous_session.id}/")
+
+    assert response.status_code == 200
+    assert [row["id"] for row in response.data["results"]] == [str(current_session.id)]
+    assert previous_detail.status_code == 404

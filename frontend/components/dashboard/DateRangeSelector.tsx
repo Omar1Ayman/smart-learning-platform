@@ -21,7 +21,11 @@ interface DateRangeSelectorProps {
  */
 export function DateRangeSelector({ value, onChange }: DateRangeSelectorProps) {
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-line bg-paper-elevated p-0.5">
+    <div
+      role="group"
+      aria-label="الفترة الزمنية"
+      className="flex items-center gap-1 rounded-lg border border-line bg-paper-elevated p-0.5"
+    >
       {RANGES.map((r) => {
         const active = value === r.value;
         return (

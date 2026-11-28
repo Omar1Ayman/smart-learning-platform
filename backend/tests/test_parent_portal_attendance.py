@@ -1,5 +1,7 @@
 """Parent attendance history must stay linked-child scoped and final-only."""
 
+from datetime import timedelta
+
 import pytest
 from django.utils import timezone
 
@@ -56,6 +58,22 @@ def test_parent_sees_only_linked_child_attendance_from_closed_sessions(api_clien
         student=student,
         status=AttendanceRecord.Status.ABSENT,
     )
+    for days_ago in range(1, 21):
+        past_session = AttendanceSession.objects.create(
+            tenant=group.tenant,
+            group=group,
+            teacher=teacher,
+            date=timezone.localdate() - timedelta(days=days_ago),
+            start_time="09:00",
+            end_time="10:00",
+            status=AttendanceSession.Status.CLOSED,
+        )
+        AttendanceRecord.objects.create(
+            tenant=group.tenant,
+            session=past_session,
+            student=student,
+            status=AttendanceRecord.Status.PRESENT,
+        )
     AttendanceRecord.objects.create(
         tenant=group.tenant,
         session=closed_session,
@@ -71,8 +89,10 @@ def test_parent_sees_only_linked_child_attendance_from_closed_sessions(api_clien
     assert len(children_response.data) == 1
     assert children_response.data[0]["id"] == str(student.id)
     assert children_response.data[0]["attendance_pct"] == 100.0
+    assert children_response.data[0]["attendance_total_sessions"] == 21
     assert detail_response.status_code == 200
-    assert len(detail_response.data["recent_attendance"]) == 1
+    assert len(detail_response.data["recent_attendance"]) == 20
+    assert detail_response.data["attendance"]["total_sessions"] == 21
     assert detail_response.data["recent_attendance"][0]["status"] == "PRESENT"
 
     unrelated_client = login_as(api_client, unrelated_parent)

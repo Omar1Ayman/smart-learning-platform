@@ -93,7 +93,7 @@ export default function ParentChildDetailPage({
           </div>
         </div>
 
-        {child.current_enrollment && (
+        {child.current_enrollment ? (
           <div className="border-t border-line px-6 py-4">
             <div className="grid gap-3 text-sm sm:grid-cols-4">
               <div>
@@ -122,6 +122,10 @@ export default function ParentChildDetailPage({
               </div>
             </div>
           </div>
+        ) : (
+          <p className="border-t border-line px-6 py-4 text-sm text-ink-500">
+            لا يوجد تسجيل نشط لهذا الطالب حاليًا.
+          </p>
         )}
       </div>
 
@@ -134,13 +138,17 @@ export default function ParentChildDetailPage({
               ? `${child.attendance.percentage}%`
               : "—"
           }
-          hint={`${child.attendance.total_sessions} حصة مسجلة`}
+          hint={
+            child.attendance.total_sessions > 0
+              ? `من أصل ${child.attendance.total_sessions} حصة مسجلة`
+              : "لا توجد حصص مكتملة بعد"
+          }
           accent={
             child.attendance.percentage === null
               ? "default"
-              : child.attendance.percentage >= 80
+              : child.attendance.percentage >= 90
               ? "success"
-              : child.attendance.percentage >= 50
+              : child.attendance.percentage >= 75
               ? "warning"
               : "danger"
           }
@@ -152,13 +160,17 @@ export default function ParentChildDetailPage({
               ? `${child.exams.average_percentage}%`
               : "—"
           }
-          hint={`${child.exams.total_graded} امتحان مصحح`}
+          hint={
+            child.exams.total_graded > 0
+              ? `من ${child.exams.total_graded} اختبار مصحح`
+              : "لا توجد نتائج مصححة بعد"
+          }
           accent={
             child.exams.average_percentage === null
               ? "default"
               : child.exams.average_percentage >= 70
               ? "success"
-              : child.exams.average_percentage >= 40
+              : child.exams.average_percentage >= 60
               ? "warning"
               : "danger"
           }
@@ -178,7 +190,7 @@ export default function ParentChildDetailPage({
             آخر سجلات الحضور
           </h2>
           <span className="text-[11px] text-ink-400">
-            {child.recent_attendance.length} سجل
+            عرض {child.recent_attendance.length} من {child.attendance.total_sessions} حصة
           </span>
         </div>
         {child.recent_attendance.length === 0 ? (
@@ -294,6 +306,16 @@ function AttemptRow({ attempt }: { attempt: ParentChildRecentAttempt }) {
         <p className="mt-0.5 text-xs text-ink-400">
           محاولة #{attempt.attempt_number} · {attempt.score ?? "—"}/
           {attempt.max_score} · {attempt.percentage}%
+          {attempt.submitted_at && (
+            <>
+              {" "}·{" "}
+              {new Date(attempt.submitted_at).toLocaleDateString("ar-EG", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </>
+          )}
         </p>
       </div>
       <div className="shrink-0">
@@ -309,7 +331,11 @@ function AttemptRow({ attempt }: { attempt: ParentChildRecentAttempt }) {
         )}
         {!isPassed && !isFailed && (
           <span className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-400">
-            {attempt.status === "SUBMITTED" ? "بانتظار التصحيح" : "—"}
+            {attempt.status === "SUBMITTED"
+              ? "بانتظار التصحيح"
+              : attempt.status === "EXPIRED"
+              ? "انتهت المحاولة"
+              : "غير مصححة"}
           </span>
         )}
       </div>

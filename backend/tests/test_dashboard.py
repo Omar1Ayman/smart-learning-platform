@@ -6,10 +6,13 @@ from django.utils import timezone
 from apps.assessments.models import AssessmentTarget
 from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.exam_engine.models import ExamAttempt
+from apps.people.models import TeacherAssignment
 
 from .conftest import login_as
 from .factories import (
+    AcademicYearFactory,
     AssessmentFactory,
+    CourseFactory,
     EnrollmentFactory,
     GroupFactory,
     StudentUserFactory,
@@ -75,6 +78,76 @@ def test_teacher_dashboard_counts_only_their_students(api_client):
     resp = client.get("/api/v1/dashboard/teacher/")
     assert resp.status_code == 200
     assert resp.data["metrics"]["my_students"] == 2
+
+
+def test_teacher_dashboard_whole_grade_scope_is_year_specific(api_client):
+    group = GroupFactory()
+    previous_year = AcademicYearFactory(tenant=group.tenant)
+    previous_year_group = GroupFactory(
+        tenant=group.tenant,
+        grade=group.grade,
+        academic_year=previous_year,
+    )
+    teacher = TeacherUserFactory(tenant=group.tenant)
+    TeacherAssignment.objects.create(
+        tenant=group.tenant,
+        teacher=teacher,
+        course=CourseFactory(
+            tenant=group.tenant,
+            grade=group.grade,
+            academic_year=group.academic_year,
+        ),
+    )
+    current_student = StudentUserFactory(tenant=group.tenant, first_name="Current")
+    previous_year_student = StudentUserFactory(tenant=group.tenant, first_name="Previous")
+    EnrollmentFactory(group=group, student=current_student, tenant=group.tenant)
+    EnrollmentFactory(
+        group=previous_year_group,
+        student=previous_year_student,
+        tenant=group.tenant,
+    )
+    other_teacher = TeacherUserFactory(tenant=group.tenant)
+    for current_group, session_teacher, student, start_time in [
+        (group, teacher, current_student, "08:00"),
+        (group, teacher, current_student, "09:00"),
+        (previous_year_group, other_teacher, previous_year_student, "10:00"),
+        (previous_year_group, other_teacher, previous_year_student, "11:00"),
+    ]:
+        session = AttendanceSession.objects.create(
+            tenant=group.tenant,
+            group=current_group,
+            teacher=session_teacher,
+            date=timezone.localdate(),
+            start_time=start_time,
+            end_time=(
+                f"{int(start_time[:2]) + 1:02d}:{start_time[3:]}"
+            ),
+            status=AttendanceSession.Status.CLOSED,
+        )
+        AttendanceRecord.objects.create(
+            tenant=group.tenant,
+            session=session,
+            student=student,
+            status=AttendanceRecord.Status.ABSENT,
+        )
+
+    client = login_as(api_client, teacher)
+    response = client.get("/api/v1/dashboard/teacher/")
+
+    assert response.status_code == 200
+    assert response.data["metrics"]["my_students"] == 1
+    assert {row["student_name"] for row in response.data["attendance"]["recent_absences"]} == {
+        "Current"
+    }
+    assert response.data["attendance"]["repeated_absences"] == [
+        {
+            "student_id": str(current_student.id),
+            "student_name": "Current",
+            "group_id": str(group.id),
+            "group_name": group.name,
+            "absence_count": 2,
+        }
+    ]
 
 
 # ---------- Student ----------

@@ -13,6 +13,7 @@ from apps.common.permissions import (
     HasRole,
     IsAdminForWriteActions,
     IsStaffForWriteActions,
+    IsStaffMember,
     IsTenantMember,
 )
 from apps.common.views import TenantScopedViewSet, YearAwareViewSet
@@ -91,13 +92,15 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         # they're assigned to. Same rule used for enrollment scoping.
         assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(teacher=user)
         narrowed = assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
-        whole_grade = assignments.filter(groups__isnull=True).values_list(
-            "course__grade_id", flat=True
+        whole_grade_assignments = assignments.filter(
+            groups__isnull=True,
+            course__grade_id=models.OuterRef("group__grade_id"),
+            course__academic_year_id=models.OuterRef("group__academic_year_id"),
         )
         return qs.filter(
             models.Q(teacher=user)
             | models.Q(group_id__in=list(narrowed))
-            | models.Q(group__grade_id__in=list(whole_grade))
+            | models.Q(models.Exists(whole_grade_assignments))
         ).distinct()
 
     def perform_create(self, serializer):
@@ -303,7 +306,11 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                     TeacherAssignment.objects.for_tenant(request.tenant)
                     .filter(
                         models.Q(groups=group)
-                        | models.Q(groups__isnull=True, course__grade=group.grade)
+                        | models.Q(
+                            groups__isnull=True,
+                            course__grade=group.grade,
+                            course__academic_year=group.academic_year,
+                        )
                     )
                     .select_related("teacher")
                     .first()
@@ -625,13 +632,14 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         if user.role == User.Role.TEACHER:
             assignments = TeacherAssignment.objects.for_tenant(request.tenant).filter(teacher=user)
             narrowed = assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
-            whole_grade = assignments.filter(groups__isnull=True).values_list(
-                "course__grade_id", flat=True
+            whole_grade_assignments = assignments.filter(
+                groups__isnull=True,
+                course__grade_id=models.OuterRef("group__grade_id"),
+                course__academic_year_id=models.OuterRef("group__academic_year_id"),
             )
             qs = qs.filter(
-                Q(teacher=user)
-                | Q(group_id__in=list(narrowed))
-                | Q(group__grade_id__in=list(whole_grade))
+                Q(group_id__in=list(narrowed))
+                | Q(models.Exists(whole_grade_assignments))
             ).distinct()
         elif user.role not in (User.Role.OWNER, User.Role.ADMIN):
             qs = qs.none()
@@ -827,7 +835,11 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                 TeacherAssignment.objects.for_tenant(request.tenant)
                 .filter(
                     models.Q(groups=schedule.group)
-                    | models.Q(groups__isnull=True, course__grade=schedule.group.grade)
+                    | models.Q(
+                        groups__isnull=True,
+                        course__grade=schedule.group.grade,
+                        course__academic_year=schedule.group.academic_year,
+                    )
                 )
                 .select_related("teacher")
                 .first()
@@ -950,10 +962,35 @@ class GroupScheduleViewSet(YearAwareViewSet):
     permission_classes = TenantScopedViewSet.permission_classes + [
         IsStaffForWriteActions,
         IsAdminForWriteActions,
+        IsStaffMember,
     ]
     filterset_fields = ["group", "teacher", "weekday", "is_active"]
     ordering_fields = ["weekday", "start_time", "created_at"]
     ordering = ["weekday", "start_time"]
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related("group", "teacher")
+        user = self.request.user
+        if user.role in (User.Role.OWNER, User.Role.ADMIN):
+            return qs
+        if user.role != User.Role.TEACHER:
+            return qs.none()
+
+        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(
+            teacher=user
+        )
+        narrowed_group_ids = assignments.filter(groups__isnull=False).values_list(
+            "groups__id", flat=True
+        )
+        whole_grade_assignments = assignments.filter(
+            groups__isnull=True,
+            course__grade_id=models.OuterRef("group__grade_id"),
+            course__academic_year_id=models.OuterRef("group__academic_year_id"),
+        )
+        return qs.filter(
+            models.Q(group_id__in=narrowed_group_ids)
+            | models.Q(models.Exists(whole_grade_assignments))
+        ).distinct()
 
     def perform_create(self, serializer):
         super().perform_create(serializer)

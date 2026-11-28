@@ -12,7 +12,7 @@ happened in the last 7 days".
 
 from datetime import timedelta
 
-from django.db.models import Avg, Case, Count, F, FloatField, Q, Value, When
+from django.db.models import Avg, Case, Count, Exists, F, FloatField, OuterRef, Q, Value, When
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -179,14 +179,16 @@ def teacher_dashboard(tenant, teacher, days=30):
     narrowed_group_ids = list(
         assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
     )
-    whole_grade_ids = list(
-        assignments.filter(groups__isnull=True).values_list("course__grade_id", flat=True)
+    whole_grade_assignments = assignments.filter(
+        groups__isnull=True,
+        course__grade_id=OuterRef("group__grade_id"),
+        course__academic_year_id=OuterRef("group__academic_year_id"),
     )
 
     student_qs = (
         Enrollment.objects.for_tenant(tenant)
         .filter(status=Enrollment.Status.ACTIVE)
-        .filter(Q(group_id__in=narrowed_group_ids) | Q(group__grade_id__in=whole_grade_ids))
+        .filter(Q(group_id__in=narrowed_group_ids) | Q(Exists(whole_grade_assignments)))
         .values("student_id")
         .distinct()
     )
@@ -264,7 +266,7 @@ def teacher_dashboard(tenant, teacher, days=30):
         .filter(
             Q(teacher=teacher)
             | Q(group_id__in=narrowed_group_ids)
-            | Q(group__grade_id__in=whole_grade_ids)
+            | Q(Exists(whole_grade_assignments))
         )
         .select_related("group")
         .annotate(
@@ -288,6 +290,11 @@ def teacher_dashboard(tenant, teacher, days=30):
         .select_related("student", "session", "session__group")
         .order_by("-session__start_time", "student__first_name", "student__email")[:5]
     )
+    whole_grade_absence_assignments = assignments.filter(
+        groups__isnull=True,
+        course__grade_id=OuterRef("session__group__grade_id"),
+        course__academic_year_id=OuterRef("session__group__academic_year_id"),
+    )
     repeated_absences = (
         AttendanceRecord.objects.for_tenant(tenant)
         .filter(
@@ -299,7 +306,7 @@ def teacher_dashboard(tenant, teacher, days=30):
         .filter(
             Q(session__teacher=teacher)
             | Q(session__group_id__in=narrowed_group_ids)
-            | Q(session__group__grade_id__in=whole_grade_ids)
+            | Q(Exists(whole_grade_absence_assignments))
         )
         .values(
             "student_id",

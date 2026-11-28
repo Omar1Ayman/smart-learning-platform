@@ -189,7 +189,7 @@ export default function ContentPage() {
     <>
       <ListPage
         title="المكتبة التعليمية"
-        description={`${total} مادة تعليمية. ابحث عن الملفات والنصوص والروابط، وأضف مادة عامة أو اربطها بصف أو مقرر أو درس.`}
+        description={`${total} مادة تعليمية. ${canWrite ? "ابحث عن الملفات والنصوص والروابط، وأضف مادة عامة أو اربطها بصف أو مقرر أو درس." : "ابحث عن الملفات والنصوص والروابط المتاحة لك."}`}
         actions={
           canWrite ? (
             <Button onClick={() => router.push("/content/new")}>

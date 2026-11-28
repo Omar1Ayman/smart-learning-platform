@@ -5,9 +5,19 @@ from django.db import IntegrityError, transaction
 
 from apps.academics.models import AcademicYear, Subject, Term
 from apps.academics.services import prepare_next_year
+from apps.people.models import Enrollment, TeacherAssignment
 
 from .conftest import login_as
-from .factories import AcademicYearFactory, TenantFactory, UserFactory
+from .factories import (
+    AcademicYearFactory,
+    CourseFactory,
+    GradeFactory,
+    GroupFactory,
+    StudentUserFactory,
+    TeacherUserFactory,
+    TenantFactory,
+    UserFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -52,6 +62,97 @@ def test_owner_can_create_and_read_back_an_academic_year(api_client):
     resp = client.get(f"/api/v1/academic-years/{resp.data['id']}/")
     assert resp.status_code == 200
     assert resp.data["name"] == "2026/2027"
+
+
+def test_student_cannot_list_groups_or_read_group_roster(api_client):
+    tenant = TenantFactory()
+    grade = GradeFactory(tenant=tenant)
+    year = AcademicYearFactory(tenant=tenant)
+    group = GroupFactory(grade=grade, academic_year=year)
+    student = StudentUserFactory(tenant=tenant)
+    Enrollment.objects.create(
+        tenant=tenant,
+        student=student,
+        group=group,
+        academic_year=year,
+        status=Enrollment.Status.ACTIVE,
+    )
+    client = login_as(api_client, student)
+
+    listing = client.get("/api/v1/groups/")
+    detail = client.get(f"/api/v1/groups/{group.id}/detail/")
+
+    assert listing.status_code == 403
+    assert detail.status_code == 403
+
+
+def test_teacher_group_directory_and_roster_follow_assignment_scope(api_client):
+    tenant = TenantFactory()
+    grade = GradeFactory(tenant=tenant)
+    year = AcademicYearFactory(tenant=tenant)
+    assigned_group = GroupFactory(grade=grade, academic_year=year)
+    other_group = GroupFactory(grade=grade, academic_year=year)
+    teacher = TeacherUserFactory(tenant=tenant)
+    student = StudentUserFactory(tenant=tenant)
+    Enrollment.objects.create(
+        tenant=tenant,
+        student=student,
+        group=assigned_group,
+        academic_year=year,
+        status=Enrollment.Status.ACTIVE,
+    )
+    assignment = TeacherAssignment.objects.create(
+        tenant=tenant,
+        teacher=teacher,
+        course=CourseFactory(grade=grade, academic_year=year),
+    )
+    assignment.groups.add(assigned_group)
+    client = login_as(api_client, teacher)
+
+    listing = client.get("/api/v1/groups/")
+    assigned_detail = client.get(f"/api/v1/groups/{assigned_group.id}/detail/")
+    other_detail = client.get(f"/api/v1/groups/{other_group.id}/detail/")
+
+    assert listing.status_code == 200
+    assert [str(item["id"]) for item in listing.data["results"]] == [str(assigned_group.id)]
+    assert assigned_detail.status_code == 200
+    assert [row["email"] for row in assigned_detail.data["students"]] == [student.email]
+    assert other_detail.status_code == 404
+
+
+def test_whole_grade_teacher_appears_in_each_group_roster(api_client):
+    tenant = TenantFactory()
+    grade = GradeFactory(tenant=tenant)
+    year = AcademicYearFactory(tenant=tenant)
+    previous_year = AcademicYearFactory(tenant=tenant)
+    groups = [
+        GroupFactory(grade=grade, academic_year=year),
+        GroupFactory(grade=grade, academic_year=year),
+    ]
+    previous_year_group = GroupFactory(grade=grade, academic_year=previous_year)
+    teacher = TeacherUserFactory(tenant=tenant)
+    TeacherAssignment.objects.create(
+        tenant=tenant,
+        teacher=teacher,
+        course=CourseFactory(grade=grade, academic_year=year),
+    )
+    client = login_as(api_client, teacher)
+
+    listing = client.get("/api/v1/groups/")
+    details = [client.get(f"/api/v1/groups/{group.id}/detail/") for group in groups]
+    out_of_year_detail = client.get(f"/api/v1/groups/{previous_year_group.id}/detail/")
+
+    assert listing.status_code == 200
+    assert {str(item["id"]) for item in listing.data["results"]} == {
+        str(group.id) for group in groups
+    }
+    assert all(response.status_code == 200 for response in details)
+    assert all(
+        response.data["summary"]["teachers_count"] == 1
+        and response.data["teachers"][0]["email"] == teacher.email
+        for response in details
+    )
+    assert out_of_year_detail.status_code == 404
 
 
 def test_activating_prepared_year_closes_the_previous_active_year(api_client):
