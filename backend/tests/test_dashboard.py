@@ -230,6 +230,15 @@ def test_teacher_dashboard_attendance_is_scoped_to_assigned_sessions(api_client)
         end_time="09:00",
         status=AttendanceSession.Status.CLOSED,
     )
+    second_closed_session = AttendanceSession.objects.create(
+        tenant=group.tenant,
+        group=group,
+        teacher=teacher,
+        date=timezone.localdate(),
+        start_time="07:00",
+        end_time="08:00",
+        status=AttendanceSession.Status.CLOSED,
+    )
     outside_session = AttendanceSession.objects.create(
         tenant=group.tenant,
         group=other_group,
@@ -239,7 +248,7 @@ def test_teacher_dashboard_attendance_is_scoped_to_assigned_sessions(api_client)
         end_time="12:00",
         status=AttendanceSession.Status.CLOSED,
     )
-    for session in (open_session, closed_session, outside_session):
+    for session in (open_session, closed_session, second_closed_session, outside_session):
         AttendanceRecord.objects.create(
             tenant=group.tenant,
             session=session,
@@ -253,11 +262,21 @@ def test_teacher_dashboard_attendance_is_scoped_to_assigned_sessions(api_client)
     assert response.status_code == 200
     attendance = response.data["attendance"]
     assert attendance["open_sessions_count"] == 1
-    assert attendance["closed_sessions_count"] == 1
-    assert attendance["absent_students_count"] == 1
+    assert attendance["closed_sessions_count"] == 2
+    assert attendance["absent_students_count"] == 2
     assert [row["session_id"] for row in attendance["open_sessions"]] == [
         str(open_session.id)
     ]
-    assert [row["session_id"] for row in attendance["recent_absences"]] == [
-        str(closed_session.id)
+    assert {row["session_id"] for row in attendance["recent_absences"]} == {
+        str(closed_session.id),
+        str(second_closed_session.id),
+    }
+    assert attendance["repeated_absences"] == [
+        {
+            "student_id": str(student.id),
+            "student_name": "Mona",
+            "group_id": str(group.id),
+            "group_name": group.name,
+            "absence_count": 2,
+        }
     ]

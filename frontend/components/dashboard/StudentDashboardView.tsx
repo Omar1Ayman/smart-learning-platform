@@ -95,6 +95,13 @@ export function StudentDashboardView({ name }: { name?: string }) {
   const remaining = priority
     ? data.upcoming.filter((a) => a.id !== priority.exam.id)
     : data.upcoming;
+  const needsAttendanceFollowUp =
+    data.attendance.total_sessions >= 3 &&
+    data.attendance.attendance_pct !== null &&
+    data.attendance.attendance_pct < 75;
+  const lowestRecentResult = data.recent_results
+    .filter((result) => result.status === "GRADED" && result.percentage < 60)
+    .sort((a, b) => a.percentage - b.percentage)[0];
 
   return (
     <div className="flex flex-col gap-6">
@@ -146,7 +153,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
       </div>
 
       {/* Personal attendance only; the API excludes other students' data. */}
-      <section className="p-5 card">
+      <section id="student-attendance" className="p-5 card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold font-display text-ink">
@@ -198,6 +205,49 @@ export function StudentDashboardView({ name }: { name?: string }) {
           </p>
         )}
       </section>
+
+      {(needsAttendanceFollowUp || lowestRecentResult) && (
+        <section className="flex flex-col gap-3 p-4 border card border-accent/30 bg-accent/5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-accent-dark">
+              اقتراح تلقائي حسب سجلك
+            </p>
+            {needsAttendanceFollowUp ? (
+              <>
+                <h2 className="mt-1 text-base font-bold font-display text-ink">
+                  تابع نسبة حضورك
+                </h2>
+                <p className="mt-1 text-sm text-ink-700">
+                  نسبة حضورك {data.attendance.attendance_pct}% في الحصص المكتملة.
+                  راجع السجل لمعرفة الحصص التي تحتاج توضيحًا.
+                </p>
+              </>
+            ) : lowestRecentResult ? (
+              <>
+                <h2 className="mt-1 text-base font-bold font-display text-ink">
+                  راجع نتيجة تحتاج تحسينًا
+                </h2>
+                <p className="mt-1 truncate text-sm text-ink-700">
+                  {lowestRecentResult.assessment_title} · {lowestRecentResult.percentage}%
+                </p>
+              </>
+            ) : null}
+          </div>
+          {needsAttendanceFollowUp ? (
+            <Link href="#student-attendance" className="shrink-0">
+              <Button variant="secondary" className="w-full sm:w-auto">
+                عرض سجل الحضور
+              </Button>
+            </Link>
+          ) : lowestRecentResult ? (
+            <Link href={`/results/${lowestRecentResult.attempt_id}`} className="shrink-0">
+              <Button variant="secondary" className="w-full sm:w-auto">
+                مراجعة النتيجة
+              </Button>
+            </Link>
+          ) : null}
+        </section>
+      )}
 
       {/* Remaining upcoming */}
       {remaining.length > 0 && (

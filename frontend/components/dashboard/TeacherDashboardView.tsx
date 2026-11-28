@@ -249,6 +249,50 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         </section>
       </div>
 
+      <section className="p-5 card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold font-display text-ink">
+              طلاب يحتاجون متابعة
+            </h2>
+            <p className="mt-1 text-xs text-ink-400">
+              غيابان أو أكثر في حصص مغلقة خلال آخر {days} يومًا.
+            </p>
+          </div>
+          <span className="rounded-full bg-accent/10 px-2.5 py-1 text-sm font-bold text-accent-dark">
+            {data.attendance.repeated_absences.length}
+          </span>
+        </div>
+        {data.attendance.repeated_absences.length > 0 ? (
+          <ul className="mt-3 divide-y divide-line">
+            {data.attendance.repeated_absences.map((student) => (
+              <li key={`${student.student_id}-${student.group_id}`}>
+                <Link
+                  href={`/attendance?group=${student.group_id}`}
+                  className="flex items-center justify-between gap-3 py-3 hover:text-accent-dark"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">
+                      {student.student_name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-ink-400">
+                      {student.group_name}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger">
+                    {student.absence_count} غياب
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-ink-400">
+            لا توجد حالات غياب متكرر ضمن مجموعاتك في هذه الفترة.
+          </p>
+        )}
+      </section>
+
       {/* ============ Pending grading list ============ */}
       {data.pending_grading_items.length > 0 && (
         <div className="p-5 card">

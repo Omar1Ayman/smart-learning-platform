@@ -288,6 +288,31 @@ def teacher_dashboard(tenant, teacher, days=30):
         .select_related("student", "session", "session__group")
         .order_by("-session__start_time", "student__first_name", "student__email")[:5]
     )
+    repeated_absences = (
+        AttendanceRecord.objects.for_tenant(tenant)
+        .filter(
+            session__date__gte=since.date(),
+            session__date__lte=today,
+            session__status=AttendanceSession.Status.CLOSED,
+            status=AttendanceRecord.Status.ABSENT,
+        )
+        .filter(
+            Q(session__teacher=teacher)
+            | Q(session__group_id__in=narrowed_group_ids)
+            | Q(session__group__grade_id__in=whole_grade_ids)
+        )
+        .values(
+            "student_id",
+            "student__first_name",
+            "student__last_name",
+            "student__email",
+            "session__group_id",
+            "session__group__name",
+        )
+        .annotate(absence_count=Count("id"))
+        .filter(absence_count__gte=2)
+        .order_by("-absence_count", "student__first_name", "student__email")[:5]
+    )
     attendance = {
         "open_sessions_count": len(open_sessions),
         "closed_sessions_count": len(closed_sessions),
@@ -311,6 +336,19 @@ def teacher_dashboard(tenant, teacher, days=30):
                 "start_time": r.session.start_time.strftime("%H:%M"),
             }
             for r in recent_absence_rows
+        ],
+        "repeated_absences": [
+            {
+                "student_id": str(row["student_id"]),
+                "student_name": (
+                    f"{row['student__first_name']} {row['student__last_name']}".strip()
+                    or row["student__email"]
+                ),
+                "group_id": str(row["session__group_id"]),
+                "group_name": row["session__group__name"],
+                "absence_count": row["absence_count"],
+            }
+            for row in repeated_absences
         ],
     }
 

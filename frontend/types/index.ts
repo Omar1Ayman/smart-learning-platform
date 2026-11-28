@@ -404,6 +404,13 @@ export interface TeacherDashboard {
       group_name: string;
       start_time: string;
     }>;
+    repeated_absences: Array<{
+      student_id: string;
+      student_name: string;
+      group_id: string;
+      group_name: string;
+      absence_count: number;
+    }>;
   };
 }
 export interface StudentDashboard {
