@@ -1,8 +1,12 @@
 # Production Deployment Guide
 
 This guide covers a split deployment: Django/PostgreSQL on a container host
-and Next.js on a frontend host. The repository's root `docker-compose.yml` is
-for local development only.
+and Next.js on a frontend host. `backend/vercel.json` is an alternate Django
+function entry point; if the API runs on Vercel, run migrations as a separate
+release step and use private object storage. Vercel Functions have a read-only
+filesystem apart from temporary `/tmp` storage ([Vercel runtime docs](https://vercel.com/docs/functions/runtimes)),
+so Django's local media directory is not persistent. The repository's root
+`docker-compose.yml` is for local development only.
 
 ## Required services
 
@@ -68,8 +72,8 @@ collection now fails the image build instead of being ignored.
 
 ## 3. Configure and deploy the frontend
 
-Build `frontend/` with the production Node.js version declared by that
-package. Set `NEXT_PUBLIC_API_BASE_URL` at build time to the backend API URL,
+Build `frontend/` with Node.js 24 LTS, as pinned by `frontend/.nvmrc`, the
+package engine, and CI. Set `NEXT_PUBLIC_API_BASE_URL` at build time to the backend API URL,
 for example `https://api.example.com/api/v1`. Next.js embeds this value in
 the client bundle, so changing it requires a new frontend build.
 
@@ -104,6 +108,9 @@ Before inviting real users:
   uploads at scale.
 - Payment-provider integration is not configured; subscriptions require the
   existing administrative/manual billing workflow.
+- DRF throttles currently use Django's per-process cache. Add a shared cache
+  such as Redis before scaling the API or depending on limits across
+  serverless instances.
 - A successful local test/build is not a substitute for testing the actual
   provider's networking, secrets, email delivery, storage persistence,
   backups, and restore procedure.

@@ -44,8 +44,8 @@ from apps.common.permissions import (
 from apps.people.models import Enrollment, TeacherAssignment
 from apps.tenants.permissions import user_can
 
-from .models import User, UserSession
 from .invitations import send_account_invitation
+from .models import User, UserSession
 from .serializers import (
     ChangePasswordSerializer,
     MeSerializer,
@@ -152,6 +152,10 @@ class CookieTokenRefreshView(TokenRefreshView):
     throttle_scope = "refresh"
 
     def post(self, request, *args, **kwargs):
+        origin = request.headers.get("Origin")
+        if origin and origin not in settings.CORS_ALLOWED_ORIGINS:
+            raise PermissionDenied("Untrusted request origin.")
+
         refresh_token = request.COOKIES.get(settings.REFRESH_TOKEN_COOKIE_NAME)
         if not refresh_token:
             return Response(

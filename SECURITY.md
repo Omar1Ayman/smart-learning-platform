@@ -64,14 +64,14 @@ Tenant → Role → Object → Relationship → DB query. Concretely:
 | Sensitive data exposure         | Mitigated (current scope) | No password hashes or internal permission flags are ever put in a serializer's `fields`. `ContentSerializer.file` is `write_only` — the API never returns a direct file path. Text content is rendered as plain text by React, never as HTML (no `dangerouslySetInnerHTML`). `QuestionSerializer` **does** include `accepted_answers`/`explanation`/`QuestionOption.is_correct` — deliberately, since it's the staff-authoring shape and `IsStaffMember` means no STUDENT request ever reaches it. **Phase 9 must not reuse this serializer for anything a student's browser receives** — a dedicated student-facing shape that structurally omits these fields is listed as required in PROJECT_MEMORY.md §5/§13, not optional polish. |
 | SQL injection                   | Mitigated       | Django ORM only, no raw SQL anywhere in the codebase yet. |
 | XSS                              | Mitigated (current scope) | React escapes by default; no `dangerouslySetInnerHTML` used. Will matter more once rich content/branding (spec §91, "no unsafe HTML/JS from a tenant") is built. |
-| CSRF                             | Mitigated       | API auth is bearer-token based, not cookie-session based, so classic CSRF doesn't apply to it. The one cookie that exists — the refresh token — is `SameSite=Strict`, scoped to the single `/api/v1/auth/refresh/` path, which blocks cross-site use. |
+| CSRF                             | Partially mitigated | API writes require bearer tokens. The refresh cookie uses `SameSite=None` when the frontend and API are on separate sites; the refresh endpoint now rejects a supplied `Origin` outside the exact CORS allow-list. Browser refresh requests must send `Origin`. |
 | SSRF                             | Not yet applicable | No server-side outbound fetch of user-supplied URLs exists yet; will need review when content-by-URL or webhook features are added. |
 | File upload attacks             | Mitigated (no AV scan) | `apps/content/validators.py`: extension whitelist per content type, a real MIME sniff of the file's bytes via `python-magic` (a PNG renamed `.pdf` is rejected — tested), and a per-type size cap. Files are served only through the authenticated `ContentViewSet.download` action; there is no `/media/...` route at all. **Not done:** malware/antivirus scanning (`Content.scan_status` is the hook; nothing populates it). |
 | Path traversal                  | Mitigated       | Stored filenames are a fresh UUID plus a sanitized extension (`generate_storage_filename`); nothing from the uploaded name reaches the storage path. Django's multipart parser also strips directory components first — a second, independent layer. Tested with a `../../etc/passwd.pdf` upload. |
-| Rate-limit abuse / brute force  | **Planned, not done** | DRF throttle classes are not yet configured on `/auth/login/`, `/auth/signup/`, or `/auth/refresh/`. Tracked as a known gap below. |
-| Session attacks                 | Partially mitigated | Refresh tokens rotate on use and are blacklisted after rotation (`ROTATE_REFRESH_TOKENS` + `BLACKLIST_AFTER_ROTATION`), so a stolen, already-used refresh token is dead. Refresh token itself is `httpOnly` (unreadable by JS, so an XSS bug can't exfiltrate it) + `Secure` + `SameSite=Strict`. |
+| Rate-limit abuse / brute force  | Partially mitigated | Scoped DRF throttles cover login, signup, password reset, refresh, 2FA, password change, import/export, and exam events. The default cache is per-process; configure a shared cache before running multiple backend instances. |
+| Session attacks                 | Partially mitigated | Refresh tokens rotate on use and are blacklisted after rotation. The refresh cookie is `httpOnly`, `Secure` in production, and scoped to `/api/v1/auth/`; production may use `SameSite=None` for a separate frontend domain. |
 | JWT misuse                      | Mitigated       | Signature-verified on every request; short expiry; claims are advisory only (see §1) — the DB row is always the source of truth for role/tenant. |
-| CORS misconfiguration           | Mitigated (dev) | `CORS_ALLOWED_ORIGINS` is an explicit allow-list from env, not `*`; must be set to the real frontend origin(s) before production deploy — see `.env.example`. |
+| CORS misconfiguration           | Mitigated by configuration | Production settings require explicit HTTPS origins in `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`. The deployed values still need a live browser smoke test. |
 
 ## 3. Password & credential handling
 
@@ -104,80 +104,41 @@ limits, and target restrictions — event logging (tab-hidden, copy attempts,
 etc.) only adds visibility on top of that boundary, per the anti-cheat
 design in `ARCHITECTURE.md` §8.
 
-## 6. Known gaps (honest, as of this writing)
+## 6. Known gaps (reviewed 2026-11-28)
 
-- **No rate limiting configured yet** — highest-priority item for the next
-  security pass, before Phase 8 (Assessments/exam APIs) starts — exam
-  endpoints are exactly the kind of surface spec §49 wants throttled.
-- **Audit logging covers five actions** (tenant signup, academic year
-  creation, promotion, question approve/reject) as a pattern demonstration,
-  not the full list in spec §50 yet.
-- **Frontend `npm audit` needs re-checking periodically, not just once.**
-  A new critical Next.js RCE (`next/og` `ImageResponse`) was disclosed
-  between this project's Phase 6 and Phase 7 sessions and was caught and
-  patched (16.3.5 → 16.3.8) only because the check was repeated. A
-  handful of `high` findings remain in dev/lint-only tooling
-  (`tailwindcss`'s and `eslint-config-next`'s transitive `chokidar`/
-  `braces`/`micromatch`/`fast-glob`) whose only available fix is a major
-  Tailwind v4 rewrite; `npm ls --omit=dev` confirms none of them reach the
-  production bundle, so this was judged lower priority than a disruptive
-  major-version jump — see PROJECT_MEMORY.md's 2026-09-26 note for the
-  full reasoning. Re-run `npm audit` at the start of any session that
-  touches dependencies.
-- **Uploads have no malware scanning**, and storage is local disk. The
-  validators (extension, real MIME sniff, size) and the authenticated-only
-  download path are built and tested (Phase 6), but a production deployment
-  should add a scanner behind `Content.scan_status` and move to private
-  object storage before real customers upload real files. Video is the
-  weak spot: the 300 MB cap is enforced, but buffering that through Django
-  is not how a real deployment should serve video.
-- **No independent penetration test.** The tests in `tests/` verify the
-  specific isolation and privilege-escalation scenarios the spec calls out
-  (spec §71/§72) and pass against a real PostgreSQL instance, but that is
-  not a substitute for a third-party security review before commercial
-  launch (spec §100).
-- **Not deployed anywhere.** Every control above has been verified in a
-  local/dev configuration; production configuration (`prod.py`, real
-  secrets, TLS, locked-down `CORS_ALLOWED_ORIGINS`) is written but unused
-  until Phase 14.
+- **Shared throttle storage is not configured.** Scoped limits are active,
+  but Django's default local-memory cache is isolated per worker/serverless
+  instance. Use a shared Redis-compatible cache before horizontal scaling
+  or relying on the limits as a global abuse barrier.
+- **Audit logging is incomplete.** The audit service covers key account,
+  academic, promotion, and question-review actions; it is not yet a complete
+  immutable record of every sensitive read and write.
+- **Uploads have no malware scanning and use filesystem storage.** The
+  extension/MIME/size checks and authenticated download path help, but do not
+  make untrusted files safe. Serverless filesystems are ephemeral; configure
+  private object storage and a scanning workflow before accepting school
+  records or media at scale. Large video uploads should bypass the API server.
+- **No independent penetration test.** Automated tests cover known tenant
+  isolation and role-boundary cases; a third-party assessment is still
+  needed before a broad commercial launch.
+- **Production provider behavior has not been verified by local checks.**
+  Run live checks for email delivery, cookie/CORS behavior, persistent file
+  storage, backups, and a database restore against the actual services.
+- **Payments are not integrated.** Subscription changes still use the
+  platform's manual billing workflow; use a payment provider only after
+  confirming tax, refund, and school procurement requirements for the market.
+- **Student data needs an operating policy.** Before enrolling real students,
+  define who can access records, retention/deletion rules, parent access,
+  support access, and incident response for the applicable jurisdictions.
 
-## Dependency Audit — Deferred Advisories
+## 7. Dependency review
 
-_Last reviewed: 2026-11-04 (Next.js 16.4.5, React 18.x)_
+_Reviewed: 2026-11-28._ `npm audit --audit-level=moderate` reported no known
+frontend vulnerabilities, and `pip-audit -r requirements/base.txt` reported
+no known backend vulnerabilities. The backend pins now use Django 5.2.19,
+DRF 3.18.3, django-filter 26.2, SimpleJWT 5.5.1, and PyJWT 2.15.0. CI runs
+both advisory checks on pushes and pull requests.
 
-### `zod` < 4.6.6 — HIGH (GHSA-mrhx-c7xc-m3w5)
-**Deferred because:** Zod runs client-side only. An attacker who can
-feed adversarial input to a Zod validator already has JS execution in
-the victim's browser — the memory-exhaustion vector is redundant. No
-schema in `lib/validation/schemas.ts` uses `z.array().max()` on a
-user-controlled collection at scale (largest is MCQ `options`, capped
-at 2–10 by UI). Fixing requires zod@4 — breaking migration not
-justified by the theoretical risk profile.
-
-**Revisit when:** Zod 3.x gets a security patch, or a planned zod@4
-migration happens for other reasons.
-
-### `minimatch` < 11.0.1 — MODERATE (GHSA-g3hv-75wg-m249)
-**Deferred because:** Build-time only. Pulled transitively by
-`eslint` + `@typescript-eslint/*`, never bundled to the browser
-(`npm ls --omit=dev` confirms). ESLint patterns in this project are
-all hard-coded — no untrusted input reaches glob-matching.
-
-**Revisit when:** ESLint 9.x ships a release with updated minimatch
-transitively. `--force` path would downgrade ESLint to 4.0.0 — worse
-than the advisory.
-
-### Patched — do NOT re-defer if reappeared
-- `follow-redirects` (GHSA-mrwp-f3q8-3g9p) — patched 2026-11-04
-- `postcss-selector-parser` (GHSA-rj75-hqrm-r3gf) — patched 2026-11-04
-- `next` critical RCE chain (GHSA-2464, GHSA-p3m5, GHSA-673q) — patched
-  2026-11-04 by bumping 16.3.8 → 16.4.5
-
-If any reappears in a future audit, something has regressed.
-
-## Planned Upgrade — React 18 → 19
-Next.js 16.4.5 emits a deprecation warning: React 18 support is
-removed in Next.js 17. Non-blocking today. Planned for **Wave 6**
-(post-Phase 9) — the upgrade involves TypeScript type changes and
-hook signature updates that require a full regression pass. Not to
-be done opportunistically mid-feature-work.
+The production build currently emits a React 18 compatibility warning from
+Next.js 16. The build passes, but plan and test a React 19 upgrade before
+moving to a Next.js release that drops React 18 support.

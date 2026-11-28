@@ -7,6 +7,8 @@ venv/
 *.sqlite3
 backend/staticfiles/
 backend/media/
+backend/smart_learning_test_media_*/
+.tmp/
 .pytest_cache/
 .coverage
 htmlcov/

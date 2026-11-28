@@ -30,6 +30,7 @@ const config = [
   {
     ignores: [
       ".next/**",
+      ".pytest_cache/**",
       "node_modules/**",
       "out/**",
       "build/**",

@@ -1,6 +1,7 @@
 """Wave 23 — session management lifecycle."""
 
 import pytest
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import UserSession
 
@@ -143,19 +144,14 @@ def test_revoke_all_keeps_current(api_client):
     # Second session (current)
     login_as(api_client, user)
 
-    # Current session = the most recently created one.
-    # Do NOT rely on last_seen_at ordering — both rows may share the
-    # same microsecond and ordering becomes nondeterministic.
-    current = (
-        UserSession.objects.filter(user=user, revoked_at__isnull=True)
-        .order_by("-created_at")
-        .first()
-    )
-    assert current is not None
-    current_jti = current.jti
+    # Identify the current session by the refresh cookie the endpoint uses,
+    # not by timestamps that can tie when tests run quickly.
+    refresh_cookie = api_client.cookies["refresh_token"].value
+    current_jti = RefreshToken(refresh_cookie)["jti"]
+    current = UserSession.objects.get(user=user, jti=current_jti)
 
     r = api_client.post(
-        "/api/v1/auth/sessions/revoke-all/", {"keep_jti": current_jti}, format="json"
+        "/api/v1/auth/sessions/revoke-all/", {"keep_jti": "untrusted-client-value"}, format="json"
     )
     assert r.status_code == 200
 

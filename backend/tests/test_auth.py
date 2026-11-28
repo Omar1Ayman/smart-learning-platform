@@ -60,6 +60,36 @@ def test_refresh_requires_cookie_not_body(api_client):
     assert resp.status_code == 401
 
 
+def test_refresh_rejects_untrusted_browser_origin(api_client, settings):
+    settings.CORS_ALLOWED_ORIGINS = ["https://school.example"]
+    user = UserFactory()
+    login_as(api_client, user)
+
+    resp = api_client.post(
+        "/api/v1/auth/refresh/",
+        {},
+        format="json",
+        HTTP_ORIGIN="https://attacker.example",
+    )
+
+    assert resp.status_code == 403
+
+
+def test_refresh_accepts_configured_browser_origin(api_client, settings):
+    settings.CORS_ALLOWED_ORIGINS = ["https://school.example"]
+    user = UserFactory()
+    login_as(api_client, user)
+
+    resp = api_client.post(
+        "/api/v1/auth/refresh/",
+        {},
+        format="json",
+        HTTP_ORIGIN="https://school.example",
+    )
+
+    assert resp.status_code == 200, resp.data
+
+
 def test_wrong_password_is_rejected(api_client):
     user = UserFactory()
     resp = api_client.post(
