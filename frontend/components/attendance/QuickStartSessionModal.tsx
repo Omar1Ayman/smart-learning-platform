@@ -94,7 +94,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
 
   const { data: groups, isLoading: groupsLoading } = useQuery({
     queryKey: ["groups"],
-    queryFn: () => listGroups(),
+    queryFn: () => listGroups({ page_size: 200 }),
     enabled: open,
   });
 

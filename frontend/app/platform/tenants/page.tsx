@@ -23,13 +23,15 @@ const FILTERS: { key: "ALL" | PlatformTenantStatus; label: string }[] = [
 export default function PlatformTenantsPage() {
   const [filter, setFilter] = useState<"ALL" | PlatformTenantStatus>("ALL");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["platform-tenants", filter, search],
+    queryKey: ["platform-tenants", filter, search, page],
     queryFn: () =>
       listPlatformTenants({
         status: filter === "ALL" ? undefined : filter,
         search: search || undefined,
+        page,
       }),
   });
 
@@ -51,7 +53,10 @@ export default function PlatformTenantsPage() {
         {FILTERS.map((f) => (
           <button
             key={f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key);
+              setPage(1);
+            }}
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               filter === f.key
                 ? "bg-ink text-white dark:bg-accent dark:text-[#111827]"
@@ -63,9 +68,12 @@ export default function PlatformTenantsPage() {
         ))}
         <input
           type="search"
-          placeholder="بحث بالاسم..."
+          placeholder="بحث بالاسم أو البريد..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           className="ml-auto rounded-lg border border-line px-3 py-1.5 text-sm outline-none focus:border-ink"
         />
       </div>
@@ -119,6 +127,26 @@ export default function PlatformTenantsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {data && (data.next || data.previous) && (
+        <div className="flex items-center justify-between">
+          <Button
+            variant="secondary"
+            disabled={!data.previous}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            السابق
+          </Button>
+          <span className="text-sm text-ink-400">صفحة {page}</span>
+          <Button
+            variant="secondary"
+            disabled={!data.next}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            التالي
+          </Button>
         </div>
       )}
     </div>

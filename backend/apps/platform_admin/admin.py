@@ -24,6 +24,7 @@ class DemoRequestAdmin(admin.ModelAdmin):
         "email",
         "phone",
         "num_students",
+        "desired_plan_name",
         "status",
         "created_at",
     ]
@@ -45,8 +46,31 @@ class DemoRequestAdmin(admin.ModelAdmin):
             },
         ),
         (
+            "الباقة المطلوبة",
+            {
+                "fields": (
+                    "desired_plan",
+                    "desired_plan_key",
+                    "desired_plan_name",
+                    "desired_price_monthly",
+                    "desired_price_yearly",
+                    "desired_currency",
+                    "billing_cycle",
+                )
+            },
+        ),
+        (
             "حالة المراجعة",
-            {"fields": ("status", "notes", "reviewed_by", "reviewed_at", "converted_tenant")},
+            {
+                "fields": (
+                    "status",
+                    "notes",
+                    "decline_reason",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "converted_tenant",
+                )
+            },
         ),
         ("Metadata", {"fields": ("id", "created_at", "updated_at"), "classes": ("collapse",)}),
     )

@@ -85,6 +85,9 @@ class TenantAdminDetailSerializer(serializers.ModelSerializer):
     """Full read shape for /platform/tenants/<id>."""
 
     users = serializers.SerializerMethodField()
+    plan_key = serializers.SerializerMethodField()
+    plan_name = serializers.SerializerMethodField()
+    subscription_status = serializers.SerializerMethodField()
 
     class Meta:
         model = Tenant
@@ -98,11 +101,32 @@ class TenantAdminDetailSerializer(serializers.ModelSerializer):
             "primary_color",
             "logo_url",
             "internal_notes",
+            "plan_key",
+            "plan_name",
+            "subscription_status",
             "created_at",
             "updated_at",
             "users",
         ]
         read_only_fields = fields
+
+    def _subscription(self, obj):
+        try:
+            return obj.subscription
+        except Subscription.DoesNotExist:
+            return None
+
+    def get_plan_key(self, obj):
+        sub = self._subscription(obj)
+        return sub.plan.key if sub else None
+
+    def get_plan_name(self, obj):
+        sub = self._subscription(obj)
+        return sub.plan.name if sub else None
+
+    def get_subscription_status(self, obj):
+        sub = self._subscription(obj)
+        return sub.status if sub else None
 
     def get_users(self, obj):
         return [
@@ -134,6 +158,54 @@ class CreateTenantSerializer(serializers.Serializer):
     trial_days = serializers.IntegerField(min_value=0, max_value=365, default=14)
     contact_email = serializers.EmailField(required=False, allow_blank=True, default="")
     internal_notes = serializers.CharField(required=False, allow_blank=True, default="")
+    # Optional plan to subscribe the new tenant to. When converting a
+    # demo request and no plan_key is sent, the plan the requester chose
+    # on the public form is used.
+    plan_key = serializers.SlugField(max_length=50, required=False, allow_blank=True, default="")
+    # Set when this creation approves/converts a demo request: on
+    # success the request is marked CONVERTED and linked to the tenant.
+    demo_request_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+    def validate(self, attrs):
+        demo = None
+        demo_id = attrs.get("demo_request_id")
+        if demo_id:
+            demo = DemoRequest.objects.select_related("desired_plan").filter(pk=demo_id).first()
+            if demo is None:
+                raise serializers.ValidationError(
+                    {"demo_request_id": "طلب العرض غير موجود."}
+                )
+            if demo.status == DemoRequest.Status.CONVERTED:
+                raise serializers.ValidationError(
+                    {"demo_request_id": "تم تحويل هذا الطلب إلى مؤسسة بالفعل."}
+                )
+            if demo.status == DemoRequest.Status.DECLINED:
+                raise serializers.ValidationError(
+                    {"demo_request_id": "هذا الطلب مرفوض، لا يمكن تحويله."}
+                )
+        attrs["_demo_request"] = demo
+
+        plan = None
+        plan_key = (attrs.get("plan_key") or "").strip()
+        if plan_key:
+            plan = Plan.objects.filter(key=plan_key, is_active=True).first()
+            if plan is None:
+                raise serializers.ValidationError(
+                    {"plan_key": "الباقة المختارة غير متاحة."}
+                )
+        elif demo is not None and demo.desired_plan_id:
+            plan = demo.desired_plan
+            if not plan.is_active:
+                raise serializers.ValidationError(
+                    {
+                        "plan_key": (
+                            "الباقة التي اختارها مقدّم الطلب لم تعد متاحة، "
+                            "اختر باقة أخرى."
+                        )
+                    }
+                )
+        attrs["_plan"] = plan
+        return attrs
 
     def validate_owner_email(self, value):
         value = value.lower()
@@ -164,13 +236,26 @@ class CreateTenantSerializer(serializers.Serializer):
         from apps.audit.services import log_action
 
         request = self.context["request"]
+        demo = validated_data.get("_demo_request")
+        plan = validated_data.get("_plan")
+
+        internal_notes = validated_data.get("internal_notes", "")
+        if demo is not None and not internal_notes:
+            bits = [f"محول من طلب عرض ({demo.contact_name} · {demo.phone})"]
+            if demo.num_students:
+                bits.append(f"عدد الطلاب المتوقع: {demo.num_students}")
+            if demo.desired_plan_name:
+                bits.append(f"الباقة المطلوبة: {demo.desired_plan_name}")
+            if demo.message:
+                bits.append(demo.message)
+            internal_notes = " — ".join(bits)
 
         tenant = Tenant.objects.create(
             name=validated_data["tenant_name"],
             slug=Tenant.generate_unique_slug(validated_data["tenant_name"]),
             status=validated_data["status"],
-            contact_email=validated_data.get("contact_email", ""),
-            internal_notes=validated_data.get("internal_notes", ""),
+            contact_email=validated_data.get("contact_email", "") or (demo.email if demo else ""),
+            internal_notes=internal_notes,
             created_by_platform_admin=request.user,
             trial_ends_at=(
                 timezone.now() + timedelta(days=validated_data["trial_days"])
@@ -186,14 +271,50 @@ class CreateTenantSerializer(serializers.Serializer):
             first_name=validated_data.get("owner_first_name", ""),
             last_name=validated_data.get("owner_last_name", ""),
         )
+        subscription = None
+        if plan is not None:
+            from apps.billing.services import assign_plan
+
+            subscription = assign_plan(
+                tenant,
+                plan.key,
+                status=(
+                    Subscription.Status.ACTIVE
+                    if tenant.status == Tenant.Status.ACTIVE
+                    else Subscription.Status.TRIALING
+                ),
+                actor=request.user,
+                trial_days=validated_data["trial_days"],
+            )
+
+        if demo is not None:
+            demo.status = DemoRequest.Status.CONVERTED
+            demo.converted_tenant = tenant
+            demo.reviewed_by = request.user
+            demo.reviewed_at = timezone.now()
+            demo.save(
+                update_fields=[
+                    "status",
+                    "converted_tenant",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "updated_at",
+                ]
+            )
+
         log_action(
             actor=request.user,
             tenant=tenant,
             action="platform.tenant_created",
             obj=tenant,
-            metadata={"owner_email": owner.email, "status": tenant.status},
+            metadata={
+                "owner_email": owner.email,
+                "status": tenant.status,
+                "plan_key": plan.key if plan else None,
+                "demo_request_id": str(demo.id) if demo else None,
+            },
         )
-        return {"tenant": tenant, "owner": owner}
+        return {"tenant": tenant, "owner": owner, "subscription": subscription}
 
 
 class UpdateTenantStatusSerializer(serializers.Serializer):
@@ -224,14 +345,54 @@ class ResetOwnerPasswordSerializer(serializers.Serializer):
 
 
 class DemoRequestCreateSerializer(serializers.ModelSerializer):
-    """Public input for POST /api/v1/demo-requests/."""
+    """Public input for POST /api/v1/demo-requests/.
+
+    `plan_key` (optional) records the plan the requester picked on the
+    pricing/demo form; only active public plans are accepted, and the
+    price at request time is snapshotted onto the request.
+    """
+
+    plan_key = serializers.SlugField(
+        max_length=50, required=False, allow_blank=True, write_only=True, default=""
+    )
 
     class Meta:
         model = DemoRequest
-        fields = ["school_name", "contact_name", "email", "phone", "num_students", "message"]
+        fields = [
+            "school_name",
+            "contact_name",
+            "email",
+            "phone",
+            "num_students",
+            "message",
+            "plan_key",
+            "billing_cycle",
+        ]
 
     def validate_email(self, value):
         return value.lower()
+
+    def validate_plan_key(self, value):
+        value = (value or "").strip()
+        if value and not Plan.objects.filter(
+            key=value, is_active=True, is_public=True
+        ).exists():
+            raise serializers.ValidationError("الباقة المختارة غير متاحة.")
+        return value
+
+    def create(self, validated_data):
+        plan_key = validated_data.pop("plan_key", "")
+        if plan_key:
+            plan = Plan.objects.get(key=plan_key, is_active=True, is_public=True)
+            validated_data.update(
+                desired_plan=plan,
+                desired_plan_key=plan.key,
+                desired_plan_name=plan.name,
+                desired_price_monthly=plan.price_monthly,
+                desired_price_yearly=plan.price_yearly,
+                desired_currency=plan.currency,
+            )
+        return super().create(validated_data)
 
 
 class DemoRequestAdminSerializer(serializers.ModelSerializer):
@@ -250,8 +411,15 @@ class DemoRequestAdminSerializer(serializers.ModelSerializer):
             "phone",
             "num_students",
             "message",
+            "desired_plan_key",
+            "desired_plan_name",
+            "desired_price_monthly",
+            "desired_price_yearly",
+            "desired_currency",
+            "billing_cycle",
             "status",
             "notes",
+            "decline_reason",
             "reviewed_by_email",
             "reviewed_at",
             "converted_tenant_id",
@@ -270,6 +438,7 @@ class DemoRequestAdminSerializer(serializers.ModelSerializer):
 class DemoRequestUpdateSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=DemoRequest.Status.choices)
     notes = serializers.CharField(required=False, allow_blank=True)
+    decline_reason = serializers.CharField(required=False, allow_blank=True)
 
 
 class PlatformPlanSerializer(serializers.ModelSerializer):

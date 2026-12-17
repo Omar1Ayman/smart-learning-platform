@@ -29,6 +29,7 @@ interface TeacherAssignmentFormProps {
   onSubmit: (values: TeacherAssignmentFormValues) => Promise<void>;
   onCancel?: () => void;
   initialCourseId?: string;
+  initialTeacherId?: string;
   initialGroups?: string[];
   initialValues?: Partial<TeacherAssignmentFormValues>;
   gradeFilter?: string;
@@ -47,6 +48,7 @@ export function TeacherAssignmentForm({
   onSubmit,
   onCancel,
   initialCourseId,
+  initialTeacherId,
   initialGroups = [], 
   initialValues,
   gradeFilter,
@@ -59,15 +61,16 @@ export function TeacherAssignmentForm({
   const isEdit = !!initialValues;
 
   const { data: teachers, isLoading: teachersLoading } = useQuery({
-    queryKey: ["users", "TEACHER"],
-    queryFn: () => listUsers("TEACHER"),
+    queryKey: ["users", "TEACHER", "all"],
+    queryFn: () => listUsers("TEACHER", { page_size: 200 }),
   });
 
   const { data: courses, isLoading: coursesLoading } = useQuery({
     queryKey: ["courses", gradeFilter, academicYearFilter], 
-    queryFn: () => listCourses({ 
-      grade: gradeFilter, 
-      academic_year: academicYearFilter 
+    queryFn: () => listCourses({
+      grade: gradeFilter,
+      academic_year: academicYearFilter,
+      page_size: 200,
     }),
   });
 
@@ -80,6 +83,7 @@ export function TeacherAssignmentForm({
     resolver: zodResolver(teacherAssignmentSchema),
     mode: "onTouched",
     defaultValues: {
+      teacher: initialTeacherId ?? "",
       course: initialCourseId ?? "",
       groups: initialGroups, // 👈 ربط المجموعة التي أتينا منها
       ...initialValues,
@@ -93,8 +97,8 @@ export function TeacherAssignmentForm({
   const selectedCourse = courses?.results.find((c) => c.id === selectedCourseId);
 
   const { data: candidateGroups } = useQuery({
-    queryKey: ["groups", selectedCourse?.grade],
-    queryFn: () => listGroups({ grade: selectedCourse!.grade }),
+    queryKey: ["groups", selectedCourse?.grade, selectedCourse?.academic_year],
+    queryFn: () => listGroups({ grade: selectedCourse!.grade, academic_year: selectedCourse!.academic_year, page_size: 200 }),
     enabled: !!selectedCourse,
   });
 
@@ -198,7 +202,7 @@ export function TeacherAssignmentForm({
           control={control}
           render={({ field }) => (
             <SmartSelect
-              label="المادة الدراسية *"
+              label="المادة / المقرر *"
               value={field.value ?? ""}
               onChange={(v) => {
                 field.onChange(v);
@@ -207,15 +211,22 @@ export function TeacherAssignmentForm({
               isLoading={coursesLoading}
               options={(courses?.results ?? []).map((c) => ({
                 value: c.id,
-                label: c.name,
+                label: `${c.name} — ${c.grade_name} (${c.academic_year_name})`,
               }))}
               onCreateNew={isEdit || gradeFilter ? undefined : () => setCourseModalOpen(true)}
-              createLabel="+ إضافة كورس"
+              createLabel="+ إضافة مقرر"
               error={errors.course?.message}
               disabled={isEdit}
             />
           )}
         />
+
+        {!coursesLoading && (courses?.results ?? []).length === 0 && (
+          <div className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-ink-700">
+            لا توجد مقررات {gradeFilter ? "لهذا الصف في هذه السنة" : "بعد"}.
+            أنشئ مقررًا أولًا (مادة + صف + سنة) ثم أسند المعلم إليه.
+          </div>
+        )}
 
         {checkingExisting && selectedTeacherId && selectedCourseId && (
           <div className="rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-400">
@@ -307,7 +318,7 @@ export function TeacherAssignmentForm({
           <QuickCreateModal open={teacherModalOpen} onClose={() => setTeacherModalOpen(false)} title="إضافة معلم">
             <UserForm onSubmit={handleCreateTeacher} onCancel={() => setTeacherModalOpen(false)} fixedRole="TEACHER" />
           </QuickCreateModal>
-          <QuickCreateModal open={courseModalOpen} onClose={() => setCourseModalOpen(false)} title="إضافة كورس">
+          <QuickCreateModal open={courseModalOpen} onClose={() => setCourseModalOpen(false)} title="إضافة مقرر">
             <CourseForm onSubmit={handleCreateCourse} onCancel={() => setCourseModalOpen(false)} initialGrade={gradeFilter} initialAcademicYear={academicYearFilter} />
           </QuickCreateModal>
         </>

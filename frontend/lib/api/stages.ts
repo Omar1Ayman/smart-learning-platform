@@ -7,7 +7,7 @@ export interface Stage {
   order: number;
 }
 
-export async function listStages(params?: { page?: number }) {
+export async function listStages(params?: { page?: number; page_size?: number }) {
   const { data } = await apiClient.get<Paginated<Stage>>("/stages/", { params });
   return data;
 }

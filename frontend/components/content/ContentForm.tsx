@@ -122,15 +122,15 @@ export function ContentForm({
 
   const { data: stages } = useQuery({
     queryKey: ["stages"],
-    queryFn: () => listStages(),
+    queryFn: () => listStages({ page_size: 200 }),
   });
   const { data: subjects } = useQuery({
     queryKey: ["subjects"],
-    queryFn: () => listSubjects(),
+    queryFn: () => listSubjects({ page_size: 200 }),
   });
   const { data: years } = useQuery({
     queryKey: ["academic-years"],
-    queryFn: () => listAcademicYears(),
+    queryFn: () => listAcademicYears({ page_size: 200 }),
   });
 
   const {

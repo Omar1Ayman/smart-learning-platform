@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .views_my import ExcuseListView, ExcuseReviewView, MyAttendanceView
 from .views import (
     AttendanceSessionViewSet,
     GroupScheduleViewSet,
@@ -21,6 +22,13 @@ router.register(
 )
 
 urlpatterns = [
+    path("attendance/my/", MyAttendanceView.as_view(), name="attendance-my"),
+    path("attendance/excuses/", ExcuseListView.as_view(), name="absence-excuses"),
+    path(
+        "attendance/excuses/<uuid:pk>/review/",
+        ExcuseReviewView.as_view(),
+        name="absence-excuse-review",
+    ),
     path("attendance/mark-qr/", MarkQRView.as_view(), name="attendance-mark-qr"),
     path(
         "attendance/lookup-by-code/",

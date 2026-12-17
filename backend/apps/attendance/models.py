@@ -278,3 +278,55 @@ class GroupSchedule(TenantScopedModel):
             f"{self.group.name} · {self.get_weekday_display()} "
             f"{self.start_time:%H:%M}-{self.end_time:%H:%M}"
         )
+
+
+class AbsenceExcuse(TenantScopedModel):
+    """A parent-submitted absence excuse for one linked child.
+
+    Approval flips matching ABSENT records in the date range to EXCUSED
+    (done in the review view, in one transaction); rejection changes no
+    attendance record. The parent can only ever create/list excuses for
+    children linked via ParentChild in the same tenant.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "قيد المراجعة"
+        APPROVED = "APPROVED", "مقبول"
+        REJECTED = "REJECTED", "مرفوض"
+
+    parent = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="submitted_absence_excuses"
+    )
+    student = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="absence_excuses",
+        limit_choices_to={"role": "STUDENT"},
+    )
+    date_from = models.DateField()
+    date_to = models.DateField()
+    reason = models.TextField(max_length=1000)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviewed_absence_excuses",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta:
+        db_table = "attendance_absence_excuse"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(date_to__gte=models.F("date_from")),
+                name="excuse_date_range_valid",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "status", "-created_at"], name="excuse_status_idx"),
+            models.Index(fields=["tenant", "student", "date_from"], name="excuse_student_idx"),
+        ]

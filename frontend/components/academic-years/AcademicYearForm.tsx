@@ -31,7 +31,14 @@ export function AcademicYearForm({
   } = useForm<AcademicYearFormValues>({
     resolver: zodResolver(academicYearSchema),
     mode: "onTouched",
-    defaultValues: { ...initialValues },
+    defaultValues: initialValues ?? (() => {
+      const y = new Date().getFullYear();
+      return {
+        name: `${y}/${y + 1}`,
+        start_date: `${y}-09-01`,
+        end_date: `${y + 1}-06-30`,
+      };
+    })(),
   });
 
   useUnsavedChangesWarning(Object.keys(dirtyFields).length > 0);

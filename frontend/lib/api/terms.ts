@@ -4,6 +4,7 @@ import type { Paginated, Term } from "@/types";
 export async function listTerms(params?: {
   academic_year?: string;
   page?: number;
+  page_size?: number;
 }) {
   const { data } = await apiClient.get<Paginated<Term>>("/terms/", { params });
   return data;

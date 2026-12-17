@@ -37,3 +37,59 @@ class Message(TenantScopedModel):
     class Meta:
         ordering = ["created_at"]
         indexes = [models.Index(fields=["thread", "created_at"])]
+
+
+class Announcement(TenantScopedModel):
+    """Bulk announcement (broadcast) from OWNER/ADMIN/TEACHER.
+
+    Recipients are snapshotted into AnnouncementRecipient rows at send time,
+    so later enrollments/unenrollments never retroactively change who an
+    announcement was addressed to, and read state is per recipient.
+    """
+
+    class Audience(models.TextChoices):
+        SCHOOL = "SCHOOL", "كل المدرسة"
+        STUDENTS = "STUDENTS", "كل الطلاب"
+        PARENTS = "PARENTS", "كل أولياء الأمور"
+        TEACHERS = "TEACHERS", "كل المعلمين"
+        GROUP = "GROUP", "طلاب مجموعة"
+        GROUP_PARENTS = "GROUP_PARENTS", "أولياء أمور مجموعة"
+        GROUP_ALL = "GROUP_ALL", "طلاب وأولياء أمور مجموعة"
+
+    sender = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="sent_announcements"
+    )
+    title = models.CharField(max_length=200)
+    body = models.TextField(max_length=4000)
+    audience = models.CharField(max_length=20, choices=Audience.choices)
+    group = models.ForeignKey(
+        "academics.Group",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="announcements",
+    )
+    recipient_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["tenant", "-created_at"])]
+
+
+class AnnouncementRecipient(TenantScopedModel):
+    announcement = models.ForeignKey(
+        Announcement, on_delete=models.CASCADE, related_name="recipients"
+    )
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="announcements_received"
+    )
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["announcement", "user"], name="uniq_announcement_recipient"
+            )
+        ]
+        indexes = [models.Index(fields=["tenant", "user", "read_at"])]

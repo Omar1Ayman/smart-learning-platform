@@ -27,6 +27,7 @@ class Notification(models.Model):
         SYSTEM = "SYSTEM", "نظام"
         EXAM_REOPENED = "EXAM_REOPENED", "إعادة فتح محاولة"
         ABSENCE_ALERT = "ABSENCE_ALERT", "غياب"
+        ANNOUNCEMENT = "ANNOUNCEMENT", "إعلان"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(

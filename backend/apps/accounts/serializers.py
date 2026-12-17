@@ -165,6 +165,9 @@ class UserCreateSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "role",
+            "parent_name",
+            "parent_email",
+            "parent_phone",
             "password_setup_pending",
             "invitation_url",
         ]
@@ -206,9 +209,14 @@ class UserCreateSerializer(serializers.ModelSerializer):
             )
 
         role = attrs.get("role")
+        if role != User.Role.STUDENT and any(
+            attrs.get(f) for f in ("parent_name", "parent_email", "parent_phone")
+        ):
+            raise serializers.ValidationError(
+                {"parent_email": "بيانات ولي الأمر متاحة عند إنشاء طالب فقط."}
+            )
         request = self.context.get("request")
         if request and getattr(request, "tenant", None):
-            from apps.accounts.models import User
             from apps.billing.services import require_within_limit
 
             tenant = request.tenant

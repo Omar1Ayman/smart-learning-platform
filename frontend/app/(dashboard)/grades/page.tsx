@@ -101,6 +101,7 @@ export default function GradesPage() {
       createLabel="+ إضافة صف"
       formTitle="إضافة صف"
       FormComponent={GradeForm}
+      createFormProps={{ initialStage: stageFilter || undefined }}
       EditFormComponent={GradeForm}
       rowToFormValues={(g) => ({
         stage: g.stage,

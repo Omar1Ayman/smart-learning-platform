@@ -58,19 +58,19 @@ export function useCascadeOptions(
 
   const { data: grades, isLoading: gradesLoading } = useQuery({
     queryKey: ["grades"],
-    queryFn: () => listGrades(),
+    queryFn: () => listGrades({ page_size: 200 }),
     enabled: needsGrades,
   });
 
   const { data: groups, isLoading: groupsLoading } = useQuery({
     queryKey: ["groups"],
-    queryFn: () => listGroups(),
+    queryFn: () => listGroups({ page_size: 200 }),
     enabled: key === "group",
   });
 
   const { data: courses, isLoading: coursesLoading } = useQuery({
     queryKey: ["courses"],
-    queryFn: () => listCourses(),
+    queryFn: () => listCourses({ page_size: 200 }),
     enabled: key === "course" || key === "chapter",
   });
 
@@ -88,19 +88,19 @@ export function useCascadeOptions(
 
 const { data: terms, isLoading: termsLoading } = useQuery({
   queryKey: ["terms"],
-  queryFn: () => listTerms(),
+  queryFn: () => listTerms({ page_size: 200 }),
   enabled: key === "term",
 });
 
   const { data: students, isLoading: studentsLoading } = useQuery({
     queryKey: ["users", "STUDENT"],
-    queryFn: () => listUsers("STUDENT"),
+    queryFn: () => listUsers("STUDENT", { page_size: 200 }),
     enabled: key === "student",
   });
 
   const { data: teachers, isLoading: teachersLoading } = useQuery({
     queryKey: ["users", "TEACHER"],
-    queryFn: () => listUsers("TEACHER"),
+    queryFn: () => listUsers("TEACHER", { page_size: 200 }),
     enabled: key === "teacher",
   });
 

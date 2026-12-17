@@ -1139,6 +1139,8 @@ export default function TeamPage() {
           <UserForm
             onSubmit={handleCreate}
             onCancel={() => setCreateOpen(false)}
+            allowedRoles={["TEACHER", "ADMIN"]}
+            defaultRole="TEACHER"
           />
         </QuickCreateModal>
       )}

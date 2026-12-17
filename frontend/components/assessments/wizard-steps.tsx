@@ -287,12 +287,12 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
   // passes its own context object to `queryFn`, not `{ page }` — so passing
   // the function reference directly fails TypeScript's function-arity check.
   // Wrap in an arrow that discards the context and calls with no args.
-  const { data: stages } = useQuery({ queryKey: ["stages"], queryFn: () => listStages() });
-  const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades() });
-  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups() });
+  const { data: stages } = useQuery({ queryKey: ["stages", "all"], queryFn: () => listStages({ page_size: 200 }) });
+  const { data: grades } = useQuery({ queryKey: ["grades", "all"], queryFn: () => listGrades({ page_size: 200 }) });
+  const { data: groups } = useQuery({ queryKey: ["groups", "all"], queryFn: () => listGroups({ page_size: 200 }) });
   const { data: students } = useQuery({
     queryKey: ["users", "STUDENT"],
-    queryFn: () => listUsers("STUDENT"),
+    queryFn: () => listUsers("STUDENT", { page_size: 200 }),
   });
 
   const stageMap = new Map((stages?.results ?? []).map((s) => [s.id, s.name]));

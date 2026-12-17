@@ -62,15 +62,22 @@ export const groupSchema = z.object({
   grade: z.string().min(1, "اختر الصف"),
   academic_year: z.string().min(1, "اختر السنة الدراسية"),
   name: z.string().min(1, "الاسم مطلوب").max(100),
-  capacity: z.coerce.number().int().min(1).optional(),
+  capacity: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : v),
+    z.coerce.number().int().min(1, "السعة يجب أن تكون طالبًا واحدًا على الأقل").optional()
+  ),
 });
 export type GroupFormValues = z.infer<typeof groupSchema>;
 
 export const userSchema = z.object({
-  email: z.string().email("بريد إلكتروني غير صالح"),
-  role: z.enum(["ADMIN", "TEACHER", "STUDENT"], { error: "اختر دورًا" }),
-  first_name: z.string().optional(),
-  last_name: z.string().optional(),
+  email: z.string().trim().email("بريد إلكتروني غير صالح"),
+  role: z.enum(["ADMIN", "TEACHER", "STUDENT", "PARENT"], { error: "اختر دورًا" }),
+  first_name: z.string().trim().min(1, "الاسم الأول مطلوب").max(150),
+  last_name: z.string().trim().max(150).optional(),
+  // Student-only parent contact (optional; used for absence notifications)
+  parent_name: z.string().trim().max(255).optional(),
+  parent_email: z.union([z.literal(""), z.string().trim().email("بريد ولي الأمر غير صالح")]).optional(),
+  parent_phone: z.string().trim().max(30).optional(),
 });
 export type UserFormValues = z.infer<typeof userSchema>;
 

@@ -166,7 +166,7 @@ function AddParentLinkModal({
 
   const { data: parents } = useQuery({
     queryKey: ["users", "PARENT"],
-    queryFn: () => listUsers("PARENT"),
+    queryFn: () => listUsers("PARENT", { page_size: 200 }),
     enabled: mode === "existing",
   });
 

@@ -1,9 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { 
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { listPublicPlans } from "@/lib/api/billing";
 import { submitDemoRequest } from "@/lib/api/platformAdmin";
 
 const schema = z.object({
@@ -25,22 +27,53 @@ const schema = z.object({
   phone: z.string().min(7, "رقم الهاتف قصير جدًا").max(30),
   num_students: z.preprocess((v) => (v === "" || v === null || Number.isNaN(v) ? undefined : v), z.coerce.number().int().min(1, "عدد الطلاب يجب أن يكون 1 على الأقل").optional()),
   message: z.string().max(2000).optional(),
+  plan_key: z.string().optional(),
+  billing_cycle: z.enum(["MONTHLY", "YEARLY"]).default("MONTHLY"),
 });
 
 type Values = z.output<typeof schema>;
 
-export default function RequestDemoPage() {
+function RequestDemoForm() {
   const [sent, setSent] = useState(false);
+  const searchParams = useSearchParams();
+  const preselectedPlan = searchParams.get("plan") ?? "";
+  const preselectedCycle =
+    searchParams.get("cycle") === "yearly" ? "YEARLY" : "MONTHLY";
+
+  const plansQuery = useQuery({
+    queryKey: ["public-plans"],
+    queryFn: listPublicPlans,
+  });
+  const plans = useMemo(() => plansQuery.data ?? [], [plansQuery.data]);
+
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
+    defaultValues: { plan_key: "", billing_cycle: preselectedCycle },
   });
 
+  // Arriving from a pricing card (?plan=pro) preselects that plan once
+  // the catalog loads, so the chosen plan/price is recorded on the lead.
+  useEffect(() => {
+    if (preselectedPlan && plans.some((p) => p.key === preselectedPlan)) {
+      setValue("plan_key", preselectedPlan);
+    }
+  }, [preselectedPlan, plans, setValue]);
+
+  const billingCycle = watch("billing_cycle");
+  const selectedPlan = plans.find((p) => p.key === watch("plan_key"));
+
   const mutation = useMutation({
-    mutationFn: submitDemoRequest,
+    mutationFn: (values: Values) =>
+      submitDemoRequest({
+        ...values,
+        plan_key: values.plan_key || undefined,
+      }),
     onSuccess: () => setSent(true),
   });
 
@@ -215,6 +248,55 @@ export default function RequestDemoPage() {
               {...register("num_students")}
             />
 
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-ink-700">
+                الباقة المهتم بها (اختياري)
+              </label>
+              <div className="flex gap-2">
+                <select
+                  className="min-w-0 flex-1 rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent"
+                  {...register("plan_key")}
+                >
+                  <option value="">لم أحدد بعد — ساعدوني في الاختيار</option>
+                  {plans.map((p) => {
+                    const price =
+                      billingCycle === "YEARLY" ? p.price_yearly : p.price_monthly;
+                    return (
+                      <option key={p.id} value={p.key}>
+                        {p.name}
+                        {Number(price) > 0
+                          ? ` — ${Number(price).toLocaleString("ar-EG")} ${p.currency}/${billingCycle === "YEARLY" ? "سنة" : "شهر"}`
+                          : " — مجانًا"}
+                        {p.limits.max_students
+                          ? ` · حتى ${p.limits.max_students} طالب`
+                          : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+                <select
+                  aria-label="دورة الفوترة"
+                  className="rounded-xl border border-line bg-paper-elevated px-3 py-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent"
+                  {...register("billing_cycle")}
+                >
+                  <option value="MONTHLY">شهري</option>
+                  <option value="YEARLY">سنوي</option>
+                </select>
+              </div>
+              {selectedPlan && (
+                <p className="text-xs text-ink-500">
+                  اخترت باقة {selectedPlan.name} — سيصلنا اختيارك مع الطلب
+                  ونجهز العرض على أساسه.
+                </p>
+              )}
+              {plansQuery.isError && (
+                <p className="text-xs text-ink-500">
+                  تعذّر تحميل الباقات حاليًا، يمكنك إرسال الطلب وسنناقش
+                  الباقة المناسبة معك.
+                </p>
+              )}
+            </div>
+
             {/* Fixed Textarea for Dark Mode */}
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-ink-700">
@@ -258,5 +340,13 @@ export default function RequestDemoPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function RequestDemoPage() {
+  return (
+    <Suspense>
+      <RequestDemoForm />
+    </Suspense>
   );
 }

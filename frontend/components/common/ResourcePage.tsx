@@ -53,6 +53,9 @@ interface ResourcePageProps<T extends { id: string }, F> {
     onKeepOpenChange?: (checked: boolean) => void;
   }>;
   onSubmit: (values: F) => Promise<void>;
+  /** Extra props for the create form only (e.g. preselect the grade/year
+   * the list is currently filtered by). */
+  createFormProps?: Record<string, unknown>;
 
   EditFormComponent?: React.ComponentType<{
     onSubmit: (values: F) => Promise<void>;
@@ -96,6 +99,7 @@ export function ResourcePage<T extends { id: string }, F>({
   createLabel,
   formTitle,
   FormComponent,
+  createFormProps,
   onSubmit,
   EditFormComponent,
   rowToFormValues,
@@ -394,6 +398,7 @@ export function ResourcePage<T extends { id: string }, F>({
         >
           <FormComponent
             key={formKey}
+            {...createFormProps}
             onSubmit={handleCreate}
             keepOpen={keepOpen}
             onKeepOpenChange={setKeepOpen}

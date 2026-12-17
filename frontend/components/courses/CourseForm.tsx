@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { SmartSelect } from "@/components/common/SmartSelect";
@@ -28,6 +28,7 @@ interface CourseFormProps {
   onSubmit: (values: CourseFormValues) => Promise<void>;
   onCancel?: () => void;
   initialGrade?: string;
+  initialSubject?: string;
   initialValues?: Partial<CourseFormValues>;
   initialAcademicYear?: string;
   // ─── Save & Add Another ───
@@ -39,6 +40,7 @@ export function CourseForm({
   onSubmit,
   onCancel,
   initialGrade,
+  initialSubject,
   initialValues,
   initialAcademicYear,
   keepOpen = false,
@@ -49,20 +51,20 @@ export function CourseForm({
   const queryClient = useQueryClient();
 
   const { data: subjects, isLoading: subjectsLoading } = useQuery({
-    queryKey: ["subjects"],
-    queryFn: () => listSubjects(),
+    queryKey: ["subjects", "all"],
+    queryFn: () => listSubjects({ page_size: 200 }),
   });
   const { data: grades, isLoading: gradesLoading } = useQuery({
-    queryKey: ["grades"],
-    queryFn: () => listGrades(),
+    queryKey: ["grades", "all"],
+    queryFn: () => listGrades({ page_size: 200 }),
   });
   const { data: stages } = useQuery({
-    queryKey: ["stages"],
-    queryFn: () => listStages(),
+    queryKey: ["stages", "all"],
+    queryFn: () => listStages({ page_size: 200 }),
   });
   const { data: years } = useQuery({
-    queryKey: ["academic-years"],
-    queryFn: () => listAcademicYears(),
+    queryKey: ["academic-years", "all"],
+    queryFn: () => listAcademicYears({ page_size: 200 }),
   });
 
   const {
@@ -70,12 +72,14 @@ export function CourseForm({
     handleSubmit,
     control,
     setValue,
+    getValues,
     formState: { errors, isSubmitting, dirtyFields, isSubmitted },
   } = useForm<CourseFormValues>({
     resolver: zodResolver(courseSchema),
     mode: "onTouched",
     defaultValues: {
       ...(initialGrade ? { grade: initialGrade } : {}),
+      ...(initialSubject ? { subject: initialSubject } : {}),
       ...(initialAcademicYear ? { academic_year: initialAcademicYear } : {}),
       ...initialValues,
     },
@@ -84,10 +88,36 @@ export function CourseForm({
   useUnsavedChangesWarning(Object.keys(dirtyFields).length > 0);
   const isEdit = !!initialValues;
   const selectedYear = useWatch({ control, name: "academic_year" });
+  const selectedSubject = useWatch({ control, name: "subject" });
+  const selectedGrade = useWatch({ control, name: "grade" });
+  const suggestedName = useRef("");
+
+  useEffect(() => {
+    if (isEdit || initialAcademicYear || selectedYear || !years?.results?.length) return;
+    const active = years.results.find((y) => y.is_active) ?? years.results[0];
+    setValue("academic_year", active.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [years, isEdit]);
+
+  // Suggest "<subject> — <grade>" as the course name until the user types
+  // their own; a course name is otherwise pure re-typing of two dropdowns.
+  useEffect(() => {
+    if (isEdit) return;
+    const subjectName = subjects?.results.find((x) => x.id === selectedSubject)?.name;
+    const gradeName = grades?.results.find((x) => x.id === selectedGrade)?.name;
+    if (!subjectName || !gradeName) return;
+    const suggestion = `${subjectName} — ${gradeName}`;
+    const current = getValues("name") ?? "";
+    if (!current || current === suggestedName.current) {
+      suggestedName.current = suggestion;
+      setValue("name", suggestion, { shouldValidate: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSubject, selectedGrade, subjects, grades, isEdit]);
 
   const { data: terms } = useQuery({
     queryKey: ["terms", selectedYear],
-    queryFn: () => listTerms(),
+    queryFn: () => listTerms({ page_size: 200 }),
     enabled: true,
   });
   const filteredTerms = (terms?.results ?? []).filter(
@@ -183,7 +213,7 @@ export function CourseForm({
               render={({ field }) => (
                 <select
                   {...field}
-                  disabled={gradesLoading || !!initialGrade}
+                  disabled={gradesLoading || (!!initialGrade && !!initialAcademicYear)}
                   className={`flex-1 rounded-lg border bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-all focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:bg-paper-muted ${
                     errors.grade ? "border-danger" : "border-line"
                   }`}
@@ -206,7 +236,7 @@ export function CourseForm({
             <button
               type="button"
               onClick={() => setGradeModalOpen(true)}
-              disabled={!!initialGrade}
+              disabled={!!initialGrade && !!initialAcademicYear}
               className="shrink-0 rounded-lg bg-paper-elevated px-4 py-2 text-sm font-medium text-ink border border-line hover:bg-paper-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               + صف

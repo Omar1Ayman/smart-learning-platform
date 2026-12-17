@@ -12,6 +12,7 @@ import { UserForm } from "@/components/users/UserForm";
 import { listGrades } from "@/lib/api/grades";
 import { listGroups, type Group } from "@/lib/api/groups";
 import { listTerms } from "@/lib/api/terms";
+import { listAcademicYears } from "@/lib/api/academicYears";
 import { createUser, listUsers } from "@/lib/api/users";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import { toastSuccess } from "@/lib/utils/toast";
@@ -39,20 +40,24 @@ export function EnrollmentForm({
   const isEdit = !!initialValues;
 
   const { data: students, isLoading: studentsLoading } = useQuery({
-    queryKey: ["users", "STUDENT"],
-    queryFn: () => listUsers("STUDENT"),
+    queryKey: ["users", "STUDENT", "all"],
+    queryFn: () => listUsers("STUDENT", { page_size: 200 }),
   });
   const { data: groups, isLoading: groupsLoading } = useQuery({
-    queryKey: ["groups"],
-    queryFn: () => listGroups(),
+    queryKey: ["groups", "all"],
+    queryFn: () => listGroups({ page_size: 200 }),
   });
   const { data: grades } = useQuery({
-    queryKey: ["grades"],
-    queryFn: () => listGrades(),
+    queryKey: ["grades", "all"],
+    queryFn: () => listGrades({ page_size: 200 }),
+  });
+  const { data: years } = useQuery({
+    queryKey: ["academic-years", "all"],
+    queryFn: () => listAcademicYears({ page_size: 200 }),
   });
   const { data: terms } = useQuery({
-    queryKey: ["terms"],
-    queryFn: () => listTerms(),
+    queryKey: ["terms", "all"],
+    queryFn: () => listTerms({ page_size: 200 }),
   });
 
   const {
@@ -79,9 +84,10 @@ export function EnrollmentForm({
   );
 
   const gradeMap = new Map((grades?.results ?? []).map((g) => [g.id, g.name]));
+  const yearMap = new Map((years?.results ?? []).map((y) => [y.id, y.name]));
   const groupsByGrade = new Map<string, Group[]>();
   for (const g of groups?.results ?? []) {
-    const key = gradeMap.get(g.grade) ?? "غير محدد";
+    const key = `${gradeMap.get(g.grade) ?? "غير محدد"} — ${yearMap.get(g.academic_year) ?? ""}`;
     if (!groupsByGrade.has(key)) groupsByGrade.set(key, []);
     groupsByGrade.get(key)!.push(g);
   }
@@ -167,6 +173,7 @@ export function EnrollmentForm({
                       {groupList.map((g) => (
                         <option key={g.id} value={g.id}>
                           {g.name}
+                          {g.capacity ? ` (${g.students_count}/${g.capacity})` : ` (${g.students_count} طالب)`}
                         </option>
                       ))}
                     </optgroup>
@@ -179,6 +186,12 @@ export function EnrollmentForm({
             <p className="text-xs text-danger">{errors.group.message}</p>
           )}
         </div>
+
+        {!groupsLoading && (groups?.results ?? []).length === 0 && (
+          <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-ink-700">
+            لا توجد مجموعات بعد. أنشئ صفًا ثم مجموعة من صفحة المجموعات، وبعدها سجّل الطالب فيها.
+          </p>
+        )}
 
         <Controller
           name="term"

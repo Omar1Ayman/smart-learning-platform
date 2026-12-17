@@ -10,6 +10,8 @@ import {
   apiMessage, createCharge, feeSummary, listCharges, myFees, recordPayment, reminderDrafts, type FeeRow,
 } from "@/lib/api/campus";
 import { listGroups } from "@/lib/api/groups";
+import { listMyChildren } from "@/lib/api/parent";
+import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
 
@@ -30,23 +32,34 @@ function Badge({ s }: { s: string }) {
 export default function FeesPage() {
   const user = useAuthStore((s) => s.user);
   const isParent = user?.role === "PARENT";
+  const isStudent = user?.role === "STUDENT";
+  const readOnly = isParent || isStudent;
+  const [child, setChild] = useState("");
   const qc = useQueryClient();
   const [filter, setFilter] = useState("");
   const [err, setErr] = useState("");
-  const [f, setF] = useState({ title: "", amount: "", due_date: "", group_id: "" });
+  const [f, setF] = useState(() => ({
+    title: "", amount: "", group_id: "", student_id: "", target: "group",
+    due_date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+  }));
   const [pay, setPay] = useState<Record<string, string>>({});
   const rows = useQuery({
-    queryKey: ["fees", isParent, filter],
-    queryFn: () => (isParent ? myFees() : listCharges(filter || undefined)),
+    queryKey: ["fees", readOnly, filter, child],
+    queryFn: () => (readOnly ? myFees(child || undefined) : listCharges(filter || undefined)),
     enabled: !!user,
   });
-  const sum = useQuery({ queryKey: ["fee-sum"], queryFn: feeSummary, enabled: !!user && !isParent });
+  const sum = useQuery({ queryKey: ["fee-sum"], queryFn: feeSummary, enabled: !!user && !readOnly });
   const [showDrafts, setShowDrafts] = useState(false);
-  const drafts = useQuery({ queryKey: ["fee-drafts"], queryFn: reminderDrafts, enabled: !!user && !isParent && showDrafts });
-  const groups = useQuery({ queryKey: ["fee-groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: !!user && !isParent });
+  const drafts = useQuery({ queryKey: ["fee-drafts"], queryFn: reminderDrafts, enabled: !!user && !readOnly && showDrafts });
+  const groups = useQuery({ queryKey: ["fee-groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: !!user && !readOnly });
+  const students = useQuery({ queryKey: ["fee-students"], queryFn: () => listUsers("STUDENT", { page_size: 200 }), enabled: !!user && !readOnly && f.target === "student" });
+  const children = useQuery({ queryKey: ["parent", "children"], queryFn: listMyChildren, enabled: isParent });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["fees"] }); qc.invalidateQueries({ queryKey: ["fee-sum"] }); };
   const add = useMutation({
-    mutationFn: () => createCharge(f),
+    mutationFn: () => createCharge({
+      title: f.title.trim(), amount: f.amount, due_date: f.due_date,
+      ...(f.target === "student" ? { student_id: f.student_id } : { group_id: f.group_id }),
+    }),
     onSuccess: (d) => { setErr(""); toastSuccess(`أُنشئت ${d.created} رسوم`); refresh(); },
     onError: (e) => setErr(apiMessage(e, "تعذّر الإنشاء")),
   });
@@ -58,8 +71,8 @@ export default function FeesPage() {
 
   return (
     <PageShell
-      title="الرسوم الدراسية"
-      description={isParent ? "رسوم أبنائك وحالتها." : "تسجيل الرسوم والمدفوعات ومتابعة المتأخرات. لا يوجد دفع إلكتروني، السجلات فقط."}
+      title={isStudent ? "رسومي" : "الرسوم الدراسية"}
+      description={isStudent ? "رسومك الدراسية وحالتها." : isParent ? "رسوم أبنائك وحالتها." : "تسجيل الرسوم والمدفوعات ومتابعة المتأخرات. لا يوجد دفع إلكتروني، السجلات فقط."}
       isLoading={rows.isLoading}
       isError={rows.isError}
       onRetry={() => rows.refetch()}
@@ -75,22 +88,29 @@ export default function FeesPage() {
           ))}
         </div>
       )}
-      {!isParent && (
+      {!readOnly && (
         <form
-          className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-5"
+          className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
         >
           <Input label="البند" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Input label="المبلغ" type="number" min="0.01" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
           <Input label="الاستحقاق" type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
-          <Select label="لكل طلاب مجموعة" placeholder="اختر" value={f.group_id} onChange={(e) => setF({ ...f, group_id: e.target.value })}
-            options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
+          <Select label="تُفرض على" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value, group_id: "", student_id: "" })}
+            options={[{ value: "group", label: "كل طلاب مجموعة" }, { value: "student", label: "طالب واحد" }]} />
+          {f.target === "group" ? (
+            <Select label="المجموعة" required placeholder="اختر المجموعة" value={f.group_id} onChange={(e) => setF({ ...f, group_id: e.target.value })}
+              options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
+          ) : (
+            <Select label="الطالب" required placeholder={students.isLoading ? "جارٍ التحميل..." : "اختر الطالب"} value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value })}
+              options={(students.data?.results ?? []).map((st) => ({ value: st.id, label: [st.first_name, st.last_name].filter(Boolean).join(" ") || st.email }))} />
+          )}
           <div className="flex items-end">
-            <Button type="submit" disabled={add.isPending || !f.title || !f.amount || !f.due_date || !f.group_id}>+ إنشاء</Button>
+            <Button type="submit" disabled={add.isPending || !f.title.trim() || !f.amount || !f.due_date || (f.target === "group" ? !f.group_id : !f.student_id)}>+ إنشاء</Button>
           </div>
         </form>
       )}
-      {!isParent && (
+      {!readOnly && (
         <div className="mb-4">
           <Button variant="secondary" size="sm" onClick={() => setShowDrafts((v) => !v)}>
             {showDrafts ? "إخفاء مسودات التذكير" : "مسودات تذكير المتأخرات"}
@@ -112,8 +132,15 @@ export default function FeesPage() {
           )}
         </div>
       )}
+      {isParent && (children.data?.length ?? 0) > 1 && (
+        <div className="mb-3 max-w-sm">
+          <Select label="عرض رسوم" value={child} onChange={(e) => setChild(e.target.value)}
+            options={[{ value: "", label: "كل الأبناء" },
+              ...(children.data ?? []).map((c) => ({ value: c.id, label: [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email }))]} />
+        </div>
+      )}
       {err && <p className="mb-2 text-sm text-danger" role="alert">{err}</p>}
-      {!isParent && (
+      {!readOnly && (
         <div className="mb-2 flex flex-wrap gap-2">
           {[["", "الكل"], ["OVERDUE", "متأخر"], ["PARTIAL", "جزئي"], ["UNPAID", "غير مدفوع"], ["PAID", "مدفوع"]].map(([v, l]) => (
             <Button key={v} size="sm" variant={filter === v ? "primary" : "secondary"} onClick={() => setFilter(v)}>{l}</Button>
@@ -135,7 +162,7 @@ export default function FeesPage() {
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink" dir="ltr">{money(r.paid)}</dd></div>
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink" dir="ltr">{r.due_date}</dd></div>
             </dl>
-            {!isParent && r.status !== "PAID" && (
+            {!readOnly && r.status !== "PAID" && (
               <div className="mt-3 flex gap-2">
                 <input aria-label="مبلغ الدفعة" className="min-w-0 flex-1 rounded border border-line bg-transparent p-2" type="number" min="0.01" step="0.01"
                   value={pay[r.id] ?? ""} onChange={(e) => setPay({ ...pay, [r.id]: e.target.value })} />
@@ -153,7 +180,7 @@ export default function FeesPage() {
               <th className="p-2 text-start">الطالب</th><th className="p-2 text-start">البند</th>
               <th className="p-2 text-start">المبلغ</th><th className="p-2 text-start">المدفوع</th>
               <th className="p-2 text-start">الاستحقاق</th><th className="p-2 text-start">الحالة</th>
-              {!isParent && <th className="p-2 text-start">دفعة</th>}
+              {!readOnly && <th className="p-2 text-start">دفعة</th>}
             </tr>
           </thead>
           <tbody>
@@ -162,7 +189,7 @@ export default function FeesPage() {
                 <td className="p-2">{r.student}</td><td className="p-2">{r.title}</td>
                 <td className="p-2" dir="ltr">{money(r.amount)}</td><td className="p-2" dir="ltr">{money(r.paid)}</td>
                 <td className="p-2" dir="ltr">{r.due_date}</td><td className="p-2"><Badge s={r.status} /></td>
-                {!isParent && (
+                {!readOnly && (
                   <td className="p-2">
                     {r.status !== "PAID" && (
                       <div className="flex gap-1">

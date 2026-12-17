@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { AcademicYearForm } from "@/components/academic-years/AcademicYearForm";
@@ -27,6 +27,7 @@ interface GroupFormProps {
   onSubmit: (values: GroupFormValues) => Promise<void>;
   onCancel?: () => void;
   initialGrade?: string;
+  initialAcademicYear?: string;
   initialValues?: Partial<GroupFormValues>;
   keepOpen?: boolean;
   onKeepOpenChange?: (checked: boolean) => void;
@@ -36,6 +37,7 @@ export function GroupForm({
   onSubmit,
   onCancel,
   initialGrade,
+  initialAcademicYear,
   initialValues,
   keepOpen = false,
   onKeepOpenChange,
@@ -45,16 +47,16 @@ export function GroupForm({
   const queryClient = useQueryClient();
 
   const { data: grades, isLoading: gradesLoading } = useQuery({
-    queryKey: ["grades"],
-    queryFn: () => listGrades(),
+    queryKey: ["grades", "all"],
+    queryFn: () => listGrades({ page_size: 200 }),
   });
   const { data: years, isLoading: yearsLoading } = useQuery({
-    queryKey: ["academic-years"],
-    queryFn: () => listAcademicYears(),
+    queryKey: ["academic-years", "all"],
+    queryFn: () => listAcademicYears({ page_size: 200 }),
   });
   const { data: stages } = useQuery({
-    queryKey: ["stages"],
-    queryFn: () => listStages(),
+    queryKey: ["stages", "all"],
+    queryFn: () => listStages({ page_size: 200 }),
   });
 
   const {
@@ -68,12 +70,21 @@ export function GroupForm({
     mode: "onTouched",
     defaultValues: {
       ...(initialGrade ? { grade: initialGrade } : {}),
+      ...(initialAcademicYear ? { academic_year: initialAcademicYear } : {}),
       ...initialValues,
     },
   });
 
   useUnsavedChangesWarning(Object.keys(dirtyFields).length > 0);
   const isEdit = !!initialValues;
+
+  // Preselect the active academic year when creating (the usual case).
+  useEffect(() => {
+    if (isEdit || initialAcademicYear || !years?.results?.length) return;
+    const active = years.results.find((y) => y.is_active) ?? years.results[0];
+    setValue("academic_year", active.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [years, isEdit]);
 
   // تجميع الصفوف حسب المرحلة
   const gradesByStage = useMemo(() => {

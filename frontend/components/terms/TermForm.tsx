@@ -24,6 +24,7 @@ interface TermFormProps {
   onCancel?: () => void;
   submitLabel?: string;
   initialValues?: Partial<TermFormValues>;
+  initialAcademicYear?: string;
   keepOpen?: boolean;
   onKeepOpenChange?: (checked: boolean) => void;
 }
@@ -33,14 +34,15 @@ export function TermForm({
   onCancel,
   submitLabel,
   initialValues,
+  initialAcademicYear,
   keepOpen = false,onKeepOpenChange
 }: TermFormProps) {
   const [yearModalOpen, setYearModalOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: years, isLoading: yearsLoading } = useQuery({
-    queryKey: ["academic-years"],
-    queryFn: () => listAcademicYears(),
+    queryKey: ["academic-years", "all"],
+    queryFn: () => listAcademicYears({ page_size: 200 }),
   });
 
   const {
@@ -52,7 +54,7 @@ export function TermForm({
   } = useForm<z.input<typeof termSchema>, unknown, TermFormValues>({
     resolver: zodResolver(termSchema),
     mode: "onTouched",
-    defaultValues: { order: 1, ...initialValues },
+    defaultValues: { order: 1, ...(initialAcademicYear ? { academic_year: initialAcademicYear } : {}), ...initialValues },
   });
 
   useUnsavedChangesWarning(Object.keys(dirtyFields).length > 0);

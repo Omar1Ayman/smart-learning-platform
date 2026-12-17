@@ -1,4 +1,4 @@
-from django.db.models import Count, Q
+from django.db.models import Count, IntegerField, Q, Value
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -16,7 +16,9 @@ from apps.notifications.services import notify
 
 from .models import Message, Thread
 
-ROLES = HasRole("TEACHER", "PARENT")
+# OWNER/ADMIN get oversight access to every tenant thread (list/read/reply in
+# /messages); starting a NEW thread stays teacher<->parent only (see post below).
+ROLES = HasRole("OWNER", "ADMIN", "TEACHER", "PARENT")
 
 
 class BodySerializer(serializers.Serializer):
@@ -28,10 +30,17 @@ def _name(u):
 
 
 def _thread_row(t, me):
-    other = t.parent if me.role == "TEACHER" else t.teacher
+    if me.role in ("OWNER", "ADMIN"):
+        other = f"{_name(t.teacher)} ↔ {_name(t.parent)}"
+    elif me.role == "TEACHER":
+        other = _name(t.parent)
+    else:
+        other = _name(t.teacher)
     return {
         "id": str(t.id),
-        "other": _name(other),
+        "other": other,
+        "teacher": _name(t.teacher),
+        "parent": _name(t.parent),
         "student": _name(t.student),
         "last_message_at": t.last_message_at,
         "unread": getattr(t, "unread", 0),
@@ -40,8 +49,11 @@ def _thread_row(t, me):
 
 def _my_threads(request):
     u = request.user
+    qs = Thread.objects.for_tenant(request.tenant)
+    if u.role in ("OWNER", "ADMIN"):
+        return qs  # school oversight: every thread in the tenant
     field = "teacher" if u.role == "TEACHER" else "parent"
-    return Thread.objects.for_tenant(request.tenant).filter(**{field: u})
+    return qs.filter(**{field: u})
 
 
 def _allowed_pair(tenant, teacher, parent, student):
@@ -86,6 +98,8 @@ class ContactsView(TenantContextMixin, APIView):
     def get(self, request):
         t, u = request.tenant, request.user
         out = []
+        if u.role in ("OWNER", "ADMIN"):
+            return Response(out)
         if u.role == "TEACHER":
             sids = teacher_scope_enrollments(t, u).values("student_id")
             links = ParentChild.objects.filter(tenant=t, student_id__in=sids).select_related(
@@ -115,7 +129,9 @@ class ThreadListView(TenantContextMixin, APIView):
             _my_threads(request)
             .select_related("teacher", "parent", "student")
             .annotate(
-                unread=Count(
+                unread=Value(0, output_field=IntegerField())
+                if request.user.role in ("OWNER", "ADMIN")
+                else Count(
                     "messages",
                     filter=Q(messages__read_at__isnull=True) & ~Q(messages__sender=request.user),
                 )
@@ -126,6 +142,11 @@ class ThreadListView(TenantContextMixin, APIView):
     def post(self, request):
         """Start (or reuse) a thread and send the first message.
         body: {user_id (the other person), student_id, body}"""
+        if request.user.role in ("OWNER", "ADMIN"):
+            return Response(
+                {"detail": "الإدارة ترد داخل المحادثات القائمة أو ترسل إعلانًا عامًا."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         s = BodySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         t, u = request.tenant, request.user
@@ -153,13 +174,17 @@ class ThreadListView(TenantContextMixin, APIView):
 def _send(thread, sender, recipient, body):
     m = Message.objects.create(tenant=thread.tenant, thread=thread, sender=sender, body=body)
     Thread.objects.filter(pk=thread.pk).update(last_message_at=m.created_at)
-    notify(
-        recipient,
-        Notification.Type.SYSTEM,
-        "رسالة جديدة",
-        f"من {_name(sender)}",
-        f"/messages?thread={thread.id}",
-    )
+    recipients = recipient if isinstance(recipient, (list, tuple)) else [recipient]
+    for r in recipients:
+        if r.id == sender.id:
+            continue
+        notify(
+            r,
+            Notification.Type.SYSTEM,
+            "رسالة جديدة",
+            f"من {_name(sender)}",
+            f"/messages?thread={thread.id}",
+        )
     return Response({"id": str(m.id), "thread_id": str(thread.id)}, status=status.HTTP_201_CREATED)
 
 
@@ -176,9 +201,10 @@ class ThreadDetailView(TenantContextMixin, APIView):
 
     def get(self, request, pk):
         th = self._thread(request, pk)
-        Message.objects.filter(thread=th, read_at__isnull=True).exclude(sender=request.user).update(
-            read_at=timezone.now()
-        )
+        if request.user.role not in ("OWNER", "ADMIN"):
+            Message.objects.filter(thread=th, read_at__isnull=True).exclude(
+                sender=request.user
+            ).update(read_at=timezone.now())
         msgs = th.messages.select_related("sender")
         return Response(
             {
@@ -199,7 +225,10 @@ class ThreadDetailView(TenantContextMixin, APIView):
         s = BodySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         th = self._thread(request, pk)
-        other = th.parent if request.user.id == th.teacher_id else th.teacher
+        if request.user.role in ("OWNER", "ADMIN"):
+            other = [th.teacher, th.parent]
+        else:
+            other = th.parent if request.user.id == th.teacher_id else th.teacher
         # re-check the relationship still holds (e.g. child unenrolled or link removed)
         if not _allowed_pair(request.tenant, th.teacher, th.parent, th.student):
             return Response({"detail": "لم تعد المراسلة متاحة."}, status=status.HTTP_403_FORBIDDEN)

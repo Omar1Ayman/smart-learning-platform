@@ -216,15 +216,31 @@ class SummaryView(TenantContextMixin, APIView):
 
 
 class MyFeesView(TenantContextMixin, APIView):
-    """GET /fees/my/ — a parent sees only the linked children's fees (read-only)."""
+    """GET /fees/my/ — student: own fees; parent: linked children's fees
+    (optionally narrowed with ?student=<linked child id>). Read-only."""
 
-    permission_classes = [IsAuthenticated, IsTenantMember, HasRole("PARENT")]
+    permission_classes = [IsAuthenticated, IsTenantMember, HasRole("PARENT", "STUDENT")]
 
     def get(self, request):
         t, today = request.tenant, timezone.localdate()
-        kids = ParentChild.objects.filter(tenant=t, parent=request.user).values("student_id")
+        if request.user.role == "STUDENT":
+            student_ids = [request.user.id]
+        else:
+            kids = list(
+                ParentChild.objects.filter(tenant=t, parent=request.user).values_list(
+                    "student_id", flat=True
+                )
+            )
+            sid = request.query_params.get("student")
+            if sid:
+                # unlinked id simply yields no rows (no existence leak)
+                student_ids = [k for k in kids if str(k) == sid]
+            else:
+                student_ids = kids
         qs = _annotated(
-            FeeCharge.objects.for_tenant(t).filter(student_id__in=kids).select_related("student")
+            FeeCharge.objects.for_tenant(t)
+            .filter(student_id__in=student_ids)
+            .select_related("student")
         )
         return Response([_row(c, today) for c in qs.order_by("due_date")])
 

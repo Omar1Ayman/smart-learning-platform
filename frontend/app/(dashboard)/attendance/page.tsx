@@ -57,7 +57,7 @@ export default function AttendancePage() {
 
   const { data: groups } = useQuery({
     queryKey: ["groups"],
-    queryFn: () => listGroups(),
+    queryFn: () => listGroups({ page_size: 200 }),
     enabled: isStaff,
   });
 

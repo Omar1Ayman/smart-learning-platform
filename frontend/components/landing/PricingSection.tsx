@@ -230,7 +230,7 @@ export function PricingSection() {
                   </ul>
 
                   <Link
-                    href="/request-demo"
+                    href={`/request-demo?plan=${plan.key}&cycle=${cycle}`}
                     className={`mt-8 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
                       isFeatured
                         ? "bg-accent text-white hover:bg-accent-dark"

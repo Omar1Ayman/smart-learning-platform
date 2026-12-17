@@ -90,7 +90,12 @@ class PlatformTenantViewSet(viewsets.ModelViewSet):
             qs = qs.filter(status=status_filter)
         search = self.request.query_params.get("search")
         if search:
-            qs = qs.filter(Q(name__icontains=search) | Q(slug__icontains=search))
+            qs = qs.filter(
+                Q(name__icontains=search)
+                | Q(slug__icontains=search)
+                | Q(contact_email__icontains=search)
+                | Q(users__email__icontains=search)
+            ).distinct()
         return qs.order_by("-created_at")
 
     def create(self, request, *args, **kwargs):
@@ -520,10 +525,23 @@ class PlatformDemoRequestViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post"]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = (
+            super()
+            .get_queryset()
+            .select_related("desired_plan", "reviewed_by", "converted_tenant")
+        )
         status_filter = self.request.query_params.get("status")
         if status_filter:
             qs = qs.filter(status=status_filter)
+        search = self.request.query_params.get("search")
+        if search:
+            qs = qs.filter(
+                Q(school_name__icontains=search)
+                | Q(contact_name__icontains=search)
+                | Q(email__icontains=search)
+                | Q(phone__icontains=search)
+                | Q(desired_plan_name__icontains=search)
+            )
         return qs
 
     @action(detail=True, methods=["post"])
@@ -531,20 +549,55 @@ class PlatformDemoRequestViewSet(viewsets.ModelViewSet):
         demo = self.get_object()
         serializer = DemoRequestUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        new_status = serializer.validated_data["status"]
 
-        demo.status = serializer.validated_data["status"]
+        if demo.status == DemoRequest.Status.CONVERTED:
+            return Response(
+                {"error": {"status": 400, "detail": "تم تحويل هذا الطلب بالفعل ولا يمكن تغيير حالته."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_status == DemoRequest.Status.CONVERTED:
+            # Conversion must create the tenant + subscription; it goes
+            # through POST /platform/tenants/ with demo_request_id.
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "التحويل يتم بإنشاء المؤسسة من صفحة إنشاء مؤسسة، وليس بتغيير الحالة فقط.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        old_status = demo.status
+        demo.status = new_status
         if "notes" in serializer.validated_data:
             demo.notes = serializer.validated_data["notes"]
+        if new_status == DemoRequest.Status.DECLINED:
+            demo.decline_reason = serializer.validated_data.get("decline_reason", "")
+        elif "decline_reason" in serializer.validated_data:
+            demo.decline_reason = serializer.validated_data["decline_reason"]
         demo.reviewed_by = request.user
         demo.reviewed_at = timezone.now()
         demo.save(
             update_fields=[
                 "status",
                 "notes",
+                "decline_reason",
                 "reviewed_by",
                 "reviewed_at",
                 "updated_at",
             ]
+        )
+        log_action(
+            actor=request.user,
+            action=f"platform.demo_request_{new_status.lower()}",
+            obj=demo,
+            metadata={
+                "from": old_status,
+                "to": new_status,
+                "decline_reason": demo.decline_reason,
+            },
         )
         return Response(DemoRequestAdminSerializer(demo).data)
 

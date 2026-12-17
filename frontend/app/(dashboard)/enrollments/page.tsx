@@ -547,6 +547,7 @@ function StaffEnrollmentsPage() {
           <EnrollmentForm
             onSubmit={handleCreate}
             onCancel={() => setCreateOpen(false)}
+            initialGroup={groupFilter || undefined}
           />
         </QuickCreateModal>
       )}

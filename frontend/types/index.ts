@@ -484,6 +484,9 @@ export interface PlatformTenantDetail {
   primary_color: string;
   logo_url: string;
   internal_notes: string;
+  plan_key?: string | null;
+  plan_name?: string | null;
+  subscription_status?: string | null;
   created_at: string;
   updated_at: string;
   users: PlatformTenantUser[];
@@ -530,8 +533,15 @@ export interface DemoRequest {
   phone: string;
   num_students: number | null;
   message: string;
+  desired_plan_key: string;
+  desired_plan_name: string;
+  desired_price_monthly: string | null;
+  desired_price_yearly: string | null;
+  desired_currency: string;
+  billing_cycle: "MONTHLY" | "YEARLY";
   status: DemoRequestStatus;
   notes: string;
+  decline_reason: string;
   reviewed_by_email: string | null;
   reviewed_at: string | null;
   converted_tenant_id: string | null;
@@ -549,6 +559,8 @@ export interface CreateTenantInput {
   trial_days?: number;
   contact_email?: string;
   internal_notes?: string;
+  plan_key?: string;
+  demo_request_id?: string;
 }
 
 // ---------- 2FA (Wave 20) ----------

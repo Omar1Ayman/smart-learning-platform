@@ -49,6 +49,9 @@ class TimetableSlotViewSet(TenantContextMixin, ModelViewSet):
                 kids = ParentChild.objects.filter(tenant=t, parent=u).values_list(
                     "student_id", flat=True
                 )
+                sid = self.request.query_params.get("student")
+                if sid:
+                    kids = [k for k in kids if str(k) == sid]
             groups = (
                 Enrollment.objects.for_tenant(t)
                 .filter(student_id__in=kids, status=Enrollment.Status.ACTIVE)

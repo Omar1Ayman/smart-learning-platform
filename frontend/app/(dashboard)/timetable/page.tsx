@@ -10,6 +10,7 @@ import { apiMessage, createSlot, deleteSlot, listSlots, suggestSlots } from "@/l
 import { listCourses } from "@/lib/api/courses";
 import { listGroups } from "@/lib/api/groups";
 import { listUsers } from "@/lib/api/users";
+import { listMyChildren } from "@/lib/api/parent";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
 
@@ -142,15 +143,23 @@ function WeekGrid({ slots, isAdmin, onDelete }: { slots: Slot[]; isAdmin: boolea
 export default function TimetablePage() {
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === "OWNER" || user?.role === "ADMIN";
+  const isParent = user?.role === "PARENT";
+  const [child, setChild] = useState("");
   const qc = useQueryClient();
-  const slots = useQuery({ queryKey: ["timetable"], queryFn: listSlots });
+  const slots = useQuery({ queryKey: ["timetable", child], queryFn: () => listSlots(child || undefined) });
+  const children = useQuery({ queryKey: ["parent", "children"], queryFn: listMyChildren, enabled: isParent });
   const [form, setForm] = useState({
     group: "", course: "", teacher: "", weekday: "5", start_time: "09:00", end_time: "09:45", room: "",
   });
   const [err, setErr] = useState("");
   const [ideas, setIdeas] = useState<{ weekday: number; start_time: string; end_time: string }[]>([]);
   const groups = useQuery({ queryKey: ["tt-groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: isAdmin });
-  const courses = useQuery({ queryKey: ["tt-courses"], queryFn: () => listCourses(), enabled: isAdmin });
+  const selectedGroup = (groups.data?.results ?? []).find((g) => g.id === form.group);
+  const courses = useQuery({
+    queryKey: ["tt-courses", selectedGroup?.grade, selectedGroup?.academic_year],
+    queryFn: () => listCourses({ grade: selectedGroup?.grade, academic_year: selectedGroup?.academic_year, page_size: 200 }),
+    enabled: isAdmin && !!selectedGroup,
+  });
   const teachers = useQuery({
     queryKey: ["tt-teachers"],
     queryFn: () => listUsers("TEACHER", { page_size: 200 }),
@@ -186,11 +195,12 @@ export default function TimetablePage() {
           className="mb-6 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (form.end_time <= form.start_time) { setErr("وقت نهاية الحصة يجب أن يكون بعد وقت البداية."); return; }
             add.mutate();
           }}
         >
-          <Select label="المجموعة" required placeholder="اختر" value={form.group} onChange={set("group")} options={opts(groups.data?.results)} />
-          <Select label="المقرر" required placeholder="اختر" value={form.course} onChange={set("course")} options={opts(courses.data?.results)} />
+          <Select label="المجموعة" required placeholder="اختر المجموعة أولًا" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value, course: "" })} options={opts(groups.data?.results)} />
+          <Select label="المادة / المقرر" required placeholder={form.group ? "اختر مادة من صف وسنة المجموعة" : "اختر المجموعة أولًا"} value={form.course} onChange={set("course")} options={opts(courses.data?.results)} />
           <Select label="المعلم" required placeholder="اختر" value={form.teacher} onChange={set("teacher")} options={opts(teachers.data?.results)} />
           <Select label="اليوم" value={form.weekday} onChange={set("weekday")} options={DAYS.map(([v, l]) => ({ value: String(v), label: l }))} />
           <Input label="من" type="time" value={form.start_time} onChange={set("start_time")} />
@@ -228,6 +238,13 @@ export default function TimetablePage() {
           </div>
           {err && <p className="text-sm text-danger sm:col-span-2 lg:col-span-4" role="alert">{err}</p>}
         </form>
+      )}
+      {isParent && (children.data?.length ?? 0) > 1 && (
+        <div className="mb-4 max-w-sm">
+          <Select label="جدول" value={child} onChange={(e) => setChild(e.target.value)}
+            options={[{ value: "", label: "كل الأبناء" },
+              ...(children.data ?? []).map((c) => ({ value: c.id, label: [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email }))]} />
+        </div>
       )}
       <WeekGrid
         slots={slots.data ?? []}

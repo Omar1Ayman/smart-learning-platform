@@ -52,11 +52,11 @@ export default function NewAttendanceSessionPage() {
 
   const { data: groups } = useQuery({
     queryKey: ["groups"],
-    queryFn: () => listGroups(),
+    queryFn: () => listGroups({ page_size: 200 }),
   });
   const { data: teachers } = useQuery({
     queryKey: ["users", "TEACHER"],
-    queryFn: () => listUsers("TEACHER"),
+    queryFn: () => listUsers("TEACHER", { page_size: 200 }),
     enabled: isAdmin,
   });
 

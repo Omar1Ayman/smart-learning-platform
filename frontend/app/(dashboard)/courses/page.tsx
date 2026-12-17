@@ -276,6 +276,7 @@ export default function CoursesPage() {
         createLabel="+ إضافة مقرر دراسي"
         formTitle="إضافة مقرر دراسي"
         FormComponent={CourseForm}
+        createFormProps={{ initialGrade: gradeFilter || undefined, initialSubject: subjectFilter || undefined }}
         EditFormComponent={CourseForm}
         rowToFormValues={(c) => ({
           subject: c.subject,

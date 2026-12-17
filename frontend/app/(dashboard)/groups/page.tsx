@@ -163,6 +163,7 @@ export default function GroupsPage() {
         createLabel="+ إضافة مجموعة"
         formTitle="إضافة مجموعة"
         FormComponent={GroupForm}
+        createFormProps={{ initialGrade: gradeFilter || undefined, initialAcademicYear: yearFilter || undefined }}
         EditFormComponent={GroupForm}
         rowToFormValues={(g) => ({
           grade: g.grade,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Book, Calendar, ClipboardList, Home, Mail, Target, Users } from "lucide-react";
+import { Bell, Calendar, ClipboardList, Home, Mail, Target, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Role } from "@/types";
@@ -40,7 +40,7 @@ const TABS: Record<Role, Tab[]> = {
     { href: "/dashboard", label: "الرئيسية", icon: <Home size={sz} /> },
     { href: "/assessments", label: "الامتحانات", icon: <ClipboardList size={sz} /> },
     { href: "/timetable", label: "الجدول", icon: <Calendar size={sz} /> },
-    { href: "/content", label: "المكتبة", icon: <Book size={sz} /> },
+    { href: "/messages", label: "الرسائل", icon: <Mail size={sz} /> },
     { href: "/notifications", label: "الإشعارات", icon: <Bell size={sz} /> },
   ],
   PARENT: [

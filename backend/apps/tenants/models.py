@@ -156,6 +156,10 @@ class DemoRequest(models.Model):
         CONVERTED = "CONVERTED", "Converted"
         DECLINED = "DECLINED", "Declined"
 
+    class BillingCycle(models.TextChoices):
+        MONTHLY = "MONTHLY", "Monthly"
+        YEARLY = "YEARLY", "Yearly"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     school_name = models.CharField(max_length=255)
     contact_name = models.CharField(max_length=255)
@@ -163,6 +167,30 @@ class DemoRequest(models.Model):
     phone = models.CharField(max_length=30)
     num_students = models.PositiveIntegerField(null=True, blank=True)
     message = models.TextField(blank=True, default="")
+
+    # Plan the requester chose on the public form (optional — they may
+    # not know yet). FK for the live plan + a price snapshot so the
+    # platform admin sees what was quoted even if pricing later changes
+    # or the plan is retired/deleted.
+    desired_plan = models.ForeignKey(
+        "billing.Plan",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="demo_requests",
+    )
+    desired_plan_key = models.CharField(max_length=50, blank=True, default="")
+    desired_plan_name = models.CharField(max_length=100, blank=True, default="")
+    desired_price_monthly = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    desired_price_yearly = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    desired_currency = models.CharField(max_length=3, blank=True, default="")
+    billing_cycle = models.CharField(
+        max_length=10, choices=BillingCycle.choices, default=BillingCycle.MONTHLY
+    )
 
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.NEW, db_index=True
@@ -176,6 +204,7 @@ class DemoRequest(models.Model):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
+    decline_reason = models.TextField(blank=True, default="")
 
     converted_tenant = models.ForeignKey(
         Tenant,

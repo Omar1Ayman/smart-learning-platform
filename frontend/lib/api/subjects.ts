@@ -8,7 +8,7 @@ export interface Subject {
   courses_count: number;
 }
 
-export async function listSubjects(params?: { page?: number }) {
+export async function listSubjects(params?: { page?: number; page_size?: number }) {
   const { data } = await apiClient.get<Paginated<Subject>>("/subjects/", { params });
   return data;
 }

@@ -24,6 +24,7 @@ interface GradeFormProps {
   onSubmit: (values: GradeFormValues) => Promise<void>;
   onCancel?: () => void;
   initialValues?: Partial<GradeFormValues>;
+  initialStage?: string;
   // ─── Save & Add Another ───
   keepOpen?: boolean;
   onKeepOpenChange?: (checked: boolean) => void;
@@ -33,6 +34,7 @@ export function GradeForm({
   onSubmit,
   onCancel,
   initialValues,
+  initialStage,
   keepOpen = false,
   onKeepOpenChange,
 }: GradeFormProps) {
@@ -40,8 +42,8 @@ export function GradeForm({
   const queryClient = useQueryClient();
 
   const { data: stages, isLoading: stagesLoading } = useQuery({
-    queryKey: ["stages"],
-    queryFn: () => listStages(),
+    queryKey: ["stages", "all"],
+    queryFn: () => listStages({ page_size: 200 }),
   });
 
   const {
@@ -52,7 +54,7 @@ export function GradeForm({
   } = useForm<z.input<typeof gradeSchema>, unknown, GradeFormValues>({
     resolver: zodResolver(gradeSchema),
     mode: "onTouched",
-    defaultValues: { order: 1, ...initialValues },
+    defaultValues: { order: 1, ...(initialStage ? { stage: initialStage } : {}), ...initialValues },
   });
 
   useUnsavedChangesWarning(Object.keys(dirtyFields).length > 0);

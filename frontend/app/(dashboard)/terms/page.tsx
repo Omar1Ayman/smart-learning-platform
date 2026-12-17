@@ -103,6 +103,7 @@ export default function TermsPage() {
       createLabel="+ إضافة ترم"
       formTitle="إضافة ترم"
       FormComponent={TermForm}
+      createFormProps={{ initialAcademicYear: yearFilter || undefined }}
       EditFormComponent={TermForm}
       rowToFormValues={(t) => ({
         academic_year: t.academic_year,

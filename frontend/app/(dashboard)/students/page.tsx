@@ -24,6 +24,7 @@ import { UserForm } from "@/components/users/UserForm";
 
 import { listGrades } from "@/lib/api/grades";
 import { listGroups } from "@/lib/api/groups";
+import { createEnrollment } from "@/lib/api/enrollments";
 import {
   createUser,
   deleteUser,
@@ -191,8 +192,8 @@ export default function StudentsPage() {
   const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
 
   // --- Grades & Groups ---
-  const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades() });
-  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups() });
+  const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades({ page_size: 200 }) });
+  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups({ page_size: 200 }) });
 
   const filteredGroups = useMemo(() => {
     if (!groups?.results) return [];
@@ -245,9 +246,25 @@ export default function StudentsPage() {
   const hasActiveFilter = !!searchUrl || statusFilter !== "" || gradeFilter !== "" || groupFilter !== "";
 
   async function handleCreate(values: UserFormValues) {
-    await createUser({ ...values, role: "STUDENT" });
+    const created = await createUser({ ...values, role: "STUDENT" });
+    // Context prefill: adding a student while viewing one group enrolls the
+    // new student into that group, otherwise they would vanish behind the
+    // active group filter and look like the create failed.
+    let enrolled = false;
+    if (groupFilter) {
+      try {
+        await createEnrollment({ student: created.id, group: groupFilter });
+        enrolled = true;
+      } catch {
+        toastError(new Error(""), "أُنشئ الطالب لكن تعذّر تسجيله في المجموعة المحددة؛ سجّله من صفحة التسجيلات.");
+      }
+    }
     await invalidate();
-    toastSuccess("تمت إضافة الطالب وإرسال دعوة تفعيل إلى بريده الإلكتروني");
+    toastSuccess(
+      enrolled
+        ? "تمت إضافة الطالب وتسجيله في المجموعة وإرسال دعوة تفعيل إلى بريده"
+        : "تمت إضافة الطالب وإرسال دعوة تفعيل إلى بريده الإلكتروني"
+    );
     setCreateOpen(false);
   }
 

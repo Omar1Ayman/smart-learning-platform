@@ -8,6 +8,7 @@ export async function listCourses(params?: {
   term?: string;
   is_active?: boolean;
   page?: number;
+  page_size?: number;
 }) {
   const { data } = await apiClient.get<Paginated<Course>>("/courses/", { params });
   return data;

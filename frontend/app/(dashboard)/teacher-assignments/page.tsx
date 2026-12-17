@@ -471,6 +471,8 @@ export default function TeacherAssignmentsPage() {
           <TeacherAssignmentForm
             onSubmit={handleCreate}
             onCancel={() => setCreateOpen(false)}
+            initialTeacherId={teacherFilter || undefined}
+            initialCourseId={courseFilter || undefined}
           />
         </QuickCreateModal>
       )}

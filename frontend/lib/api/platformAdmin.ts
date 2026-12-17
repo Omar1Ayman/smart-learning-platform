@@ -95,6 +95,7 @@ export async function getPlatformMetrics() {
 export async function listPlatformTenants(params?: {
   status?: PlatformTenantStatus;
   search?: string;
+  page?: number;
 }) {
   const { data } = await apiClient.get<Paginated<PlatformTenantListItem>>(
     "/platform/tenants/",
@@ -228,21 +229,30 @@ export async function updatePlatformSubscription(
 
 // ---------- Demo Requests ----------
 
-export async function listDemoRequests(params?: { status?: DemoRequestStatus }) {
+export async function listDemoRequests(params?: {
+  status?: DemoRequestStatus;
+  search?: string;
+  page?: number;
+}) {
   const { data } = await apiClient.get<Paginated<DemoRequest>>("/platform/demo-requests/", {
     params,
   });
   return data;
 }
 
+export async function getDemoRequest(id: string) {
+  const { data } = await apiClient.get<DemoRequest>(`/platform/demo-requests/${id}/`);
+  return data;
+}
+
 export async function updateDemoRequestStatus(
   id: string,
   status: DemoRequestStatus,
-  notes?: string
+  options?: { notes?: string; decline_reason?: string }
 ) {
   const { data } = await apiClient.post<DemoRequest>(
     `/platform/demo-requests/${id}/update_status/`,
-    { status, notes }
+    { status, notes: options?.notes, decline_reason: options?.decline_reason }
   );
   return data;
 }
@@ -256,6 +266,8 @@ export interface DemoRequestInput {
   phone: string;
   num_students?: number;
   message?: string;
+  plan_key?: string;
+  billing_cycle?: "MONTHLY" | "YEARLY";
 }
 
 export async function submitDemoRequest(input: DemoRequestInput) {
