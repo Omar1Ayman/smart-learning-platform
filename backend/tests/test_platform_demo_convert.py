@@ -50,8 +50,7 @@ def _convert_payload(demo, **overrides):
         "owner_password": "StrongPass123!",
         "owner_first_name": "Ahmed",
         "owner_last_name": "Hassan",
-        "status": "TRIAL",
-        "trial_days": 14,
+        "access_mode": "TRIAL_15",
         "demo_request_id": str(demo.id),
     }
     payload.update(overrides)
@@ -158,7 +157,7 @@ def test_convert_with_explicit_plan_overrides_requested_plan(api_client):
     client = login_as(api_client, _platform_admin())
     resp = client.post(
         "/api/v1/platform/tenants/",
-        _convert_payload(demo, plan_key="starter", status="ACTIVE"),
+        _convert_payload(demo, plan_key="starter", access_mode="PAID"),
         format="json",
     )
     assert resp.status_code == 201, resp.data
@@ -167,7 +166,7 @@ def test_convert_with_explicit_plan_overrides_requested_plan(api_client):
     assert sub.status == Subscription.Status.ACTIVE
 
 
-def test_convert_without_any_plan_creates_no_subscription(api_client):
+def test_convert_without_any_plan_is_rejected(api_client):
     demo = _demo_with_plan(
         desired_plan=None,
         desired_plan_key="",
@@ -178,11 +177,12 @@ def test_convert_without_any_plan_creates_no_subscription(api_client):
     )
     client = login_as(api_client, _platform_admin())
     resp = client.post("/api/v1/platform/tenants/", _convert_payload(demo), format="json")
-    assert resp.status_code == 201, resp.data
-    assert resp.data["plan_key"] is None
+    # No free/default plan: the owner must choose a plan explicitly.
+    assert resp.status_code == 400, resp.data
+    assert not Tenant.objects.exists()
     assert not Subscription.objects.exists()
     demo.refresh_from_db()
-    assert demo.status == DemoRequest.Status.CONVERTED
+    assert demo.status == DemoRequest.Status.NEW
 
 
 def test_cannot_convert_same_request_twice(api_client):
@@ -235,7 +235,8 @@ def test_manual_tenant_creation_with_plan_key_subscribes(api_client):
             "tenant_name": "Manual School",
             "owner_email": "owner@manual.test",
             "owner_password": "StrongPass123!",
-            "status": "TRIAL",
+            "access_mode": "TRIAL_CUSTOM",
+            "trial_days": 10,
             "plan_key": "starter",
         },
         format="json",

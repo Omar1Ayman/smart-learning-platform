@@ -51,9 +51,10 @@ class FeatureStatusSerializer(serializers.Serializer):
 class MyPlanSerializer(serializers.Serializer):
     """Response for GET /billing/me/."""
 
-    plan = PlanSerializer()
+    plan = PlanSerializer(allow_null=True)
     status = serializers.CharField()
     is_implicit = serializers.BooleanField()
+    access = serializers.DictField()
     trial = serializers.DictField()
     cancel_at_period_end = serializers.BooleanField()
     current_period_end = serializers.CharField(allow_null=True)

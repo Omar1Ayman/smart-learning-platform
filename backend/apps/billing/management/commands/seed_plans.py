@@ -1,4 +1,4 @@
-"""Idempotent seed command for the 4 canonical plans.
+"""Idempotent seed command for the canonical paid plans (no free plan).
 
 Usage:
     python manage.py seed_plans            # create missing, update pricing
@@ -14,28 +14,6 @@ from django.core.management.base import BaseCommand
 from apps.billing.models import Plan
 
 PLAN_DEFINITIONS = [
-    {
-        "key": "free",
-        "name": "مجاني",
-        "description": "للمدرسين الأفراد — للتجربة والاستخدام الشخصي",
-        "price_monthly": Decimal("0"),
-        "price_yearly": Decimal("0"),
-        "display_order": 1,
-        "max_students": 30,
-        "max_teachers": 2,
-        "max_storage_mb": 500,
-        "max_assessments_per_month": 20,
-        "features": {
-            "bulk_grading": False,
-            "advanced_analytics": False,
-            "parent_portal": True,
-            "custom_branding": False,
-            "bulk_import": False,
-            "attendance": True,
-            "api_access": False,
-            "priority_support": False,
-        },
-    },
     {
         "key": "starter",
         "name": "البداية",
@@ -82,6 +60,7 @@ PLAN_DEFINITIONS = [
     },
     {
         "key": "enterprise",
+        "is_public": False,
         "name": "المؤسسي",
         "description": "للمدارس الكبيرة — حدود مخصصة ودعم أولوية",
         "price_monthly": Decimal("3000"),
@@ -106,7 +85,7 @@ PLAN_DEFINITIONS = [
 
 
 class Command(BaseCommand):
-    help = "Seed the 4 canonical plans (free, starter, pro, enterprise)."
+    help = "Seed the canonical paid plans (starter, pro, enterprise). No free plan."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -119,6 +98,9 @@ class Command(BaseCommand):
         reset = options["reset"]
         created = 0
         updated = 0
+
+        # Retire any legacy free plan: deactivated + hidden, never reseeded.
+        Plan.objects.filter(key="free").update(is_active=False, is_public=False)
 
         for definition in PLAN_DEFINITIONS:
             key = definition["key"]

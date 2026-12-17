@@ -21,7 +21,7 @@ import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 
 const SUBSCRIPTION_STATUSES: {
-  value: Exclude<PlatformSubscriptionStatus, "IMPLICIT_FREE">;
+  value: Exclude<PlatformSubscriptionStatus, "NO_SUBSCRIPTION">;
   label: string;
 }[] = [
   { value: "TRIALING", label: "تجريبي" },
@@ -324,7 +324,7 @@ function PlanCard({
             >
               تعديل الباقة
             </Button>
-            {plan.key !== "free" && (
+            {(
               <Button
                 variant={plan.is_active ? "danger" : "primary"}
                 disabled={toggling}
@@ -343,11 +343,9 @@ function PlanCard({
             )}
           </div>
           <p className="text-[11px] leading-5 text-ink-400">
-            {plan.key === "free"
-              ? "الباقة المجانية افتراضية للمؤسسات دون اشتراك؛ لا يمكن إيقافها، لكن يمكن إخفاؤها من صفحة الأسعار."
-              : "الباقة المتوقفة لا تظهر في الأسعار ولا يمكن تعيينها لمؤسسات جديدة. إعادة تفعيلها تُظهرها مجددًا إذا كانت منشورة."}
+            {"الباقة المتوقفة لا تظهر في الأسعار ولا يمكن تعيينها لمؤسسات جديدة. إعادة تفعيلها تُظهرها مجددًا إذا كانت منشورة."}
           </p>
-          {plan.key !== "free" && (
+          {(
             <Button
               variant="ghost"
               size="sm"
@@ -447,7 +445,6 @@ function PlanCard({
               <input
                 type="checkbox"
                 checked={draft.is_active}
-                disabled={plan.key === "free"}
                 onChange={(event) => setField("is_active", event.target.checked)}
               />
               متاحة للتعيين
@@ -530,7 +527,7 @@ function PlanCard({
 function subscriptionStatusLabel(status: PlatformSubscriptionStatus) {
   return (
     SUBSCRIPTION_STATUSES.find((item) => item.value === status)?.label ??
-    "مجاني ضمني"
+    "بدون اشتراك"
   );
 }
 
@@ -544,8 +541,9 @@ export default function PlatformBillingPage() {
       string,
       {
         plan_key: string;
-        status: Exclude<PlatformSubscriptionStatus, "IMPLICIT_FREE">;
+        status: Exclude<PlatformSubscriptionStatus, "NO_SUBSCRIPTION">;
         trial_days: string;
+        period_days: string;
       }
     >
   >({});
@@ -608,8 +606,9 @@ export default function PlatformBillingPage() {
       tenantId: string;
       input: {
         plan_key: string;
-        status: Exclude<PlatformSubscriptionStatus, "IMPLICIT_FREE">;
+        status: Exclude<PlatformSubscriptionStatus, "NO_SUBSCRIPTION">;
         trial_days?: number;
+        period_days?: number;
       };
     }) => updatePlatformSubscription(tenantId, input),
     onSuccess: (_data, variables) => {
@@ -625,19 +624,24 @@ export default function PlatformBillingPage() {
     onError: (error) => toastError(error, "تعذّر تحديث الاشتراك."),
   });
 
-  const plans = plansQuery.data?.results ?? [];
+  // The retired free plan is never shown or assignable.
+  const plans = (plansQuery.data?.results ?? []).filter((plan) => plan.key !== "free");
   const tenants = tenantsQuery.data?.results ?? [];
   const activePlans = plans.filter((plan) => plan.is_active);
 
   function getDraft(tenant: PlatformBillingTenant) {
     return (
       drafts[tenant.id] ?? {
-        plan_key: tenant.plan_key ?? "free",
+        plan_key:
+          tenant.plan_key && tenant.plan_key !== "free"
+            ? tenant.plan_key
+            : (activePlans[0]?.key ?? "starter"),
         status:
-          tenant.subscription_status === "IMPLICIT_FREE"
+          tenant.subscription_status === "NO_SUBSCRIPTION"
             ? "ACTIVE"
             : tenant.subscription_status,
-        trial_days: "14",
+        trial_days: "15",
+        period_days: "30",
       }
     );
   }
@@ -653,13 +657,17 @@ export default function PlatformBillingPage() {
           (() => {
             const tenant = tenants.find((t) => t.id === tenantId);
             return {
-              plan_key: tenant?.plan_key ?? "free",
+              plan_key:
+                tenant?.plan_key && tenant.plan_key !== "free"
+                  ? tenant.plan_key
+                  : (activePlans[0]?.key ?? "starter"),
               status:
-                tenant?.subscription_status === "IMPLICIT_FREE" ||
+                tenant?.subscription_status === "NO_SUBSCRIPTION" ||
                 !tenant?.subscription_status
                   ? "ACTIVE"
                   : tenant.subscription_status,
-              trial_days: "14",
+              trial_days: "15",
+        period_days: "30",
             };
           })()),
         ...patch,
@@ -763,7 +771,7 @@ export default function PlatformBillingPage() {
                     <th className="px-4 py-3 text-start font-medium">المؤسسة</th>
                     <th className="px-4 py-3 text-start font-medium">الباقة</th>
                     <th className="px-4 py-3 text-start font-medium">الحالة</th>
-                    <th className="px-4 py-3 text-start font-medium">مدة التجربة</th>
+                    <th className="px-4 py-3 text-start font-medium">مدة التجربة / الاشتراك</th>
                     <th className="px-4 py-3 text-end font-medium">إجراء</th>
                   </tr>
                 </thead>
@@ -780,9 +788,9 @@ export default function PlatformBillingPage() {
                           <p className="text-xs text-ink-400">
                             {tenant.contact_email || tenant.slug}
                           </p>
-                          {tenant.is_implicit && (
-                            <span className="text-[11px] text-ink-400">
-                              دون اشتراك مدفوع
+                          {tenant.subscription_status === "NO_SUBSCRIPTION" && (
+                            <span className="text-[11px] text-danger">
+                              بدون اشتراك — الوصول موقوف
                             </span>
                           )}
                         </td>
@@ -826,7 +834,7 @@ export default function PlatformBillingPage() {
                             <label className="flex items-center gap-2 text-xs text-ink-700">
                               <input
                                 type="number"
-                                min="0"
+                                min="1"
                                 max="365"
                                 value={draft.trial_days}
                                 onChange={(event) =>
@@ -837,6 +845,22 @@ export default function PlatformBillingPage() {
                                 className="w-20 rounded-lg border border-line px-2 py-1.5"
                               />
                               يومًا
+                            </label>
+                          ) : draft.status === "ACTIVE" ? (
+                            <label className="flex items-center gap-2 text-xs text-ink-700">
+                              <select
+                                value={draft.period_days}
+                                onChange={(event) =>
+                                  updateDraft(tenant.id, {
+                                    period_days: event.target.value,
+                                  })
+                                }
+                                className="rounded-lg border border-line bg-paper-elevated px-2 py-1.5"
+                              >
+                                <option value="30">شهر (30 يومًا)</option>
+                                <option value="90">3 أشهر (90 يومًا)</option>
+                                <option value="365">سنة (365 يومًا)</option>
+                              </select>
                             </label>
                           ) : (
                             <span className="text-xs text-ink-400">
@@ -860,7 +884,10 @@ export default function PlatformBillingPage() {
                                   plan_key: draft.plan_key,
                                   status: draft.status,
                                   ...(draft.status === "TRIALING"
-                                    ? { trial_days: Number(draft.trial_days || 14) }
+                                    ? { trial_days: Number(draft.trial_days || 15) }
+                                    : {}),
+                                  ...(draft.status === "ACTIVE"
+                                    ? { period_days: Number(draft.period_days || 30) }
                                     : {}),
                                 },
                               })

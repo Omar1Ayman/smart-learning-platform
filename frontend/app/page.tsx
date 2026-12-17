@@ -97,8 +97,8 @@ const steps = [
   {
     number: "٠١",
     icon: Building2,
-    title: "جهّز مؤسستك",
-    description: "ابدأ بتحديد طبيعة المؤسسة وتنظيم المستخدمين والبيانات الأساسية.",
+    title: "اطلب عرضًا توضيحيًا",
+    description: "أرسل طلبك وسيتواصل معك فريق المنصة لمراجعة احتياجات مؤسستك واعتماد الاشتراك أو الفترة التجريبية المناسبة.",
   },
   {
     number: "٠٢",
@@ -139,7 +139,7 @@ const faqs = [
   },
   {
     question: "كيف يمكنني معرفة الأسعار والتفاصيل؟",
-    answer: "يمكنك إرسال طلب عرض توضيحي، وسيساعدك فريق المنصة في مناقشة احتياجاتك وتفاصيل الباقة المناسبة.",
+    answer: "الباقات مدفوعة (الأساسية والاحترافية) ولا توجد باقة مجانية أو تسجيل ذاتي. أرسل طلب عرض توضيحي بالباقة التي تهمك، وسيراجع فريق المنصة طلبك ويناقش معك التفاصيل وإمكانية فترة تجريبية بعد الاعتماد.",
   },
   {
     question: "هل يمكنني مشاهدة المنصة قبل اتخاذ القرار؟",
@@ -259,8 +259,8 @@ export default function LandingPage() {
               className="lp-rise mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
               style={{ "--lp-delay": "360ms" } as CSSProperties}
             >
-              <Link href="/signup" className="group lp-shine inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-ink px-6 py-3 text-sm font-bold text-paper shadow-lg shadow-ink/15 transition-all hover:-translate-y-0.5 hover:bg-ink-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
-                ابدأ الآن مجانًا
+              <Link href="/request-demo" className="group lp-shine inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-ink px-6 py-3 text-sm font-bold text-paper shadow-lg shadow-ink/15 transition-all hover:-translate-y-0.5 hover:bg-ink-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+                اطلب عرضًا توضيحيًا
                 <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
               </Link>
               <Link href="/request-demo" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-paper-elevated px-6 py-3 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:bg-paper-muted">
@@ -507,8 +507,8 @@ export default function LandingPage() {
               <h2 className="mt-7 font-display text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">جاهز لتنظيم مؤسستك التعليمية؟</h2>
               <p className="mt-5 text-base leading-8 text-slate-300 sm:text-lg">تعرّف على المنصة وناقش احتياجاتك، واكتشف كيف يمكن لأدواتها أن تساعدك في إدارة العمل التعليمي.</p>
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Link href="/signup" className="group lp-shine inline-flex min-h-14 items-center justify-center gap-3 rounded-xl bg-amber-400 px-8 py-4 font-bold text-slate-950 transition-all hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                  ابدأ الآن
+                <Link href="/request-demo" className="group lp-shine inline-flex min-h-14 items-center justify-center gap-3 rounded-xl bg-amber-400 px-8 py-4 font-bold text-slate-950 transition-all hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                  تواصل للاشتراك
                   <ArrowLeft size={19} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
                 </Link>
                 <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/30 px-8 py-4 font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">

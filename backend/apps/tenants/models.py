@@ -63,7 +63,7 @@ class Tenant(models.Model):
     Lifecycle (spec §89-91 evolved for B2B onboarding):
       LEAD      → a demo request came in, not yet reviewed
       PENDING   → under review, awaiting approval / call
-      TRIAL     → approved, 14-day trial (or custom)
+      TRIAL     → approved by platform owner, trial length he chose
       ACTIVE    → paying customer, full access
       SUSPENDED → temporarily blocked (billing, TOS)
       CHURNED   → cancelled subscription, data retained for export
@@ -80,7 +80,7 @@ class Tenant(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=120, unique=True)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.TRIAL)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
 
     # Branding (spec §91)
     primary_color = models.CharField(max_length=7, default="#2B3A67")

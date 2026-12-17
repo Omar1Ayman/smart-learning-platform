@@ -5,9 +5,11 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileSidebarToggle } from "@/components/layout/MobileSidebarToggle";
 import { Topbar } from "@/components/layout/Topbar";
 import { YearReadOnlyBanner } from "@/components/layout/YearReadOnlyBanner";
+import { SubscriptionGate } from "@/components/layout/SubscriptionGate";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
+      <SubscriptionGate>
       <RoleRouteGuard>
         <div className="flex min-h-screen flex-col md:flex-row">
           <div className="hidden md:block">
@@ -24,6 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
         <BottomNav />
       </RoleRouteGuard>
+      </SubscriptionGate>
     </AuthGuard>
   );
 }

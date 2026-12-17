@@ -24,14 +24,33 @@ from rest_framework.exceptions import PermissionDenied
 
 
 class TenantContextMixin:
+    """Resolve request.tenant and enforce subscription access.
+
+    School users may use the platform only while their tenant has an
+    active paid subscription or an unexpired trial set by the platform
+    owner (apps.billing.services.subscription_access). Expired,
+    suspended, canceled, past-due, pending or subscription-less
+    tenants get a clear Arabic 403 on every tenant endpoint.
+
+    Exemptions: the platform admin, and views that set
+    `allow_inactive_subscription = True` (the billing summary, so the
+    owner can still see their renewal state). /auth/me/ does not use
+    this mixin and carries the same state for the frontend gate.
+    """
+
+    allow_inactive_subscription = False
+
     def perform_authentication(self, request):
         super().perform_authentication(request)
         user = request.user
         request.tenant = getattr(user, "tenant", None) if user and user.is_authenticated else None
 
-        if request.tenant is not None and not request.tenant.is_operational():
-            if request.tenant.status == "SUSPENDED":
-                detail = "تم تعليق حساب المؤسسة. يرجى التواصل مع الدعم."
-            else:
-                detail = "تم إلغاء اشتراك هذه المؤسسة. يرجى التواصل مع الدعم."
-            raise PermissionDenied(detail)
+        if request.tenant is None or getattr(user, "is_platform_admin", False):
+            return
+        if self.allow_inactive_subscription:
+            return
+        from apps.billing.services import subscription_access
+
+        access = subscription_access(request.tenant)
+        if not access["has_access"]:
+            raise PermissionDenied(access["message"])

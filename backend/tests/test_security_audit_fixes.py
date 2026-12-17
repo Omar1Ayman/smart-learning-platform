@@ -34,33 +34,19 @@ def test_password_reset_revokes_existing_refresh_session(api_client):
     assert client.post("/api/v1/auth/refresh/", {}, format="json").status_code == 401
 
 
-def test_signup_rejects_common_password(api_client):
-    resp = api_client.post(
-        "/api/v1/auth/signup/",
-        {
-            "tenant_name": "Weak Center",
-            "owner_email": "weak@example.test",
-            "owner_password": "password123",
-        },
-        format="json",
-    )
-    assert resp.status_code == 400
+def test_public_signup_is_closed_and_creates_nothing(api_client):
+    for password in ("password123", "StrongPass123!"):
+        resp = api_client.post(
+            "/api/v1/auth/signup/",
+            {
+                "tenant_name": "Weak Center",
+                "owner_email": "weak@example.test",
+                "owner_password": password,
+            },
+            format="json",
+        )
+        assert resp.status_code == 403
     assert not Tenant.objects.filter(name="Weak Center").exists()
-
-
-def test_signup_creates_tracked_session(api_client):
-    resp = api_client.post(
-        "/api/v1/auth/signup/",
-        {
-            "tenant_name": "Tracked Center",
-            "owner_email": "tracked@example.test",
-            "owner_password": "StrongPass123!",
-        },
-        format="json",
-    )
-    assert resp.status_code == 201, resp.data
-    assert resp.data["session_id"]
-    assert UserSession.objects.filter(id=resp.data["session_id"]).exists()
 
 
 def test_public_school_get_does_not_create_demo_tenant(api_client):

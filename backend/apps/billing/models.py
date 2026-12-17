@@ -3,7 +3,7 @@ Phase 1 — Billing foundation.
 
 Three models that unlock pricing, feature flags, and per-tenant limits:
 
-- `Plan`: a global catalog of what you SELL (Free, Starter, Pro, Enterprise).
+- `Plan`: a global catalog of what you SELL (Starter, Pro, ...). No free plan.
   Not tenant-scoped — one plan serves many tenants.
 
 - `Subscription`: a per-tenant relationship to a plan (1:1 with Tenant).
@@ -23,9 +23,8 @@ Design notes:
 - `Subscription.feature_overrides` / `limit_overrides`: applied ON TOP of the
   plan (e.g. give a specific tenant `advanced_analytics=True` on Free plan
   for early access). Not exposed via API — controlled by platform admin only.
-- No `Subscription` = tenant is on the default plan (`free`). This makes
-  the rollout backward compatible: existing tenants keep working without
-  any migration.
+- No `Subscription` = no access. Access exists only while the platform
+  owner has set an active paid subscription or an unexpired trial.
 """
 
 import uuid
@@ -44,7 +43,7 @@ class Plan(TimeStampedModel):
     key = models.SlugField(
         max_length=50,
         unique=True,
-        help_text="Stable identifier used in code: 'free', 'starter', 'pro', 'enterprise'.",
+        help_text="Stable identifier used in code: 'starter', 'pro', 'enterprise'.",
     )
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True, default="")
@@ -121,7 +120,7 @@ class Subscription(TimeStampedModel):
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
-        default=Status.TRIALING,
+        default=Status.PAUSED,
         db_index=True,
     )
 

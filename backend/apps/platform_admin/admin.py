@@ -168,6 +168,6 @@ class TenantPlatformAdmin(admin.ModelAdmin):
     def mark_trial(self, request, queryset):
         count = queryset.update(
             status=Tenant.Status.TRIAL,
-            trial_ends_at=timezone.now() + timezone.timedelta(days=14),
+            trial_ends_at=timezone.now() + timezone.timedelta(days=15),
         )
         self.message_user(request, f"تم تحويل {count} مؤسسة إلى trial.", messages.SUCCESS)

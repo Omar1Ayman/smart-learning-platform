@@ -17,8 +17,8 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def free_plan():
-    return Plan.objects.get(key="free")
+def starter_plan():
+    return Plan.objects.get(key="starter")
 
 
 @pytest.fixture
@@ -31,15 +31,20 @@ def pro_plan():
 # ============================================================================
 
 
-def test_plans_list_is_public(api_client, free_plan, pro_plan):
+def test_plans_list_is_public_and_has_no_free_plan(api_client, starter_plan, pro_plan):
+    # Even a legacy free row in the DB is retired, never listed.
+    Plan.objects.create(key="free", name="المجانية", is_active=True, is_public=True)
     r = api_client.get("/api/v1/billing/plans/")
     assert r.status_code == 200
     keys = [p["key"] for p in r.data]
-    assert "free" in keys
+    assert "free" not in keys
+    assert "starter" in keys
     assert "pro" in keys
+    free = Plan.objects.get(key="free")
+    assert free.is_active is False and free.is_public is False
 
 
-def test_plans_excludes_inactive(api_client, free_plan):
+def test_plans_excludes_inactive(api_client, starter_plan):
     Plan.objects.create(key="hidden", name="Hidden", is_active=False, is_public=True)
     r = api_client.get("/api/v1/billing/plans/")
     keys = [p["key"] for p in r.data]
@@ -51,22 +56,25 @@ def test_plans_excludes_inactive(api_client, free_plan):
 # ============================================================================
 
 
-def test_me_returns_implicit_free_when_no_subscription(api_client, free_plan):
-    tenant = TenantFactory()
+def test_me_returns_no_subscription_state_when_unsubscribed(api_client, starter_plan):
+    tenant = TenantFactory(subscription=False)
     owner = UserFactory(tenant=tenant, role="OWNER")
 
     client = login_as(api_client, owner)
+    # Billing summary stays readable so the owner sees renewal state…
     r = client.get("/api/v1/billing/me/")
     assert r.status_code == 200, r.data
-    assert r.data["status"] == "IMPLICIT_FREE"
-    assert r.data["is_implicit"] is True
-    assert r.data["plan"]["key"] == "free"
-    assert r.data["features"]["bulk_grading"] is False
-    assert r.data["features"]["parent_portal"] is True
-    assert r.data["limits"]["max_students"] == 30
+    assert r.data["status"] == "NO_SUBSCRIPTION"
+    assert r.data["is_implicit"] is False
+    assert r.data["plan"] is None
+    assert r.data["access"]["has_access"] is False
+    assert r.data["access"]["reason"] == "NO_SUBSCRIPTION"
+    # …but tenant endpoints are blocked with an Arabic message.
+    blocked = client.get("/api/v1/users/")
+    assert blocked.status_code == 403
 
 
-def test_me_returns_subscription_after_assign(api_client, free_plan, pro_plan):
+def test_me_returns_subscription_after_assign(api_client, starter_plan, pro_plan):
     tenant = TenantFactory()
     owner = UserFactory(tenant=tenant, role="OWNER")
     assign_plan(tenant, "pro", status="ACTIVE")
@@ -86,7 +94,7 @@ def test_me_returns_subscription_after_assign(api_client, free_plan, pro_plan):
 # ============================================================================
 
 
-def test_usage_endpoint(api_client, free_plan):
+def test_usage_endpoint(api_client, starter_plan):
     tenant = TenantFactory()
     owner = UserFactory(tenant=tenant, role="OWNER")
     UserFactory(tenant=tenant, role="STUDENT")
@@ -96,7 +104,7 @@ def test_usage_endpoint(api_client, free_plan):
     r = client.get("/api/v1/billing/usage/")
     assert r.status_code == 200, r.data
     assert r.data["max_students"]["current"] == 2
-    assert r.data["max_students"]["max"] == 30
+    assert r.data["max_students"]["max"] == 100
 
 
 # ============================================================================
@@ -104,7 +112,7 @@ def test_usage_endpoint(api_client, free_plan):
 # ============================================================================
 
 
-def test_features_endpoint(api_client, free_plan):
+def test_features_endpoint(api_client, starter_plan):
     tenant = TenantFactory()
     owner = UserFactory(tenant=tenant, role="OWNER")
 
@@ -112,10 +120,10 @@ def test_features_endpoint(api_client, free_plan):
     r = client.get("/api/v1/billing/features/")
     assert r.status_code == 200, r.data
     assert "bulk_grading" in r.data["features"]
-    assert r.data["features"]["bulk_grading"] is False
+    assert r.data["features"]["bulk_grading"] is True
 
 
-def test_teacher_can_read_features_without_billing_details(api_client, free_plan):
+def test_teacher_can_read_features_without_billing_details(api_client, starter_plan):
     teacher = TeacherUserFactory()
     client = login_as(api_client, teacher)
 
@@ -126,7 +134,7 @@ def test_teacher_can_read_features_without_billing_details(api_client, free_plan
     assert billing.status_code == 403
 
 
-def test_admin_billing_access_is_owner_configurable(api_client, free_plan):
+def test_admin_billing_access_is_owner_configurable(api_client, starter_plan):
     tenant = TenantFactory()
     settings = tenant.get_settings()
     settings["permissions"]["admins_can_view_billing"] = False

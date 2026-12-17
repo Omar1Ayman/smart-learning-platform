@@ -56,8 +56,8 @@ def test_platform_admin_can_create_tenant_with_owner(api_client):
             "tenant_name": "Cairo International School",
             "owner_email": "owner@cis.test",
             "owner_password": "StrongPass123!",
-            "status": "TRIAL",
-            "trial_days": 14,
+            "access_mode": "TRIAL_15",
+            "plan_key": "starter",
         },
         format="json",
     )

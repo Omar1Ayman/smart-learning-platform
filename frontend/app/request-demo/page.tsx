@@ -44,7 +44,10 @@ function RequestDemoForm() {
     queryKey: ["public-plans"],
     queryFn: listPublicPlans,
   });
-  const plans = useMemo(() => plansQuery.data ?? [], [plansQuery.data]);
+  const plans = useMemo(
+    () => (plansQuery.data ?? []).filter((p) => p.key !== "free"),
+    [plansQuery.data]
+  );
 
   const {
     register,
@@ -159,8 +162,8 @@ function RequestDemoForm() {
           
           <div className="space-y-5">
             {[
-              { icon: Clock, text: "تجربة مجانية 14 يوماً بدون التزام" },
-              { icon: Users, text: "تدريب مجاني لفريق العمل بالكامل" },
+              { icon: Clock, text: "فترة تجريبية متاحة بعد مراجعة الطلب واعتماد إدارة المنصة" },
+              { icon: Users, text: "إعداد وتدريب لفريق العمل عند بدء الاشتراك" },
               { icon: ShieldCheck, text: "أمان وحماية بمستوى المؤسسات" }
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-paper/90">
@@ -264,9 +267,7 @@ function RequestDemoForm() {
                     return (
                       <option key={p.id} value={p.key}>
                         {p.name}
-                        {Number(price) > 0
-                          ? ` — ${Number(price).toLocaleString("ar-EG")} ${p.currency}/${billingCycle === "YEARLY" ? "سنة" : "شهر"}`
-                          : " — مجانًا"}
+                        {` — ${Number(price).toLocaleString("ar-EG")} ${p.currency}/${billingCycle === "YEARLY" ? "سنة" : "شهر"}`}
                         {p.limits.max_students
                           ? ` · حتى ${p.limits.max_students} طالب`
                           : ""}

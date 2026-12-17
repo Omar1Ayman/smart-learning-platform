@@ -37,16 +37,23 @@ class PublicPlansListView(APIView):
 
     def get(self, request):
         ensure_default_plans()
-        plans = Plan.objects.filter(is_active=True, is_public=True).order_by(
-            "display_order", "price_monthly"
+        plans = (
+            Plan.objects.filter(is_active=True, is_public=True)
+            .exclude(key="free")
+            .order_by("display_order", "price_monthly")
         )
         return Response(PlanSerializer(plans, many=True).data)
 
 
 class MyBillingView(TenantContextMixin, APIView):
-    """GET /api/v1/billing/me/ — current plan + status + features + limits."""
+    """GET /api/v1/billing/me/ — current plan + status + features + limits.
+
+    Exempt from subscription enforcement so the owner can always see
+    their renewal/contact state, even when access is blocked.
+    """
 
     permission_classes = [IsAuthenticated, IsTenantMember, CanViewBilling]
+    allow_inactive_subscription = True
 
     def get(self, request):
         summary = get_plan_summary(request.tenant)

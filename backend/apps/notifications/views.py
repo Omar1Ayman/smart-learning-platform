@@ -4,11 +4,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
+from apps.common.mixins import TenantContextMixin
+
 from .models import Notification
 from .serializers import NotificationSerializer
 
 
-class NotificationViewSet(ReadOnlyModelViewSet):
+class NotificationViewSet(TenantContextMixin, ReadOnlyModelViewSet):
     """Read-only + mark-read + bulk-delete notifications.
 
     A user only ever sees their own notifications — enforced by the

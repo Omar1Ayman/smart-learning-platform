@@ -158,19 +158,42 @@ class CreateTenantSerializer(serializers.Serializer):
     owner_password = serializers.CharField(write_only=True, min_length=10)
     owner_first_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
     owner_last_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    status = serializers.ChoiceField(choices=Tenant.Status.choices, default=Tenant.Status.TRIAL)
-    trial_days = serializers.IntegerField(min_value=0, max_value=365, default=14)
+    # Explicit access choice by the platform owner — REQUIRED, with no
+    # default. A trial is never granted automatically:
+    #   TRIAL_15     → 15-day trial on the chosen plan
+    #   TRIAL_CUSTOM → trial of `trial_days` days on the chosen plan
+    #   PAID         → paid subscription starting now (`billing_cycle`
+    #                  period: MONTHLY=30 days, YEARLY=365 days)
+    #   NONE         → no trial, no access until the owner activates
+    #                  the subscription from platform billing
+    access_mode = serializers.ChoiceField(
+        choices=["TRIAL_15", "TRIAL_CUSTOM", "PAID", "NONE"],
+        error_messages={"required": "اختر نوع الوصول: تجربة 15 يومًا، تجربة مخصصة، اشتراك مدفوع فورًا، أو بدون تجربة."},
+    )
+    trial_days = serializers.IntegerField(
+        min_value=1, max_value=365, required=False, allow_null=True, default=None
+    )
+    billing_cycle = serializers.ChoiceField(
+        choices=["MONTHLY", "YEARLY"], required=False, default="MONTHLY"
+    )
     contact_email = serializers.EmailField(required=False, allow_blank=True, default="")
     internal_notes = serializers.CharField(required=False, allow_blank=True, default="")
-    # Optional plan to subscribe the new tenant to. When converting a
-    # demo request and no plan_key is sent, the plan the requester chose
-    # on the public form is used.
+    # Plan to subscribe the new tenant to — required (there is no free
+    # or default plan). When converting a demo request and no plan_key
+    # is sent, the plan the requester chose on the public form is used.
     plan_key = serializers.SlugField(max_length=50, required=False, allow_blank=True, default="")
     # Set when this creation approves/converts a demo request: on
     # success the request is marked CONVERTED and linked to the tenant.
     demo_request_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
     def validate(self, attrs):
+        from apps.billing.default_plans import ensure_default_plans
+
+        ensure_default_plans()
+        if attrs["access_mode"] == "TRIAL_CUSTOM" and not attrs.get("trial_days"):
+            raise serializers.ValidationError(
+                {"trial_days": "حدّد عدد أيام الفترة التجريبية المخصصة."}
+            )
         demo = None
         demo_id = attrs.get("demo_request_id")
         if demo_id:
@@ -192,14 +215,18 @@ class CreateTenantSerializer(serializers.Serializer):
         plan = None
         plan_key = (attrs.get("plan_key") or "").strip()
         if plan_key:
-            plan = Plan.objects.filter(key=plan_key, is_active=True).first()
+            plan = (
+                Plan.objects.filter(key=plan_key, is_active=True)
+                .exclude(key="free")
+                .first()
+            )
             if plan is None:
                 raise serializers.ValidationError(
                     {"plan_key": "الباقة المختارة غير متاحة."}
                 )
         elif demo is not None and demo.desired_plan_id:
             plan = demo.desired_plan
-            if not plan.is_active:
+            if not plan.is_active or plan.key == "free":
                 raise serializers.ValidationError(
                     {
                         "plan_key": (
@@ -208,6 +235,10 @@ class CreateTenantSerializer(serializers.Serializer):
                         )
                     }
                 )
+        if plan is None:
+            raise serializers.ValidationError(
+                {"plan_key": "اختر باقة الاشتراك — لا توجد باقة مجانية أو افتراضية."}
+            )
         attrs["_plan"] = plan
         return attrs
 
@@ -254,17 +285,29 @@ class CreateTenantSerializer(serializers.Serializer):
                 bits.append(demo.message)
             internal_notes = " — ".join(bits)
 
+        access_mode = validated_data["access_mode"]
+        trial_days = (
+            15
+            if access_mode == "TRIAL_15"
+            else validated_data.get("trial_days")
+            if access_mode == "TRIAL_CUSTOM"
+            else None
+        )
+        tenant_status = {
+            "TRIAL_15": Tenant.Status.TRIAL,
+            "TRIAL_CUSTOM": Tenant.Status.TRIAL,
+            "PAID": Tenant.Status.ACTIVE,
+            "NONE": Tenant.Status.PENDING,
+        }[access_mode]
         tenant = Tenant.objects.create(
             name=validated_data["tenant_name"],
             slug=Tenant.generate_unique_slug(validated_data["tenant_name"]),
-            status=validated_data["status"],
+            status=tenant_status,
             contact_email=validated_data.get("contact_email", "") or (demo.email if demo else ""),
             internal_notes=internal_notes,
             created_by_platform_admin=request.user,
             trial_ends_at=(
-                timezone.now() + timedelta(days=validated_data["trial_days"])
-                if validated_data["status"] == Tenant.Status.TRIAL
-                else None
+                timezone.now() + timedelta(days=trial_days) if trial_days else None
             ),
         )
         owner = User.objects.create_user(
@@ -275,21 +318,27 @@ class CreateTenantSerializer(serializers.Serializer):
             first_name=validated_data.get("owner_first_name", ""),
             last_name=validated_data.get("owner_last_name", ""),
         )
-        subscription = None
-        if plan is not None:
-            from apps.billing.services import assign_plan
+        from apps.billing.services import assign_plan
 
-            subscription = assign_plan(
-                tenant,
-                plan.key,
-                status=(
-                    Subscription.Status.ACTIVE
-                    if tenant.status == Tenant.Status.ACTIVE
-                    else Subscription.Status.TRIALING
-                ),
-                actor=request.user,
-                trial_days=validated_data["trial_days"],
+        subscription = assign_plan(
+            tenant,
+            plan.key,
+            status={
+                "TRIAL_15": Subscription.Status.TRIALING,
+                "TRIAL_CUSTOM": Subscription.Status.TRIALING,
+                "PAID": Subscription.Status.ACTIVE,
+                # Recorded on the chosen plan but inactive: no access
+                # until the platform owner activates it.
+                "NONE": Subscription.Status.PAUSED,
+            }[access_mode],
+            actor=request.user,
+            trial_days=trial_days,
+            period_days=(
+                365 if validated_data.get("billing_cycle") == "YEARLY" else 30
             )
+            if access_mode == "PAID"
+            else None,
+        )
 
         if demo is not None:
             demo.status = DemoRequest.Status.CONVERTED
@@ -314,6 +363,8 @@ class CreateTenantSerializer(serializers.Serializer):
             metadata={
                 "owner_email": owner.email,
                 "status": tenant.status,
+                "access_mode": access_mode,
+                "trial_days": trial_days,
                 "plan_key": plan.key if plan else None,
                 "demo_request_id": str(demo.id) if demo else None,
             },
@@ -377,17 +428,22 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
         return value.lower()
 
     def validate_plan_key(self, value):
+        from apps.billing.default_plans import ensure_default_plans
+
+        ensure_default_plans()
         value = (value or "").strip()
         if value and not Plan.objects.filter(
             key=value, is_active=True, is_public=True
-        ).exists():
+        ).exclude(key="free").exists():
             raise serializers.ValidationError("الباقة المختارة غير متاحة.")
         return value
 
     def create(self, validated_data):
         plan_key = validated_data.pop("plan_key", "")
         if plan_key:
-            plan = Plan.objects.get(key=plan_key, is_active=True, is_public=True)
+            plan = Plan.objects.exclude(key="free").get(
+                key=plan_key, is_active=True, is_public=True
+            )
             validated_data.update(
                 desired_plan=plan,
                 desired_plan_key=plan.key,
@@ -491,9 +547,26 @@ class PlatformPlanSerializer(serializers.ModelSerializer):
         return value
 
     def validate_is_active(self, value):
-        if self.instance and self.instance.key == "free" and not value:
-            raise serializers.ValidationError("لا يمكن إيقاف الباقة المجانية الافتراضية.")
+        if self.instance and self.instance.key == "free" and value:
+            raise serializers.ValidationError(
+                "الباقة المجانية ملغاة ولا يمكن إعادة تفعيلها."
+            )
         return value
+
+    def validate_is_public(self, value):
+        if self.instance and self.instance.key == "free" and value:
+            raise serializers.ValidationError(
+                "الباقة المجانية ملغاة ولا يمكن نشرها في الأسعار."
+            )
+        return value
+
+    def validate(self, attrs):
+        key = attrs.get("key") or (self.instance.key if self.instance else "")
+        if key == "free" and self.instance is None:
+            raise serializers.ValidationError(
+                {"key": "لا توجد باقة مجانية في المنصة."}
+            )
+        return attrs
 
     def validate_features(self, value):
         unknown = set(value) - set(FEATURES)
@@ -543,9 +616,7 @@ class PlatformBillingTenantSerializer(serializers.ModelSerializer):
 
     def _plan(self, obj):
         subscription = self._subscription(obj)
-        if subscription:
-            return subscription.plan
-        return self.context.get("default_plan")
+        return subscription.plan if subscription else None
 
     def get_plan_id(self, obj):
         plan = self._plan(obj)
@@ -561,7 +632,7 @@ class PlatformBillingTenantSerializer(serializers.ModelSerializer):
 
     def get_subscription_status(self, obj):
         subscription = self._subscription(obj)
-        return subscription.status if subscription else "IMPLICIT_FREE"
+        return subscription.status if subscription else "NO_SUBSCRIPTION"
 
     def get_is_implicit(self, obj):
         return self._subscription(obj) is None
@@ -585,10 +656,12 @@ class PlatformBillingTenantSerializer(serializers.ModelSerializer):
 
 class PlatformAssignSubscriptionSerializer(serializers.Serializer):
     plan_key = serializers.SlugRelatedField(
-        slug_field="key", queryset=Plan.objects.filter(is_active=True)
+        slug_field="key",
+        queryset=Plan.objects.filter(is_active=True).exclude(key="free"),
     )
     status = serializers.ChoiceField(choices=Subscription.Status.choices)
-    trial_days = serializers.IntegerField(min_value=0, max_value=365, required=False)
+    trial_days = serializers.IntegerField(min_value=1, max_value=365, required=False)
+    period_days = serializers.IntegerField(min_value=1, max_value=3650, required=False)
     feature_overrides = serializers.DictField(child=serializers.BooleanField(), required=False)
     limit_overrides = serializers.DictField(
         child=serializers.IntegerField(min_value=0, allow_null=True), required=False

@@ -30,7 +30,7 @@ export interface PlatformPlan {
 }
 
 export type PlatformSubscriptionStatus =
-  | "IMPLICIT_FREE"
+  | "NO_SUBSCRIPTION"
   | "TRIALING"
   | "ACTIVE"
   | "PAST_DUE"
@@ -218,8 +218,9 @@ export async function updatePlatformSubscription(
   tenantId: string,
   input: {
     plan_key: string;
-    status: Exclude<PlatformSubscriptionStatus, "IMPLICIT_FREE">;
+    status: Exclude<PlatformSubscriptionStatus, "NO_SUBSCRIPTION">;
     trial_days?: number;
+    period_days?: number;
   }
 ) {
   const { data } = await apiClient.patch<PlatformBillingTenant>(

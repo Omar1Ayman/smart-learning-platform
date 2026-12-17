@@ -1,17 +1,14 @@
-from django.conf import settings
-from rest_framework import generics, status
+from rest_framework import status
 from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.accounts.sessions import create_session
 from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
 from apps.tenants.permissions import CanManageTenantSettings
 
-from .serializers import TenantSignupSerializer
 from .settings_serializers import (
     PublicSiteSerializer,
     TenantBrandingSerializer,
@@ -19,35 +16,35 @@ from .settings_serializers import (
 )
 
 
-class TenantSignupView(generics.CreateAPIView):
-    """POST /api/v1/auth/signup/ — public. See TenantSignupSerializer."""
+class TenantSignupView(APIView):
+    """POST /api/v1/auth/signup/ — CLOSED.
 
-    serializer_class = TenantSignupSerializer
+    There is no public self-signup and no free plan. The only public
+    entry point is POST /api/v1/demo-requests/ (request a demo); the
+    platform owner reviews it and creates the school + subscription
+    from platform admin. This endpoint stays mounted so old links and
+    clients get a clear 403 instead of creating anything.
+    """
+
     permission_classes = [AllowAny]
+    authentication_classes: list = []
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "signup"
 
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        result = serializer.save()
-        data = serializer.to_representation(result)
-        refresh = data.pop("refresh")
-        # Track the signup session like a login session, so it can be
-        # listed/revoked and dies on password reset/change.
-        session = create_session(result["user"], refresh, request)
-        data["session_id"] = str(session.id)
-        response = Response(data, status=status.HTTP_201_CREATED)
-        response.set_cookie(
-            key=settings.REFRESH_TOKEN_COOKIE_NAME,
-            value=refresh,
-            httponly=True,
-            secure=not settings.DEBUG,
-            samesite=settings.REFRESH_TOKEN_COOKIE_SAMESITE,
-            max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()),
-            path=settings.REFRESH_TOKEN_COOKIE_PATH,
+    def post(self, request):
+        return Response(
+            {
+                "error": {
+                    "status": 403,
+                    "detail": (
+                        "التسجيل الذاتي غير متاح. اطلب عرضًا توضيحيًا من صفحة "
+                        "طلب العرض، وسيتواصل معك فريق المنصة لإنشاء حساب مؤسستك "
+                        "بعد مراجعة الطلب واعتماد الاشتراك."
+                    ),
+                }
+            },
+            status=status.HTTP_403_FORBIDDEN,
         )
-        return response
 
 
 class TenantSettingsView(TenantContextMixin, APIView):
@@ -180,14 +177,23 @@ class PublicSchoolView(APIView):
 
     def get(self, request, slug):
         from apps.academics.models import Grade
+
+        # A school's public page is live only while its subscription /
+        # trial (set by the platform owner) is active. ensure first so
+        # legacy tenants are reconciled even if this is the first hit
+        # after a deploy.
+        from apps.billing.default_plans import ensure_default_plans
+        from apps.billing.services import subscription_access
         from apps.tenants.models import Tenant
 
-        # Read-only: an anonymous GET must never create a tenant
-        # (slug-squatting / unauthenticated DB write). A demo tenant
-        # must be created deliberately via signup/seed, not by a probe.
+        ensure_default_plans()
         t = Tenant.objects.filter(slug=slug).first()
         site = _public_site(t) if t else None
-        if t is None or not t.is_operational() or not site["enabled"]:
+        if (
+            t is None
+            or not subscription_access(t)["has_access"]
+            or not site["enabled"]
+        ):
             return Response(
                 {"error": {"status": 404, "detail": "الصفحة غير متاحة."}},
                 status=status.HTTP_404_NOT_FOUND,

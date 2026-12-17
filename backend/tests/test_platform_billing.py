@@ -45,7 +45,7 @@ def test_tenant_admin_cannot_manage_platform_plans(api_client):
     assert response.status_code == 403
 
 
-def test_platform_admin_can_list_plans_and_implicit_subscriptions(api_client):
+def test_platform_admin_can_list_plans_and_subscriptions(api_client):
     tenant = TenantFactory()
     client = login_as(api_client, _platform_admin())
 
@@ -53,11 +53,14 @@ def test_platform_admin_can_list_plans_and_implicit_subscriptions(api_client):
     tenants_response = client.get("/api/v1/platform/billing/tenants/")
 
     assert plans_response.status_code == 200
-    assert any(plan["key"] == "free" for plan in plans_response.data["results"])
+    assert not any(
+        plan["key"] == "free" and plan["is_active"]
+        for plan in plans_response.data["results"]
+    )
     row = next(item for item in tenants_response.data["results"] if item["id"] == str(tenant.id))
-    assert row["plan_key"] == "free"
-    assert row["subscription_status"] == "IMPLICIT_FREE"
-    assert row["is_implicit"] is True
+    assert row["plan_key"] == "starter"
+    assert row["subscription_status"] == "ACTIVE"
+    assert row["is_implicit"] is False
 
 
 def test_platform_admin_can_create_a_plan(api_client):
@@ -87,7 +90,7 @@ def test_platform_admin_can_create_a_plan(api_client):
 
 
 def test_platform_admin_can_assign_plan_and_overrides(api_client):
-    tenant = TenantFactory(status=Tenant.Status.ACTIVE)
+    tenant = TenantFactory(status=Tenant.Status.ACTIVE, subscription=False)
     client = login_as(api_client, _platform_admin())
 
     response = client.patch(
@@ -95,6 +98,7 @@ def test_platform_admin_can_assign_plan_and_overrides(api_client):
         {
             "plan_key": "pro",
             "status": "ACTIVE",
+            "period_days": 30,
             "feature_overrides": {"priority_support": True},
             "limit_overrides": {"max_students": 1800},
         },
@@ -108,21 +112,20 @@ def test_platform_admin_can_assign_plan_and_overrides(api_client):
     assert response.data["limit_overrides"] == {"max_students": 1800}
     subscription = Subscription.objects.get(tenant=tenant)
     assert subscription.status == Subscription.Status.ACTIVE
-    assert subscription.events.filter(event_type=SubscriptionEvent.EventType.CREATED).exists()
+    assert subscription.events.exists()  # assignment is audit-logged as an event
 
 
 def test_platform_admin_starts_trial_when_changing_active_subscription(api_client):
     tenant = TenantFactory(status=Tenant.Status.ACTIVE)
-    subscription = Subscription.objects.create(
-        tenant=tenant,
-        plan=Plan.objects.get(key="pro"),
-        status=Subscription.Status.ACTIVE,
-    )
+    subscription = Subscription.objects.get(tenant=tenant)
+    subscription.plan = Plan.objects.get(key="pro")
+    subscription.status = Subscription.Status.ACTIVE
+    subscription.save()
     client = login_as(api_client, _platform_admin())
 
     response = client.patch(
         f"/api/v1/platform/billing/tenants/{tenant.id}/subscription/",
-        {"plan_key": "pro", "status": "TRIALING"},
+        {"plan_key": "pro", "status": "TRIALING", "trial_days": 15},
         format="json",
     )
 
@@ -134,7 +137,7 @@ def test_platform_admin_starts_trial_when_changing_active_subscription(api_clien
 
 
 def test_platform_billing_rejects_unknown_feature_or_limit_overrides(api_client):
-    tenant = TenantFactory()
+    tenant = TenantFactory(subscription=False)
     client = login_as(api_client, _platform_admin())
 
     response = client.patch(
@@ -148,7 +151,9 @@ def test_platform_billing_rejects_unknown_feature_or_limit_overrides(api_client)
     )
 
     assert response.status_code == 400
-    assert not Subscription.objects.filter(tenant=tenant).exists()
+    # The rejected assignment changed nothing (legacy reconciliation may
+    # have given the tenant a starter trial, but never the pro plan).
+    assert not Subscription.objects.filter(tenant=tenant, plan__key="pro").exists()
 
 
 def test_platform_admin_can_update_plan_but_cannot_rename_its_key(api_client):
@@ -192,11 +197,10 @@ def test_platform_admin_can_unpublish_a_plan_from_public_pricing(api_client):
 def test_deactivating_and_reactivating_plan_preserves_subscriptions(api_client):
     plan = Plan.objects.get(key="pro")
     tenant = TenantFactory(status=Tenant.Status.ACTIVE)
-    subscription = Subscription.objects.create(
-        tenant=tenant,
-        plan=plan,
-        status=Subscription.Status.ACTIVE,
-    )
+    subscription = Subscription.objects.get(tenant=tenant)
+    subscription.plan = plan
+    subscription.status = Subscription.Status.ACTIVE
+    subscription.save()
     client = login_as(api_client, _platform_admin())
     plan_url = f"/api/v1/platform/billing/plans/{plan.id}/"
 
@@ -238,27 +242,36 @@ def test_platform_admin_can_delete_unused_plan(api_client):
     assert not Plan.objects.filter(id=plan.id).exists()
 
 
-def test_platform_admin_cannot_delete_default_or_subscribed_plan(api_client):
-    free = Plan.objects.get(key="free")
+def test_free_plan_is_retired_and_cannot_be_revived(api_client):
+    free = Plan.objects.create(key="free", name="المجانية", is_active=True, is_public=True)
     subscribed = Plan.objects.get(key="pro")
     tenant = TenantFactory(status=Tenant.Status.ACTIVE)
-    Subscription.objects.create(
-        tenant=tenant,
-        plan=subscribed,
-        status=Subscription.Status.ACTIVE,
-    )
+    sub = Subscription.objects.get(tenant=tenant)
+    sub.plan = subscribed
+    sub.save(update_fields=["plan"])
     client = login_as(api_client, _platform_admin())
+
+    # Listing plans retires the legacy free plan.
+    client.get("/api/v1/platform/billing/plans/")
+    free.refresh_from_db()
+    assert free.is_active is False and free.is_public is False
 
     free_response = client.delete(f"/api/v1/platform/billing/plans/{free.id}/")
     subscribed_response = client.delete(f"/api/v1/platform/billing/plans/{subscribed.id}/")
-    inactive_free_response = client.patch(
+    revive_response = client.patch(
         f"/api/v1/platform/billing/plans/{free.id}/",
-        {"is_active": False},
+        {"is_active": True},
+        format="json",
+    )
+    assign_free = client.patch(
+        f"/api/v1/platform/billing/tenants/{tenant.id}/subscription/",
+        {"plan_key": "free", "status": "ACTIVE", "period_days": 30},
         format="json",
     )
 
     assert free_response.status_code == 409
     assert subscribed_response.status_code == 409
-    assert inactive_free_response.status_code == 400
+    assert revive_response.status_code == 400
+    assert assign_free.status_code == 400
     assert Plan.objects.filter(id=free.id).exists()
     assert Plan.objects.filter(id=subscribed.id).exists()

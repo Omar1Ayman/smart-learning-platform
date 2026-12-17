@@ -33,6 +33,18 @@ export interface Enrollment {
   status: EnrollmentStatus;
   enrolled_at: string;
 }
+export interface SubscriptionAccessState {
+  has_access: boolean;
+  reason: string;
+  message: string;
+  tenant_status: string;
+  plan_key: string | null;
+  plan_name: string | null;
+  subscription_status: string;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+}
+
 export interface CurrentUser {
   id: string;
   /** May be null — students/staff can log in by code or mobile instead. */
@@ -43,6 +55,7 @@ export interface CurrentUser {
   last_name: string;
   role: Role;
   tenant: TenantSummary | null;
+  subscription?: SubscriptionAccessState | null;
   can_view_audit_log?: boolean;
   is_platform_admin: boolean;
   two_factor_enabled: boolean;
@@ -556,17 +569,21 @@ export interface DemoRequest {
   updated_at: string;
 }
 
+export type TenantAccessMode = "TRIAL_15" | "TRIAL_CUSTOM" | "PAID" | "NONE";
+
 export interface CreateTenantInput {
   tenant_name: string;
   owner_email: string;
   owner_password: string;
   owner_first_name?: string;
   owner_last_name?: string;
-  status?: PlatformTenantStatus;
+  /** Explicit choice by the platform owner — never automatic. */
+  access_mode: TenantAccessMode;
   trial_days?: number;
+  billing_cycle?: "MONTHLY" | "YEARLY";
   contact_email?: string;
   internal_notes?: string;
-  plan_key?: string;
+  plan_key: string;
   demo_request_id?: string;
 }
 

@@ -52,6 +52,7 @@ class MeTenantSerializer(serializers.Serializer):
 class MeSerializer(serializers.ModelSerializer):
     tenant = serializers.SerializerMethodField()
     can_view_audit_log = serializers.SerializerMethodField()
+    subscription = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -63,6 +64,7 @@ class MeSerializer(serializers.ModelSerializer):
             "last_name",
             "role",
             "tenant",
+            "subscription",
             "can_view_audit_log",
             "is_platform_admin",
             "two_factor_enabled",
@@ -82,6 +84,14 @@ class MeSerializer(serializers.ModelSerializer):
             "logo_url": t.logo_url,
             "contact_email": t.contact_email,
         }
+
+    def get_subscription(self, obj):
+        # Access state so the frontend can show the renewal/contact
+        # screen instead of a broken dashboard when the subscription
+        # or trial is not active. None for the platform admin.
+        from apps.billing.services import subscription_state_for_user
+
+        return subscription_state_for_user(obj)
 
     def get_can_view_audit_log(self, obj):
         return obj.role in (User.Role.OWNER, User.Role.ADMIN) or (

@@ -29,7 +29,7 @@ function planSummary(d: DemoRequest): string | null {
     price !== null && Number(price) > 0
       ? ` — ${Number(price).toLocaleString("ar-EG")} ${d.desired_currency}/${yearly ? "سنة" : "شهر"}`
       : price !== null
-        ? " — مجانًا"
+        ? ""
         : "";
   return `الباقة المطلوبة: ${d.desired_plan_name}${priceText}`;
 }

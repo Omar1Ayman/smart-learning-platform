@@ -221,6 +221,13 @@ class Command(BaseCommand):
                 }
             },
         )
+        # No free plan: the demo school runs on an explicit pro
+        # subscription set here (the platform owner can change it).
+        from apps.billing.default_plans import ensure_default_plans
+        from apps.billing.services import assign_plan
+
+        ensure_default_plans()
+        assign_plan(tenant, "pro", status="ACTIVE", period_days=365)
         self.stdout.write(self.style.SUCCESS(f"  ✓ Tenant: {tenant.name}"))
         return tenant
 

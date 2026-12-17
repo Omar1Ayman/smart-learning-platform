@@ -230,6 +230,9 @@ class PlatformPlanViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
+        from apps.billing.default_plans import ensure_default_plans
+
+        ensure_default_plans()
         return super().get_queryset().order_by("display_order", "price_monthly")
 
     def perform_create(self, serializer):
@@ -254,7 +257,7 @@ class PlatformPlanViewSet(viewsets.ModelViewSet):
         plan = self.get_object()
         if plan.key == "free":
             return Response(
-                {"detail": "لا يمكن حذف الباقة المجانية الافتراضية."},
+                {"detail": "الباقة المجانية ملغاة وموقوفة؛ تُحفظ فقط لسجل الاشتراكات القديمة."},
                 status=status.HTTP_409_CONFLICT,
             )
 
@@ -289,6 +292,9 @@ class PlatformBillingTenantViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PlatformBillingTenantSerializer
 
     def get_queryset(self):
+        from apps.billing.default_plans import ensure_default_plans
+
+        ensure_default_plans()
         queryset = super().get_queryset().select_related("subscription__plan")
         status_filter = self.request.query_params.get("status")
         search = self.request.query_params.get("search")
@@ -302,34 +308,62 @@ class PlatformBillingTenantViewSet(viewsets.ReadOnlyModelViewSet):
             )
         return queryset.order_by("name")
 
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        context["default_plan"] = Plan.objects.filter(key="free").first()
-        return context
-
     @action(detail=True, methods=["patch"], url_path="subscription")
     def update_subscription(self, request, pk=None):
+        """Activate / extend / suspend a tenant's subscription.
+
+        Trial length and paid period are explicit choices by the
+        platform owner: TRIALING requires trial_days; activating an
+        expired/inactive subscription requires period_days (extending
+        an already-active one may omit it to keep the current end).
+        Tenant lifecycle status is kept in sync with the subscription.
+        """
         tenant = self.get_object()
         serializer = PlatformAssignSubscriptionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
         plan = values["plan_key"]
+        new_status = values["status"]
+        now = timezone.now()
 
-        from datetime import timedelta
+        try:
+            previous = tenant.subscription
+        except Subscription.DoesNotExist:
+            previous = None
+
+        if new_status == Subscription.Status.TRIALING and not values.get("trial_days"):
+            return Response(
+                {"error": {"status": 400, "detail": "حدّد عدد أيام الفترة التجريبية."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_status == Subscription.Status.ACTIVE and not values.get("period_days"):
+            period_still_valid = (
+                previous is not None
+                and previous.status == Subscription.Status.ACTIVE
+                and previous.current_period_end is not None
+                and previous.current_period_end > now
+            )
+            if not period_still_valid:
+                return Response(
+                    {
+                        "error": {
+                            "status": 400,
+                            "detail": "حدّد مدة الاشتراك المدفوع بالأيام عند التفعيل.",
+                        }
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         from apps.billing.services import assign_plan
 
         with transaction.atomic():
-            try:
-                previous_status = tenant.subscription.status
-            except Subscription.DoesNotExist:
-                previous_status = None
             subscription = assign_plan(
                 tenant,
                 plan.key,
-                status=values["status"],
+                status=new_status,
                 actor=request.user,
                 trial_days=values.get("trial_days"),
+                period_days=values.get("period_days"),
             )
             updated_fields = set()
             if "feature_overrides" in values:
@@ -338,31 +372,18 @@ class PlatformBillingTenantViewSet(viewsets.ReadOnlyModelViewSet):
             if "limit_overrides" in values:
                 subscription.limit_overrides = values["limit_overrides"]
                 updated_fields.add("limit_overrides")
-
-            now = timezone.now()
-            if values["status"] == Subscription.Status.TRIALING:
-                if (
-                    "trial_days" in values
-                    or previous_status != Subscription.Status.TRIALING
-                    or subscription.trial_end is None
-                ):
-                    subscription.trial_start = now
-                    subscription.trial_end = now + timedelta(days=values.get("trial_days", 14))
-                    updated_fields.update({"trial_start", "trial_end"})
-                subscription.canceled_at = None
-                subscription.cancel_at_period_end = False
-                updated_fields.update({"canceled_at", "cancel_at_period_end"})
-            elif values["status"] == Subscription.Status.CANCELED:
-                subscription.canceled_at = now
-                subscription.cancel_at_period_end = False
-                updated_fields.update({"canceled_at", "cancel_at_period_end"})
-            elif values["status"] == Subscription.Status.ACTIVE:
-                subscription.canceled_at = None
-                subscription.cancel_at_period_end = False
-                updated_fields.update({"canceled_at", "cancel_at_period_end"})
-
             if updated_fields:
                 subscription.save(update_fields=[*updated_fields, "updated_at"])
+
+            tenant.status = {
+                Subscription.Status.TRIALING: Tenant.Status.TRIAL,
+                Subscription.Status.ACTIVE: Tenant.Status.ACTIVE,
+                Subscription.Status.PAUSED: Tenant.Status.SUSPENDED,
+                Subscription.Status.PAST_DUE: Tenant.Status.SUSPENDED,
+                Subscription.Status.CANCELED: Tenant.Status.CHURNED,
+            }[new_status]
+            tenant.trial_ends_at = subscription.trial_end
+            tenant.save(update_fields=["status", "trial_ends_at", "updated_at"])
 
         log_action(
             actor=request.user,
@@ -372,14 +393,14 @@ class PlatformBillingTenantViewSet(viewsets.ReadOnlyModelViewSet):
             metadata={
                 "plan_key": plan.key,
                 "status": subscription.status,
+                "trial_days": values.get("trial_days"),
+                "period_days": values.get("period_days"),
                 "feature_override_keys": sorted(subscription.feature_overrides),
                 "limit_override_keys": sorted(subscription.limit_overrides),
             },
         )
         tenant.refresh_from_db()
-        return Response(
-            PlatformBillingTenantSerializer(tenant, context=self.get_serializer_context()).data
-        )
+        return Response(PlatformBillingTenantSerializer(tenant).data)
 
 
 class PlatformMetricsView(APIView):

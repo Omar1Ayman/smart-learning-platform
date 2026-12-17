@@ -22,12 +22,19 @@ const schema = z.object({
   owner_password: z.string().min(10, "10 أحرف على الأقل"),
   owner_first_name: z.string().optional(),
   owner_last_name: z.string().optional(),
-  status: z.enum(["TRIAL", "ACTIVE", "PENDING"]).default("TRIAL"),
-  trial_days: z.coerce.number().int().min(0).max(365).default(14),
+  // Explicit access choice — no default; Omar must pick one.
+  access_mode: z.enum(["TRIAL_15", "TRIAL_CUSTOM", "PAID", "NONE"], {
+    message: "اختر نوع الوصول أولًا",
+  }),
+  trial_days: z.coerce.number().int().min(1).max(365).optional(),
+  billing_cycle: z.enum(["MONTHLY", "YEARLY"]).default("MONTHLY"),
   contact_email: z.string().email().optional().or(z.literal("")),
   internal_notes: z.string().optional(),
-  plan_key: z.string().optional(),
-});
+  plan_key: z.string().min(1, "اختر باقة الاشتراك — لا توجد باقة مجانية"),
+}).refine(
+  (v) => v.access_mode !== "TRIAL_CUSTOM" || (v.trial_days ?? 0) >= 1,
+  { message: "حدّد عدد أيام الفترة التجريبية المخصصة", path: ["trial_days"] }
+);
 
 type Values = z.output<typeof schema>;
 
@@ -48,7 +55,9 @@ function NewTenantForm() {
     queryKey: ["platform-plans"],
     queryFn: listPlatformPlans,
   });
-  const plans = (plansQuery.data?.results ?? []).filter((p) => p.is_active);
+  const plans = (plansQuery.data?.results ?? []).filter(
+    (p) => p.is_active && p.key !== "free"
+  );
   const demo = demoQuery.data;
 
   const {
@@ -59,7 +68,7 @@ function NewTenantForm() {
     formState: { errors },
   } = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
-    defaultValues: { status: "TRIAL", trial_days: 14, plan_key: "" },
+    defaultValues: { plan_key: "", billing_cycle: "MONTHLY" },
   });
 
   // Prefill everything the requester already told us — approving a demo
@@ -82,15 +91,14 @@ function NewTenantForm() {
       owner_password: "",
       owner_first_name: firstName ?? "",
       owner_last_name: rest.join(" "),
-      status: "TRIAL",
-      trial_days: 14,
+      billing_cycle: demo.billing_cycle ?? "MONTHLY",
       contact_email: demo.email,
       internal_notes: notes,
       plan_key: demo.desired_plan_key || "",
     });
   }, [demo, reset]);
 
-  const selectedStatus = watch("status");
+  const selectedAccessMode = watch("access_mode");
   const selectedPlanKey = watch("plan_key");
   const selectedPlan = plans.find((p) => p.key === selectedPlanKey);
   const desiredPlanUnavailable =
@@ -102,7 +110,8 @@ function NewTenantForm() {
     mutationFn: (values: Values) =>
       createPlatformTenant({
         ...values,
-        plan_key: values.plan_key || undefined,
+        trial_days:
+          values.access_mode === "TRIAL_CUSTOM" ? values.trial_days : undefined,
         demo_request_id: demoId ?? undefined,
       }),
     onSuccess: (t) => {
@@ -234,62 +243,114 @@ function NewTenantForm() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-ink-700">الحالة المبدئية</label>
-            <select
-              className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink"
-              {...register("status")}
-            >
-              <option value="TRIAL">تجريبي</option>
-              <option value="ACTIVE">نشط</option>
-              <option value="PENDING">قيد المراجعة</option>
-            </select>
-            {errors.status && (
-              <p className="text-xs text-danger">{errors.status.message}</p>
-            )}
-          </div>
-          {selectedStatus === "TRIAL" && (
-            <Input
-              label="عدد أيام الفترة التجريبية"
-              type="number"
-              min={0}
-              max={365}
-              error={errors.trial_days?.message}
-              {...register("trial_days")}
-            />
-          )}
-        </div>
-
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium text-ink-700">
-            باقة الاشتراك
+            باقة الاشتراك <span className="text-danger">*</span>
           </label>
           <select
             className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink"
             {...register("plan_key")}
           >
-            <option value="">بدون باقة (الافتراضية المجانية)</option>
+            <option value="">اختر الباقة…</option>
             {plans.map((p) => (
               <option key={p.id} value={p.key}>
                 {p.name}
                 {Number(p.price_monthly) > 0
                   ? ` — ${Number(p.price_monthly).toLocaleString("ar-EG")} ${p.currency}/شهر`
-                  : " — مجانًا"}
+                  : ""}
                 {p.max_students ? ` · حتى ${p.max_students} طالب` : ""}
               </option>
             ))}
           </select>
-          {selectedPlan && selectedStatus !== "ACTIVE" && (
-            <p className="text-xs text-ink-400">
-              سيبدأ الاشتراك بفترة تجريبية على باقة {selectedPlan.name}، ثم
-              يتحول للسعر المعلن بعد انتهائها.
-            </p>
-          )}
           {errors.plan_key && (
             <p className="text-xs text-danger">{errors.plan_key.message}</p>
           )}
         </div>
+
+        <fieldset className="rounded-lg border border-line bg-ink-50/30 p-4">
+          <legend className="px-1 text-sm font-medium text-ink-700">
+            نوع الوصول عند الإنشاء <span className="text-danger">*</span>
+          </legend>
+          <p className="mb-3 text-xs text-ink-400">
+            اختر صراحةً — لا تُمنح فترة تجريبية تلقائيًا أبدًا.
+          </p>
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                {
+                  value: "TRIAL_15",
+                  label: "فترة تجريبية 15 يومًا",
+                  hint: "يبدأ المالك فورًا على الباقة المختارة لمدة 15 يومًا، ثم يتوقف الوصول حتى تفعّل الاشتراك.",
+                },
+                {
+                  value: "TRIAL_CUSTOM",
+                  label: "فترة تجريبية بعدد أيام مخصص",
+                  hint: "حدّد عدد الأيام بنفسك.",
+                },
+                {
+                  value: "PAID",
+                  label: "اشتراك مدفوع فورًا (بدون تجربة)",
+                  hint: "يبدأ الاشتراك المدفوع من اليوم للمدة المختارة.",
+                },
+                {
+                  value: "NONE",
+                  label: "بدون تجربة — غير مفعّل حتى أفعّله",
+                  hint: "يُنشأ حساب المؤسسة والمالك، لكن لا وصول لأي مستخدم حتى تفعّل الاشتراك من صفحة الفوترة.",
+                },
+              ] as const
+            ).map((option) => (
+              <label
+                key={option.value}
+                className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
+              >
+                <input
+                  type="radio"
+                  value={option.value}
+                  className="mt-1"
+                  {...register("access_mode")}
+                />
+                <span>
+                  <span className="font-medium text-ink">{option.label}</span>
+                  <span className="block text-xs text-ink-400">{option.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {errors.access_mode && (
+            <p className="mt-2 text-xs text-danger">{errors.access_mode.message}</p>
+          )}
+          {selectedAccessMode === "TRIAL_CUSTOM" && (
+            <div className="mt-3">
+              <Input
+                label="عدد أيام الفترة التجريبية"
+                type="number"
+                min={1}
+                max={365}
+                error={errors.trial_days?.message}
+                {...register("trial_days")}
+              />
+            </div>
+          )}
+          {selectedAccessMode === "PAID" && (
+            <div className="mt-3 flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-ink-700">
+                مدة الاشتراك المدفوع
+              </label>
+              <select
+                className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink"
+                {...register("billing_cycle")}
+              >
+                <option value="MONTHLY">شهر (30 يومًا)</option>
+                <option value="YEARLY">سنة (365 يومًا)</option>
+              </select>
+              {selectedPlan && (
+                <p className="text-xs text-ink-400">
+                  سيبدأ اشتراك {selectedPlan.name} المدفوع فورًا.
+                </p>
+              )}
+            </div>
+          )}
+        </fieldset>
 
         <Input
           label="البريد الإلكتروني للتواصل (اختياري)"

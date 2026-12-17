@@ -43,15 +43,16 @@ export interface SubscriptionTrial {
 }
 
 export interface MyPlan {
-  plan: Plan;
+  plan: Plan | null;
   status:
-    | "IMPLICIT_FREE"
+    | "NO_SUBSCRIPTION"
     | "TRIALING"
     | "ACTIVE"
     | "PAST_DUE"
     | "CANCELED"
     | "PAUSED";
   is_implicit: boolean;
+  access: { has_access: boolean; reason: string; message: string };
   trial: SubscriptionTrial;
   cancel_at_period_end: boolean;
   current_period_end: string | null;

@@ -23,9 +23,37 @@ DEFAULT_TEST_PASSWORD = "TestPass123!"
 class TenantFactory(DjangoModelFactory):
     class Meta:
         model = Tenant
+        skip_postgeneration_save = True
 
     name = factory.Sequence(lambda n: f"Tenant {n}")
     slug = factory.Sequence(lambda n: f"tenant-{n}")
+    status = Tenant.Status.ACTIVE
+
+    @factory.post_generation
+    def subscription(self, create, extracted, **kwargs):
+        """School access requires an active subscription set by the
+        platform owner — factory tenants get one on starter. Pass
+        subscription=False for a subscription-less (blocked) tenant."""
+        if not create or extracted is False:
+            return
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.billing.models import Plan, Subscription
+
+        plan = Plan.objects.filter(key="starter").first() or Plan.objects.create(
+            key="starter", name="الأساسية", price_monthly=499, price_yearly=4990
+        )
+        Subscription.objects.update_or_create(
+            tenant=self,
+            defaults={
+                "plan": plan,
+                "status": Subscription.Status.ACTIVE,
+                "current_period_start": timezone.now(),
+                "current_period_end": timezone.now() + timedelta(days=365),
+            },
+        )
 
 
 class UserFactory(DjangoModelFactory):

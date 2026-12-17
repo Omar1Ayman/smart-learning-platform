@@ -8,7 +8,10 @@ from .factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_signup_creates_tenant_and_owner_and_returns_tokens(api_client):
+def test_public_signup_is_closed(api_client):
+    """No self-signup, no free plan: signup creates nothing, 403."""
+    from apps.tenants.models import Tenant
+
     resp = api_client.post(
         "/api/v1/auth/signup/",
         {
@@ -18,29 +21,9 @@ def test_signup_creates_tenant_and_owner_and_returns_tokens(api_client):
         },
         format="json",
     )
-    assert resp.status_code == 201, resp.data
-    assert "access" in resp.data
-    assert "refresh" not in resp.data  # must never appear in the JSON body
-    assert "refresh_token" in resp.cookies
-    assert resp.cookies["refresh_token"]["httponly"] is True
-
-    user = User.objects.get(email="owner@future.test")
-    assert user.role == User.Role.OWNER
-    assert user.tenant.name == "Future Center"
-
-
-def test_signup_rejects_duplicate_email(api_client):
-    UserFactory(email="dupe@example.test")
-    resp = api_client.post(
-        "/api/v1/auth/signup/",
-        {
-            "tenant_name": "Another Center",
-            "owner_email": "dupe@example.test",
-            "owner_password": "StrongPass123!",
-        },
-        format="json",
-    )
-    assert resp.status_code == 400
+    assert resp.status_code == 403, resp.data
+    assert not User.objects.filter(email="owner@future.test").exists()
+    assert not Tenant.objects.filter(name="Future Center").exists()
 
 
 def test_login_then_me_returns_current_user_and_tenant(api_client):

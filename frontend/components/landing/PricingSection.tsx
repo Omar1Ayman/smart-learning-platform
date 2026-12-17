@@ -91,8 +91,9 @@ export function PricingSection() {
             أسعار واضحة، بدون مفاجآت
           </h2>
           <p className="mt-4 text-sm leading-7 text-ink-500 sm:text-base">
-            اختر الباقة المناسبة لحجم مؤسستك. الأسعار والميزات محدثة من كتالوج
-            الاشتراكات.
+            باقات مدفوعة للمؤسسات التعليمية — لا توجد باقة مجانية أو تسجيل
+            ذاتي. اختر الباقة واطلب عرضًا توضيحيًا، وسيراجع فريق المنصة
+            طلبك ويناقش معك إمكانية فترة تجريبية بعد الاعتماد.
           </p>
           <div
             className="mt-6 inline-flex rounded-xl border border-line bg-paper-elevated p-1"
@@ -151,9 +152,11 @@ export function PricingSection() {
           </p>
         )}
 
-        {plansQuery.isSuccess && plansQuery.data.length > 0 && (
-          <div className="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {plansQuery.data.map((plan) => {
+        {plansQuery.isSuccess && plansQuery.data.some((p) => p.key !== "free") && (
+          <div className="mx-auto grid max-w-4xl items-stretch gap-6 sm:grid-cols-2">
+            {plansQuery.data
+              .filter((plan) => plan.key !== "free")
+              .map((plan) => {
               const isFeatured = plan.key === "pro";
               const price =
                 cycle === "yearly" ? plan.price_yearly : plan.price_monthly;
@@ -194,18 +197,16 @@ export function PricingSection() {
 
                   <div className="mt-6">
                     <p className="text-3xl font-bold font-display">
-                      {amount === 0 ? "مجانًا" : formatCurrency(price, plan.currency)}
+                      {formatCurrency(price, plan.currency)}
                     </p>
                     <p
                       className={`mt-1 text-xs ${
                         isFeatured ? "text-paper/60" : "text-ink-400"
                       }`}
                     >
-                      {amount === 0
-                        ? "لا توجد رسوم اشتراك"
-                        : cycle === "monthly"
-                          ? "للمؤسسة شهريًا"
-                          : "إجمالي الاشتراك السنوي"}
+                      {cycle === "monthly"
+                        ? "للمؤسسة شهريًا"
+                        : "إجمالي الاشتراك السنوي"}
                       {discount > 0 && ` · وفر ${discount}%`}
                     </p>
                   </div>
@@ -237,17 +238,17 @@ export function PricingSection() {
                         : "border border-line bg-paper text-ink hover:bg-paper-muted"
                     }`}
                   >
-                    استفسر عن الباقة
+                    اطلب عرضًا بهذه الباقة
                   </Link>
                 </article>
-              );
-            })}
+                );
+              })}
           </div>
         )}
 
         <p className="mt-8 text-center text-xs text-ink-400">
-          الاشتراك والدفع يتمان بالتنسيق مع فريقنا حاليًا؛ لا تتوفر مدفوعات
-          إلكترونية مباشرة بعد.
+          الاشتراك يتم بعد مراجعة طلبك واعتماده من إدارة المنصة، والدفع
+          بالتنسيق مع فريقنا؛ لا تتوفر مدفوعات إلكترونية مباشرة بعد.
         </p>
       </div>
     </section>

@@ -5,7 +5,10 @@ The ONLY place where code asks "can this tenant do X?" or
 "how many Y can this tenant have?". Every other module imports from
 here, never reads `Plan`/`Subscription` directly.
 
-Backward compatible: no subscription → default plan (key="free").
+No free plan and no implicit access: a tenant's users can use the
+platform only while the platform owner has given that tenant an active
+paid subscription or an unexpired trial (see `subscription_access`).
+No subscription row = no access.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ if TYPE_CHECKING:
     from apps.tenants.models import Tenant
 
 
-DEFAULT_PLAN_KEY = "free"
+RETIRED_PLAN_KEYS = ("free",)
 
 
 # ============================================================================
@@ -41,16 +44,112 @@ def get_active_subscription(tenant: Tenant) -> Subscription | None:
 
 
 def get_plan_for_tenant(tenant: Tenant) -> Plan | None:
-    """Return the plan the tenant is currently on.
+    """Return the plan on the tenant's subscription, or None.
 
-    Order of precedence:
-      1. The subscription's plan (if any).
-      2. The default plan (key=DEFAULT_PLAN_KEY).
+    There is deliberately no default/free fallback plan.
     """
     sub = get_active_subscription(tenant)
-    if sub:
-        return sub.plan
-    return Plan.objects.filter(key=DEFAULT_PLAN_KEY, is_active=True).first()
+    return sub.plan if sub else None
+
+
+# ============================================================================
+# Access enforcement
+# ============================================================================
+
+ACCESS_MESSAGES = {
+    "OK": "",
+    "TENANT_SUSPENDED": "تم تعليق حساب المؤسسة. يرجى التواصل مع إدارة المنصة.",
+    "TENANT_CHURNED": "تم إلغاء اشتراك هذه المؤسسة. يرجى التواصل مع إدارة المنصة للتجديد.",
+    "TENANT_NOT_APPROVED": (
+        "حساب المؤسسة غير مفعّل بعد. سيتم التفعيل بعد مراجعة إدارة المنصة "
+        "واعتماد الاشتراك أو الفترة التجريبية."
+    ),
+    "NO_SUBSCRIPTION": (
+        "لا يوجد اشتراك مفعّل لهذه المؤسسة. يرجى التواصل مع إدارة المنصة "
+        "لتفعيل الاشتراك أو طلب فترة تجريبية."
+    ),
+    "TRIAL_EXPIRED": (
+        "انتهت الفترة التجريبية لهذه المؤسسة. يرجى التواصل مع إدارة المنصة "
+        "لتفعيل الاشتراك ومتابعة الاستخدام."
+    ),
+    "SUBSCRIPTION_EXPIRED": (
+        "انتهت مدة اشتراك هذه المؤسسة. يرجى التواصل مع إدارة المنصة للتجديد."
+    ),
+    "SUBSCRIPTION_SUSPENDED": (
+        "اشتراك هذه المؤسسة موقوف حاليًا. يرجى التواصل مع إدارة المنصة."
+    ),
+    "SUBSCRIPTION_CANCELED": (
+        "تم إلغاء اشتراك هذه المؤسسة. يرجى التواصل مع إدارة المنصة للتجديد."
+    ),
+    "SUBSCRIPTION_PAST_DUE": (
+        "اشتراك هذه المؤسسة متأخر عن السداد وموقوف مؤقتًا. "
+        "يرجى التواصل مع إدارة المنصة."
+    ),
+}
+
+
+def subscription_access(tenant: Tenant, now=None) -> dict:
+    """Whether the tenant's school users may use the platform right now.
+
+    Access exists ONLY when the platform owner has set it up:
+      - tenant lifecycle is TRIAL or ACTIVE, AND
+      - a subscription exists on a non-retired plan, AND
+      - TRIALING with trial_end in the future, or ACTIVE with
+        current_period_end in the future (or unset = open-ended paid).
+    Everything else (no subscription, expired trial/period, paused,
+    canceled, past-due, suspended/churned/pending tenant) is blocked.
+    """
+    now = now or timezone.now()
+
+    def blocked(reason):
+        return {"has_access": False, "reason": reason, "message": ACCESS_MESSAGES[reason]}
+
+    status = tenant.status
+    if status == "SUSPENDED":
+        return blocked("TENANT_SUSPENDED")
+    if status == "CHURNED":
+        return blocked("TENANT_CHURNED")
+    if status not in ("TRIAL", "ACTIVE"):
+        return blocked("TENANT_NOT_APPROVED")
+
+    sub = get_active_subscription(tenant)
+    if sub is None or sub.plan.key in RETIRED_PLAN_KEYS:
+        return blocked("NO_SUBSCRIPTION")
+    if sub.status == Subscription.Status.TRIALING:
+        if sub.trial_end is None or sub.trial_end <= now:
+            return blocked("TRIAL_EXPIRED")
+    elif sub.status == Subscription.Status.ACTIVE:
+        if sub.current_period_end is not None and sub.current_period_end <= now:
+            return blocked("SUBSCRIPTION_EXPIRED")
+    elif sub.status == Subscription.Status.PAUSED:
+        return blocked("SUBSCRIPTION_SUSPENDED")
+    elif sub.status == Subscription.Status.CANCELED:
+        return blocked("SUBSCRIPTION_CANCELED")
+    elif sub.status == Subscription.Status.PAST_DUE:
+        return blocked("SUBSCRIPTION_PAST_DUE")
+    else:
+        return blocked("NO_SUBSCRIPTION")
+    return {"has_access": True, "reason": "OK", "message": ""}
+
+
+def subscription_state_for_user(user) -> dict | None:
+    """Access state payload for /auth/me/ (None for platform admin)."""
+    tenant = getattr(user, "tenant", None)
+    if tenant is None or getattr(user, "is_platform_admin", False):
+        return None
+    sub = get_active_subscription(tenant)
+    access = subscription_access(tenant)
+    return {
+        **access,
+        "tenant_status": tenant.status,
+        "plan_key": sub.plan.key if sub else None,
+        "plan_name": sub.plan.name if sub else None,
+        "subscription_status": sub.status if sub else "NO_SUBSCRIPTION",
+        "trial_ends_at": sub.trial_end.isoformat() if sub and sub.trial_end else None,
+        "current_period_end": (
+            sub.current_period_end.isoformat() if sub and sub.current_period_end else None
+        ),
+    }
 
 
 # ============================================================================
@@ -199,10 +298,9 @@ def get_usage(tenant: Tenant) -> dict[str, dict]:
 def get_plan_summary(tenant: Tenant) -> dict:
     """Complete billing picture for the current tenant.
 
-    Works with or without a Subscription row:
-      - With subscription: reflects actual status + trial.
-      - Without: synthesises an "implicit free" view so the frontend
-        always has a consistent payload.
+    Without a subscription the status is NO_SUBSCRIPTION and plan is
+    None — there is no implicit free plan. `access` says whether the
+    tenant may currently use the platform and why not, in Arabic.
     """
     sub = get_active_subscription(tenant)
     plan = get_plan_for_tenant(tenant)
@@ -210,8 +308,8 @@ def get_plan_summary(tenant: Tenant) -> dict:
     now = timezone.now()
 
     if sub is None:
-        status = "IMPLICIT_FREE"
-        is_implicit = True
+        status = "NO_SUBSCRIPTION"
+        is_implicit = False
         trial = {"is_in_trial": False, "ends_at": None}
         cancel_at_period_end = False
         current_period_end = None
@@ -232,6 +330,7 @@ def get_plan_summary(tenant: Tenant) -> dict:
         "trial": trial,
         "cancel_at_period_end": cancel_at_period_end,
         "current_period_end": current_period_end,
+        "access": subscription_access(tenant, now=now),
         "features": get_features_dict(tenant),
         "limits": {key: get_limit(tenant, key) for key in all_limit_keys()},
     }
@@ -249,45 +348,64 @@ def assign_plan(
     status: str = Subscription.Status.ACTIVE,
     actor=None,
     trial_days: int | None = None,
+    period_days: int | None = None,
 ) -> Subscription:
-    """Assign or change a tenant's plan. Records a SubscriptionEvent."""
+    """Assign or change a tenant's plan. Records a SubscriptionEvent.
+
+    Retired plans (the old free plan) can never be assigned. A TRIALING
+    assignment must carry an explicit trial length chosen by the
+    platform owner — trials are never granted automatically.
+    """
+    if plan_key in RETIRED_PLAN_KEYS:
+        raise ValueError("الباقة المجانية لم تعد متاحة.")
+    if status == Subscription.Status.TRIALING and not trial_days:
+        raise ValueError("يجب تحديد عدد أيام الفترة التجريبية صراحةً.")
     plan = Plan.objects.get(key=plan_key, is_active=True)
     sub = get_active_subscription(tenant)
     from_plan = sub.plan if sub else None
 
     now = timezone.now()
+    fields = {
+        "plan": plan,
+        "status": status,
+        "trial_start": now if status == Subscription.Status.TRIALING else None,
+        "trial_end": (
+            now + timedelta(days=trial_days)
+            if status == Subscription.Status.TRIALING
+            else None
+        ),
+        "current_period_start": now,
+        "current_period_end": (
+            now + timedelta(days=period_days)
+            if status == Subscription.Status.ACTIVE and period_days
+            else None
+            if status != Subscription.Status.ACTIVE
+            else (sub.current_period_end if sub else now + timedelta(days=30))
+        ),
+        "canceled_at": now if status == Subscription.Status.CANCELED else None,
+        "cancel_at_period_end": False,
+    }
 
     if sub is None:
-        sub = Subscription.objects.create(
-            tenant=tenant,
-            plan=plan,
-            status=status,
-            current_period_start=now,
-            current_period_end=now + timedelta(days=30),
-            trial_start=now if status == Subscription.Status.TRIALING else None,
-            trial_end=(
-                now + timedelta(days=trial_days or 14)
-                if status == Subscription.Status.TRIALING
-                else None
-            ),
-        )
+        sub = Subscription.objects.create(tenant=tenant, **fields)
         SubscriptionEvent.objects.create(
             subscription=sub,
             event_type=SubscriptionEvent.EventType.CREATED,
             to_plan=plan,
             actor=actor,
-            metadata={"initial_status": status},
+            metadata={"initial_status": status, "trial_days": trial_days},
         )
     else:
-        sub.plan = plan
-        sub.status = status
-        sub.save(update_fields=["plan", "status", "updated_at"])
+        for key, value in fields.items():
+            setattr(sub, key, value)
+        sub.save(update_fields=[*fields.keys(), "updated_at"])
         SubscriptionEvent.objects.create(
             subscription=sub,
             event_type=SubscriptionEvent.EventType.PLAN_CHANGED,
             from_plan=from_plan,
             to_plan=plan,
             actor=actor,
+            metadata={"status": status, "trial_days": trial_days},
         )
 
     return sub
