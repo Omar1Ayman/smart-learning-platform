@@ -32,7 +32,7 @@ export function ClassroomHero({
         </div>
 
         {/* chalkboard */}
-        <div className="relative rounded-xl border-[10px] border-[#b98a54] bg-[#1f4a3d] p-4 shadow-xl dark:border-[#7a5b36] dark:bg-[#143229] sm:p-6">
+        <div className="relative rounded-xl border-[10px] border-[#b98a54] bg-[#102a43] p-4 shadow-xl dark:border-[#7a5b36] dark:bg-[#0d2138] sm:p-6">
           <p className="font-display text-xl font-bold leading-snug text-white/95 sm:text-3xl">
             {title}
           </p>

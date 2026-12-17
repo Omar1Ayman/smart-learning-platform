@@ -32,7 +32,7 @@ const config: Config = {
           strong: "rgb(var(--c-line-strong) / <alpha-value>)",
           subtle: "rgb(var(--c-line-subtle) / <alpha-value>)",
         },
-        brand: { blue: "#3B82F6", navy: "rgb(var(--c-side) / <alpha-value>)" },
+        brand: { blue: "#0E7C86", teal: "#0E7C86", navy: "rgb(var(--c-side) / <alpha-value>)" },
         accent: { DEFAULT: "#F59E0B", light: "#FCD34D", dark: "#B45309" },
         success: { DEFAULT: "#10B981", light: "#34D399", dark: "#047857" },
         warning: { DEFAULT: "#F59E0B", light: "#FCD34D", dark: "#B45309" },
@@ -55,7 +55,7 @@ const config: Config = {
         "card-hover": "0 4px 12px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.04)",
         dropdown: "0 4px 12px -2px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.06)",
       },
-      borderRadius: { card: "0.75rem", xl: "1rem", "2xl": "1.25rem" },
+      borderRadius: { card: "1rem", xl: "1rem", "2xl": "1.25rem" },
       keyframes: {
         "fade-in": {
           from: { opacity: "0", transform: "translateY(4px)" },

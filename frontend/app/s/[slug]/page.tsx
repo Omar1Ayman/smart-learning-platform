@@ -152,7 +152,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
       )}
 
       <section id="contact" className="scroll-mt-20 px-5 py-16 sm:px-8">
-        <div className="mx-auto max-w-4xl rounded-3xl border-[12px] border-[#b98a54] bg-[#1f4a3d] p-8 text-center text-white dark:border-[#7a5b36] sm:p-12">
+        <div className="mx-auto max-w-4xl rounded-3xl border-[12px] border-[#b98a54] bg-[#102a43] p-8 text-center text-white dark:border-[#7a5b36] sm:p-12">
           <h2 className="font-display text-3xl font-bold">تواصل معنا</h2>
           <ul className="mt-6 flex flex-col items-center gap-3 text-white/90">
             {school.phone && <li className="flex items-center gap-2" dir="ltr"><Phone size={18} aria-hidden="true" /> {school.phone}</li>}

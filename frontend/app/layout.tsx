@@ -1,4 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-arabic",
+  display: "swap",
+});
+const cairo = Cairo({
+  subsets: ["arabic"],
+  weight: ["600", "700", "800"],
+  variable: "--font-kufi",
+  display: "swap",
+});
 import "./globals.css";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Providers } from "./providers";
@@ -38,7 +52,7 @@ const THEME_SCRIPT = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning className={`${plexArabic.variable} ${cairo.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

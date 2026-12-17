@@ -338,7 +338,7 @@ export default function LandingPage() {
 
       {/* FINAL CTA */}
       <section className="px-5 pb-20 sm:px-8 sm:pb-28">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border-[12px] border-[#b98a54] bg-[#1f4a3d] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border-[12px] border-[#b98a54] bg-[#102a43] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.2),transparent_65%)]" aria-hidden="true" />
           <div className="relative mx-auto max-w-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300"><GraduationCap size={29} /></div>

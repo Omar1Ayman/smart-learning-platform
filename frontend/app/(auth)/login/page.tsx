@@ -24,7 +24,7 @@ interface LoginResponse {
 function ClassroomScene() {
   return (
     <svg viewBox="0 0 400 200" className="mb-8 w-full max-w-sm" role="img" aria-label="سبورة فصل دراسي" fill="none">
-      <rect x="20" y="10" width="360" height="130" rx="10" fill="#1f4a3d" stroke="#c98f3a" strokeWidth="8" />
+      <rect x="20" y="10" width="360" height="130" rx="10" fill="#102a43" stroke="#c98f3a" strokeWidth="8" />
       <rect x="20" y="132" width="360" height="12" rx="3" fill="#a86f2a" />
       <text x="130" y="62" textAnchor="middle" fill="#fff" fillOpacity=".9" fontSize="30" fontFamily="sans-serif">أ  ب  ج  د</text>
       <text x="130" y="104" textAnchor="middle" fill="#fde68a" fillOpacity=".9" fontSize="26" fontFamily="sans-serif">١ + ٢ = ٣</text>
