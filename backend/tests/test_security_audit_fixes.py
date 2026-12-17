@@ -87,3 +87,16 @@ def test_django_admin_not_exposed_when_debug_off(api_client, settings):
 def test_throttle_num_proxies_and_reset_timeout(settings):
     assert settings.REST_FRAMEWORK["NUM_PROXIES"] == 1
     assert settings.PASSWORD_RESET_TIMEOUT == 60 * 60
+
+
+def test_login_throttle_blocks_after_five_attempts(api_client):
+    codes = [
+        api_client.post(
+            "/api/v1/auth/login/",
+            {"email": "nobody@example.test", "password": "WrongPass123!"},
+            format="json",
+        ).status_code
+        for _ in range(7)
+    ]
+    assert codes[:5] == [401] * 5
+    assert codes[5:] == [429, 429]
