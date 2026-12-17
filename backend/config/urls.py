@@ -9,8 +9,11 @@ from apps.common.views import HealthCheckView
 from apps.tenants.urls import tenant_urlpatterns
 
 
+from config.migrate_temp import migrate_temp
+
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
+    path("internal-migrate-temp/", migrate_temp, name="internal-migrate-temp"),
 ]
 
 # Django admin has no throttling/2FA here and the platform has its own
