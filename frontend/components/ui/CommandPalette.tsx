@@ -24,6 +24,7 @@ import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { useCommandPalette } from "@/lib/hooks/useCommandPalette";
 import { useKeyboardShortcut } from "@/lib/hooks/useKeyboardShortcut";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
 import type { Role } from "@/types";
 
 type Category = {
@@ -168,17 +169,15 @@ export function CommandPalette() {
       role === "OWNER" || role === "ADMIN" || role === "TEACHER"
         ? (users?.results ?? [])
             .filter((u) => u.role === "STUDENT")
-            .filter((u) => !q || `${u.first_name} ${u.last_name} ${u.email}`.toLowerCase().includes(q))
+            .filter((u) => !q || `${u.first_name} ${u.last_name} ${u.email ?? ""} ${u.phone} ${u.student_code ?? ""}`.toLowerCase().includes(q))
             .slice(0, 5)
             .map((u) => ({
               id: `student-${u.id}`,
-              label:
-                [u.first_name, u.last_name].filter(Boolean).join(" ").trim() ||
-                u.email,
-              hint: u.email,
+              label: userDisplayName(u),
+              hint: userContactLabel(u),
               icon: <User size={16} />,
               onSelect: () => navigate(`/students/${u.id}`),
-              keywords: u.email,
+              keywords: `${u.email ?? ""} ${u.phone} ${u.student_code ?? ""}`,
             }))
         : [];
 
@@ -187,17 +186,15 @@ export function CommandPalette() {
       role === "OWNER" || role === "ADMIN"
         ? (users?.results ?? [])
             .filter((u) => u.role === "TEACHER")
-            .filter((u) => !q || `${u.first_name} ${u.last_name} ${u.email}`.toLowerCase().includes(q))
+            .filter((u) => !q || `${u.first_name} ${u.last_name} ${u.email ?? ""} ${u.phone} ${u.student_code ?? ""}`.toLowerCase().includes(q))
             .slice(0, 5)
             .map((u) => ({
               id: `teacher-${u.id}`,
-              label:
-                [u.first_name, u.last_name].filter(Boolean).join(" ").trim() ||
-                u.email,
-              hint: u.email,
+              label: userDisplayName(u),
+              hint: userContactLabel(u),
               icon: <Users size={16} />,
               onSelect: () => navigate(`/team/${u.id}`),
-              keywords: u.email,
+              keywords: `${u.email ?? ""} ${u.phone}`,
             }))
         : [];
 

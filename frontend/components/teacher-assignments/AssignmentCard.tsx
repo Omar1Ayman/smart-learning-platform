@@ -26,10 +26,10 @@ export function AssignmentCard({ assignment, actions }: AssignmentCardProps) {
           </span>
            <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">
-              {assignment.teacher_name || assignment.teacher_email}
+              {assignment.teacher_name || assignment.teacher_email || "معلّم"}
             </p>
             <p className="mt-0.5 truncate text-xs text-ink-400">
-              {assignment.teacher_email}
+              {assignment.teacher_email ?? "—"}
             </p>
           </div>
         </div>

@@ -15,10 +15,12 @@ import { YearSwitcher } from "./YearSwitcher";
 function displayName(
   firstName?: string | null,
   lastName?: string | null,
-  email?: string
+  email?: string | null,
+  phone?: string | null,
+  studentCode?: string | null
 ): string {
   const full = [firstName, lastName].filter(Boolean).join(" ").trim();
-  return full || email?.split("@")[0] || "";
+  return full || email?.split("@")[0] || phone || studentCode || "";
 }
 
 export function Topbar() {
@@ -43,7 +45,7 @@ export function Topbar() {
   }).format(new Date());
 
   const name = user
-    ? displayName(user.first_name, user.last_name, user.email)
+    ? displayName(user.first_name, user.last_name, user.email, user.phone, user.student_code)
     : "";
 
   return (

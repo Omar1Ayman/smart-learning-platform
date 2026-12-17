@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import Link from "next/link";
 import { use } from "react";
 import { ActionMenu } from "@/components/ui/ActionMenu";
@@ -8,7 +9,15 @@ import { Button } from "@/components/ui/Button";
 import { DetailPage } from "@/components/ui/DetailPage";
 import { EmptyStateV3 } from "@/components/ui/EmptyStateV3";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { InvitationLinkModal } from "@/components/users/InvitationPanel";
 import { getTeacherDetail } from "@/lib/api/profiles";
+import {
+  resendUserInvitation,
+  resetUserPasswordLink,
+} from "@/lib/api/users";
+import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
+import { toastError } from "@/lib/utils/toast";
 
 const ASSESSMENT_STATUS: Record<
   string,
@@ -28,6 +37,12 @@ export default function TeacherDetailPage({
 }) {
   const { id } = use(params);
   const queryClient = useQueryClient();
+  const canWrite = useCanWrite();
+  const [linkPanel, setLinkPanel] = useState<{
+    url: string | null;
+    title: string;
+    intro: string;
+  } | null>(null);
 
   const q = useQuery({
     queryKey: ["teacher-detail", id],
@@ -46,9 +61,26 @@ export default function TeacherDetailPage({
     (q.error as { response?: { status?: number } } | null)?.response?.status;
   const isNotFound = status === 404;
 
-  const name =
-    data &&
-    ([data.first_name, data.last_name].filter(Boolean).join(" ") || data.email);
+  const name = data && userDisplayName(data);
+
+  async function handleInvitationLink(kind: "resend" | "reset") {
+    try {
+      const result =
+        kind === "resend"
+          ? await resendUserInvitation(id)
+          : await resetUserPasswordLink(id);
+      setLinkPanel({
+        url: result.invitation_url ?? null,
+        title:
+          kind === "resend"
+            ? "رابط تفعيل الحساب"
+            : "رابط إعادة تعيين كلمة المرور",
+        intro: "أرسل هذا الرابط للمعلّم عبر واتساب؛ سيسجّل الدخول برقم جواله أو بريده.",
+      });
+    } catch (err) {
+      toastError(err, "تعذّر إنشاء الرابط.");
+    }
+  }
 
   // ---- hero ----
   const hero = data ? (
@@ -63,7 +95,10 @@ export default function TeacherDetailPage({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-2xl font-bold text-ink">{name}</h2>
-          <p className="mt-0.5 truncate text-sm text-ink-400">{data.email}</p>
+          <p dir="ltr" className="mt-0.5 truncate text-start text-sm text-ink-400">{data.phone || data.email || "بدون جوال أو بريد"}</p>
+          {data.phone && data.email && (
+            <p dir="ltr" className="mt-0.5 truncate text-start text-xs text-ink-300">{data.email}</p>
+          )}
           <div className="mt-2">
             <StatusBadge variant="info">معلّم</StatusBadge>
           </div>
@@ -206,17 +241,31 @@ export default function TeacherDetailPage({
     : undefined;
 
   return (
+    <>
     <DetailPage
       breadcrumb={[
         { label: "الفريق", href: "/team" },
         { label: name ?? "..." },
       ]}
       title={name ?? "تفاصيل المعلم"}
-      description={data?.email}
+      description={data ? userContactLabel(data) : undefined}
       actions={
         data && (
           <ActionMenu
             items={[
+              ...(canWrite
+                ? [
+                    data.password_setup_pending
+                      ? {
+                          label: "إعادة إرسال رابط التفعيل",
+                          onClick: () => handleInvitationLink("resend"),
+                        }
+                      : {
+                          label: "رابط إعادة تعيين كلمة المرور",
+                          onClick: () => handleInvitationLink("reset"),
+                        },
+                  ]
+                : []),
               {
                 label: "إدارة من صفحة الفريق",
                 onClick: () => {
@@ -244,5 +293,16 @@ export default function TeacherDetailPage({
       }
       onRetry={isNotFound ? undefined : () => q.refetch()}
     />
+    {linkPanel && data && (
+      <InvitationLinkModal
+        open
+        onClose={() => setLinkPanel(null)}
+        user={data}
+        invitationUrl={linkPanel.url}
+        title={linkPanel.title}
+        intro={linkPanel.intro}
+      />
+    )}
+    </>
   );
 }

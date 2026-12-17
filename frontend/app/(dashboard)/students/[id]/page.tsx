@@ -13,12 +13,20 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DetailPage } from "@/components/ui/DetailPage";
 import { EmptyStateV3 } from "@/components/ui/EmptyStateV3";
+import { InvitationLinkModal } from "@/components/users/InvitationPanel";
 import { UserEditForm } from "@/components/users/UserEditForm";
 import { getStudentDetail } from "@/lib/api/profiles";
-import { deleteUser, updateUser, type UserUpdateInput } from "@/lib/api/users";
+import {
+  deleteUser,
+  resendUserInvitation,
+  resetUserPasswordLink,
+  updateUser,
+  type UserUpdateInput,
+} from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
 
 export default function StudentDetailPage({
   params,
@@ -32,6 +40,11 @@ export default function StudentDetailPage({
   const role = useAuthStore((st) => st.user?.role);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [linkPanel, setLinkPanel] = useState<{
+    url: string | null;
+    title: string;
+    intro: string;
+  } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busyDelete, setBusyDelete] = useState(false);
 
@@ -52,9 +65,7 @@ export default function StudentDetailPage({
     (q.error as { response?: { status?: number } } | null)?.response?.status;
   const isNotFound = status === 404;
 
-  const name =
-    data &&
-    ([data.first_name, data.last_name].filter(Boolean).join(" ") || data.email);
+  const name = data && userDisplayName(data);
 
   async function handleUpdate(values: UserUpdateInput) {
     await updateUser(id, values);
@@ -62,6 +73,25 @@ export default function StudentDetailPage({
     await queryClient.invalidateQueries({ queryKey: ["students"] });
     toastSuccess("تم تحديث الطالب");
     setEditOpen(false);
+  }
+
+  async function handleInvitationLink(kind: "resend" | "reset") {
+    try {
+      const result =
+        kind === "resend"
+          ? await resendUserInvitation(id)
+          : await resetUserPasswordLink(id);
+      setLinkPanel({
+        url: result.invitation_url ?? null,
+        title:
+          kind === "resend"
+            ? "رابط تفعيل الحساب"
+            : "رابط إعادة تعيين كلمة المرور",
+        intro: "أرسل هذا الرابط للطالب أو ولي أمره عبر واتساب، مع كود الطالب لتسجيل الدخول.",
+      });
+    } catch (err) {
+      toastError(err, "تعذّر إنشاء الرابط.");
+    }
   }
 
   async function handleDelete() {
@@ -91,7 +121,10 @@ export default function StudentDetailPage({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-2xl font-bold text-ink">{name}</h2>
-          <p className="mt-0.5 truncate text-sm text-ink-400">{data.email}</p>
+          <p dir="ltr" className="mt-0.5 truncate text-start text-sm text-ink-400">{data.phone || data.email || "بدون جوال أو بريد"}</p>
+          {data.phone && data.email && (
+            <p dir="ltr" className="mt-0.5 truncate text-start text-xs text-ink-300">{data.email}</p>
+          )}
           {data.student_code && (
             <p className="mt-1 font-mono text-xs text-ink-700">
               {data.student_code}
@@ -230,7 +263,7 @@ export default function StudentDetailPage({
           { label: name ?? "..." },
         ]}
         title={name ?? "بيانات الطالب"}
-        description={data?.email}
+        description={data ? userContactLabel(data) : undefined}
         actions={
           <>
             {canWrite && data && (
@@ -241,6 +274,15 @@ export default function StudentDetailPage({
             {canWrite && data && (
               <ActionMenu
                 items={[
+                  data.password_setup_pending
+                    ? {
+                        label: "إعادة إرسال رابط التفعيل",
+                        onClick: () => handleInvitationLink("resend"),
+                      }
+                    : {
+                        label: "رابط إعادة تعيين كلمة المرور",
+                        onClick: () => handleInvitationLink("reset"),
+                      },
                   { label: "تعديل البيانات", onClick: () => setEditOpen(true) },
                   {
                     label: "حذف الطالب",
@@ -271,13 +313,15 @@ export default function StudentDetailPage({
         <QuickCreateModal
           open={editOpen}
           onClose={() => setEditOpen(false)}
-          title={`تعديل — ${data.email}`}
+          title={`تعديل — ${userDisplayName(data)}`}
         >
           <UserEditForm
             onSubmit={handleUpdate}
             onCancel={() => setEditOpen(false)}
             initialValues={{
               email: data.email,
+              phone: data.phone,
+              student_code: data.student_code,
               role: "STUDENT",
               first_name: data.first_name,
               last_name: data.last_name,
@@ -290,12 +334,23 @@ export default function StudentDetailPage({
         </QuickCreateModal>
       )}
 
+      {linkPanel && data && (
+        <InvitationLinkModal
+          open
+          onClose={() => setLinkPanel(null)}
+          user={data}
+          invitationUrl={linkPanel.url}
+          title={linkPanel.title}
+          intro={linkPanel.intro}
+        />
+      )}
+
       <ConfirmDialog
         open={deleteOpen}
         title="تأكيد حذف الطالب"
         description={
           data
-            ? `سيُحذف "${data.email}" نهائيًا مع كل محاولاته. لا يمكن التراجع.`
+            ? `سيُحذف "${userDisplayName(data)}" نهائيًا مع كل محاولاته. لا يمكن التراجع.`
             : ""
         }
         confirmLabel={busyDelete ? "جارٍ الحذف…" : "حذف نهائي"}

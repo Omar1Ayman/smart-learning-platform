@@ -12,6 +12,7 @@ import {
   getMyChild,
 } from "@/lib/api/parent";
 import type { ParentChildRecentAttendance, ParentChildRecentAttempt } from "@/types";
+import { userContactLabel, userDisplayName, userInitial } from "@/lib/utils/identity";
 
 export default function ParentChildDetailPage({
   params,
@@ -49,8 +50,7 @@ export default function ParentChildDetailPage({
   }
 
   const child = q.data;
-  const fullName =
-    [child.first_name, child.last_name].filter(Boolean).join(" ") || child.email;
+  const fullName = userDisplayName(child);
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,14 +68,13 @@ export default function ParentChildDetailPage({
         <div className="bg-gradient-to-l from-accent/10 to-transparent px-6 py-5">
           <div className="flex flex-wrap items-start gap-4">
             <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-ink text-2xl font-bold text-white">
-              {child.first_name?.[0]?.toUpperCase() ||
-                child.email[0]?.toUpperCase()}
+              {userInitial(child)}
             </span>
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-2xl font-bold text-ink">
                 {fullName}
               </h1>
-              <p className="mt-1 text-sm text-ink-400">{child.email}</p>
+              <p dir="ltr" className="mt-1 text-start text-sm text-ink-400">{userContactLabel(child)}</p>
               {child.student_code && (
                 <p className="mt-1 font-mono text-xs text-ink-400">
                   {child.student_code}

@@ -4,12 +4,40 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
-from apps.accounts.invitations import email_disabled, send_account_invitation
+from apps.accounts.identity import is_valid_phone, normalize_phone
+from apps.accounts.invitations import send_account_invitation
 from apps.tenants.permissions import user_can
 
 from .models import UserSession
 
 User = get_user_model()
+
+PHONE_DUPLICATE_ERROR = "رقم الهاتف هذا مستخدم بالفعل في حساب آخر."
+PHONE_FORMAT_ERROR = "رقم الهاتف غير صالح. أدخل رقمًا من 7 إلى 15 رقمًا، ويمكن أن يبدأ بـ +."
+
+
+def validate_phone_value(value, *, instance=None):
+    """Normalize + format + global-uniqueness check for a login phone.
+    Returns the normalized phone ("" when blank)."""
+    phone = normalize_phone(value)
+    if not phone:
+        return ""
+    if not is_valid_phone(phone):
+        raise serializers.ValidationError(PHONE_FORMAT_ERROR)
+    qs = User.objects.filter(phone=phone)
+    if instance is not None and instance.pk:
+        qs = qs.exclude(pk=instance.pk)
+    if qs.exists():
+        raise serializers.ValidationError(PHONE_DUPLICATE_ERROR)
+    return phone
+
+
+def validate_optional_contact_phone(value):
+    """Normalize a non-login contact phone (parent_phone). No format
+    rejection and no uniqueness: it is contact info, not a credential
+    (siblings share a parent; schools record short/local numbers).
+    Only the login `phone` is format-validated."""
+    return normalize_phone(value)
 
 
 class MeTenantSerializer(serializers.Serializer):
@@ -30,6 +58,7 @@ class MeSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
             "first_name",
             "last_name",
             "role",
@@ -71,8 +100,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     assignments_count = serializers.SerializerMethodField()
     password_setup_pending = serializers.SerializerMethodField()
-    # When outbound email is disabled (no SMTP yet), the creating
-    # OWNER/ADMIN gets the activation link to share manually (WhatsApp).
+    # OWNER/ADMIN always get the activation link for a pending account
+    # so they can share it manually (WhatsApp) — many users have no email.
     invitation_url = serializers.SerializerMethodField()
     current_grade_name = serializers.SerializerMethodField()
     current_group_name = serializers.SerializerMethodField()
@@ -82,11 +111,15 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
             "first_name",
             "last_name",
             "role",
             "is_active",
             "student_code",
+            "parent_name",
+            "parent_email",
+            "parent_phone",
             "password_setup_pending",
             "invitation_url",
             "created_at",
@@ -100,7 +133,7 @@ class UserSerializer(serializers.ModelSerializer):
         return not obj.has_usable_password()
 
     def get_invitation_url(self, obj):
-        if not email_disabled() or obj.has_usable_password():
+        if obj.has_usable_password():
             return None
         from apps.accounts.invitations import build_invitation_url
 
@@ -147,14 +180,22 @@ class UserCreateSerializer(serializers.ModelSerializer):
     never cross-tenant (tenant is taken from request.tenant, not from
     the request body, same rule as every other create path).
 
-    New accounts receive an expiring, single-use email invitation to set
+    New accounts receive an expiring, single-use activation link to set
     their own password; administrators never choose or transmit a user's
-    password.
+    password. The link is emailed when the user has an email and email
+    is enabled, and is ALWAYS returned in the response so the creator
+    can share it manually (WhatsApp).
+
+    Identity rules: email and phone are both optional for a STUDENT
+    (the auto-generated student_code is their login; parent_phone is
+    recommended for contact but not required). TEACHER/ADMIN/PARENT
+    must have a phone OR an email — otherwise they could never sign in
+    or recover the account.
     """
 
+    email = serializers.EmailField(required=False, allow_null=True, allow_blank=True, default=None)
+    phone = serializers.CharField(required=False, allow_blank=True, default="")
     password_setup_pending = serializers.SerializerMethodField()
-    # When outbound email is disabled (no SMTP yet), the creating
-    # OWNER/ADMIN gets the activation link to share manually (WhatsApp).
     invitation_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -162,32 +203,45 @@ class UserCreateSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
             "first_name",
             "last_name",
             "role",
+            "student_code",
             "parent_name",
             "parent_email",
             "parent_phone",
             "password_setup_pending",
             "invitation_url",
         ]
-        read_only_fields = ["id", "password_setup_pending", "invitation_url"]
+        read_only_fields = ["id", "student_code", "password_setup_pending", "invitation_url"]
 
     def get_password_setup_pending(self, obj):
         return not obj.has_usable_password()
 
     def get_invitation_url(self, obj):
-        if not email_disabled() or obj.has_usable_password():
+        if obj.has_usable_password():
             return None
         from apps.accounts.invitations import build_invitation_url
 
         return build_invitation_url(obj)
 
     def validate_email(self, value):
-        value = value.lower()
-        if User.objects.filter(email=value).exists():
+        if not value:
+            return None
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("هذا البريد الإلكتروني مستخدم بالفعل.")
         return value
+
+    def validate_phone(self, value):
+        return validate_phone_value(value)
+
+    def validate_parent_phone(self, value):
+        return validate_optional_contact_phone(value)
+
+    def validate_parent_email(self, value):
+        return value.strip().lower() if value else ""
 
     def validate_role(self, value):
         if value not in (
@@ -209,6 +263,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
             )
 
         role = attrs.get("role")
+        if role != User.Role.STUDENT and not attrs.get("email") and not attrs.get("phone"):
+            raise serializers.ValidationError(
+                {"phone": "يجب إدخال رقم الهاتف أو البريد الإلكتروني لهذا الدور."}
+            )
         if role != User.Role.STUDENT and any(
             attrs.get(f) for f in ("parent_name", "parent_email", "parent_phone")
         ):
@@ -230,12 +288,16 @@ class UserCreateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         request = self.context["request"]
+        email = validated_data.pop("email", None)
         with transaction.atomic():
             user = User.objects.create_user(
+                email=email,
                 tenant=request.tenant,
                 password=None,
                 **validated_data,
             )
+            # Emails the link when possible; always returns it, and the
+            # response serializer exposes it for manual sharing.
             send_account_invitation(user)
         return user
 
@@ -264,9 +326,15 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     they're blank on staff accounts and would be a no-op there anyway.
     """
 
+    phone = serializers.CharField(required=False, allow_blank=True)
+
     class Meta:
         model = User
         fields = [
+            "id",
+            "email",
+            "phone",
+            "student_code",
             "first_name",
             "last_name",
             "is_active",
@@ -275,7 +343,16 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             "parent_email",
             "parent_phone",
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "email", "student_code"]
+
+    def validate_phone(self, value):
+        return validate_phone_value(value, instance=self.instance)
+
+    def validate_parent_phone(self, value):
+        return validate_optional_contact_phone(value)
+
+    def validate_parent_email(self, value):
+        return value.strip().lower() if value else ""
 
     def validate(self, attrs):
         """Reject attempts to set parent contact fields on non-STUDENT
@@ -291,18 +368,39 @@ class UserUpdateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"parent_email": ("بيانات ولي الأمر متاحة للطلاب فقط (role=STUDENT).")}
                 )
+            # A non-student with no email must keep a phone — clearing it
+            # would leave them with no way to sign in or recover access.
+            # (Students can always sign in with their student_code.)
+            if (
+                "phone" in attrs
+                and not attrs["phone"]
+                and self.instance.role != User.Role.STUDENT
+                and not self.instance.email
+            ):
+                raise serializers.ValidationError(
+                    {"phone": "لا يمكن حذف رقم الهاتف: هذا الحساب ليس لديه بريد إلكتروني."}
+                )
         return attrs
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):
-    """Step 1: request a reset link. Deliberately does NOT reveal whether
-    the email exists — same response either way, so an attacker cannot
-    enumerate tenant emails by hitting this endpoint."""
+    """Step 1: request a reset link by ``identifier`` (email, phone, or
+    student_code) or the legacy ``email`` field (same accepted values).
+    Deliberately does NOT reveal whether the account exists or has an
+    email — same generic response either way, so an attacker cannot
+    enumerate accounts by hitting this endpoint."""
 
-    email = serializers.EmailField()
+    identifier = serializers.CharField(required=False, allow_blank=True)
+    email = serializers.CharField(required=False, allow_blank=True)
 
-    def validate_email(self, value):
-        return value.lower()
+    def validate(self, attrs):
+        identifier = (attrs.get("identifier") or attrs.get("email") or "").strip()
+        if not identifier:
+            raise serializers.ValidationError(
+                {"identifier": "أدخل البريد الإلكتروني أو رقم الهاتف أو كود الطالب."}
+            )
+        attrs["identifier"] = identifier
+        return attrs
 
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
@@ -431,13 +529,25 @@ class ProfileSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
+            "student_code",
             "first_name",
             "last_name",
             "role",
             "tenant_name",
             "two_factor_enabled",
         ]
-        read_only_fields = ["id", "email", "role", "tenant_name", "two_factor_enabled"]
+        # Phone is a login identifier like email: admin-controlled, not
+        # self-service (changed via UserUpdateSerializer by OWNER/ADMIN).
+        read_only_fields = [
+            "id",
+            "email",
+            "phone",
+            "student_code",
+            "role",
+            "tenant_name",
+            "two_factor_enabled",
+        ]
 
     def get_tenant_name(self, obj):
         return obj.tenant.name if obj.tenant_id else None
@@ -461,11 +571,15 @@ class StudentDetailSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
             "first_name",
             "last_name",
             "role",
             "tenant_name",
             "student_code",
+            "parent_name",
+            "parent_email",
+            "parent_phone",
             "current_enrollment",
             "attempts_summary",
             "recent_attempts",
@@ -565,6 +679,7 @@ class TeacherDetailSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
             "first_name",
             "last_name",
             "role",

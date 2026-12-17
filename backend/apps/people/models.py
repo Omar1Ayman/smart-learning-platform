@@ -44,7 +44,7 @@ class TeacherAssignment(TenantScopedModel):
         ordering = ["teacher", "course"]
 
     def __str__(self):
-        return f"{self.teacher.email} — {self.course.name}"
+        return f"{self.teacher} — {self.course.name}"
 
 
 class Enrollment(TenantScopedModel):
@@ -113,7 +113,7 @@ class Enrollment(TenantScopedModel):
 
     def __str__(self):
         suffix = f" · {self.term.name}" if self.term_id else ""
-        return f"{self.student.email} — {self.group.name} ({self.academic_year.name}{suffix})"
+        return f"{self.student} — {self.group.name} ({self.academic_year.name}{suffix})"
 
     def clean(self):
         from django.core.exceptions import ValidationError

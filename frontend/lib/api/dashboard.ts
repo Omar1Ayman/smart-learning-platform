@@ -93,7 +93,7 @@ export interface ParentDraft {
   sent: false;
   subject: string;
   body: string;
-  recipients: { name: string; email: string; relationship: string }[];
+  recipients: { name: string; email: string | null; phone?: string; relationship: string }[];
 }
 
 export async function getParentDraft(studentId: string) {
@@ -175,7 +175,7 @@ export async function getSchoolHealth(days: DashboardRange = 30) {
 export interface ParentGaps {
   students_without_parent_count: number;
   students_without_parent: { student_id: string; name: string; group_name: string | null }[];
-  parents_without_child: { parent_id: string; name: string; email: string }[];
+  parents_without_child: { parent_id: string; name: string; email: string | null; phone?: string }[];
 }
 
 export async function getParentGaps() {

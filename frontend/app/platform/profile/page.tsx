@@ -10,6 +10,7 @@ import { getProfile, updateProfile } from "@/lib/api/profile";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import { initialsFromName } from "@/lib/utils/initials";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
 
 export default function PlatformProfilePage() {
   const queryClient = useQueryClient();
@@ -62,7 +63,7 @@ export default function PlatformProfilePage() {
   const initials = initialsFromName(
     [firstName || profile.first_name, lastName || profile.last_name]
       .filter(Boolean)
-      .join(" ") || profile.email || "؟"
+      .join(" ") || profile.email || profile.phone || "؟"
   );
 
   return (
@@ -80,10 +81,9 @@ export default function PlatformProfilePage() {
             {initials.toUpperCase()}
           </div>
           <h2 className="font-bold text-ink">
-            {[profile.first_name, profile.last_name].filter(Boolean).join(" ") ||
-              profile.email}
+            {userDisplayName(profile)}
           </h2>
-          <p className="mt-1 break-all text-sm text-ink-400">{profile.email}</p>
+          <p dir="ltr" className="mt-1 break-all text-start text-sm text-ink-400">{userContactLabel(profile)}</p>
           <span className="mt-4 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent-dark">
             مسؤول المنصة
           </span>
@@ -121,7 +121,7 @@ export default function PlatformProfilePage() {
               }
             />
             <div className="sm:col-span-2">
-              <Input label="البريد الإلكتروني" value={profile.email} disabled />
+              <Input label="البريد الإلكتروني" value={profile.email ?? "غير مسجل"} disabled />
               <p className="mt-1 text-xs text-ink-400">
                 تغيير البريد يتطلب إعادة تحقق، لذلك لا يمكن تعديله من هذه الصفحة.
               </p>

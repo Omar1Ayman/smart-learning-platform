@@ -58,6 +58,7 @@ def _build_child_summary(student, link):
         "first_name": student.first_name,
         "last_name": student.last_name,
         "email": student.email,
+        "phone": student.phone,
         "student_code": student.student_code,
         "_relationship": link.relationship,
         "_is_primary": link.is_primary,
@@ -212,8 +213,10 @@ class AdminParentLinkViewSet(TenantContextMixin, APIView):
                     "id": str(link.id),
                     "parent_id": str(link.parent.id),
                     "parent_email": link.parent.email,
+                    "parent_phone": link.parent.phone,
                     "parent_name": f"{link.parent.first_name} {link.parent.last_name}".strip()
-                    or link.parent.email,
+                    or link.parent.email
+                    or link.parent.phone,
                     "relationship": link.relationship,
                     "is_primary": link.is_primary,
                 }

@@ -69,16 +69,46 @@ export const groupSchema = z.object({
 });
 export type GroupFormValues = z.infer<typeof groupSchema>;
 
-export const userSchema = z.object({
-  email: z.string().trim().email("بريد إلكتروني غير صالح"),
-  role: z.enum(["ADMIN", "TEACHER", "STUDENT", "PARENT"], { error: "اختر دورًا" }),
-  first_name: z.string().trim().min(1, "الاسم الأول مطلوب").max(150),
-  last_name: z.string().trim().max(150).optional(),
-  // Student-only parent contact (optional; used for absence notifications)
-  parent_name: z.string().trim().max(255).optional(),
-  parent_email: z.union([z.literal(""), z.string().trim().email("بريد ولي الأمر غير صالح")]).optional(),
-  parent_phone: z.string().trim().max(30).optional(),
-});
+/** Loose mobile check: optional +, digits/spaces/dashes, 7–15 digits total.
+ * The backend normalizes the number; we only catch obvious typos here. */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(30, "رقم الجوال طويل جدًا")
+  .refine(
+    (v) => v === "" || (/^\+?[\d\s-]+$/.test(v) && v.replace(/\D/g, "").length >= 7 && v.replace(/\D/g, "").length <= 15),
+    { message: "رقم جوال غير صالح" }
+  );
+
+export const userSchema = z
+  .object({
+    // Identity redesign: email is optional for everyone. A STUDENT needs
+    // neither email nor phone (the school hands them an auto student_code);
+    // TEACHER/ADMIN/PARENT need phone OR email (enforced below).
+    email: z
+      .union([z.literal(""), z.string().trim().email("بريد إلكتروني غير صالح")])
+      .optional(),
+    phone: phoneSchema.optional(),
+    role: z.enum(["ADMIN", "TEACHER", "STUDENT", "PARENT"], { error: "اختر دورًا" }),
+    first_name: z.string().trim().min(1, "الاسم الأول مطلوب").max(150),
+    last_name: z.string().trim().max(150).optional(),
+    // Student-only: optional class/group to enroll into right after creation.
+    // Not part of the create-user payload — the parent page enrolls.
+    group: z.string().optional(),
+    // Student-only parent contact (optional; used for absence notifications)
+    parent_name: z.string().trim().max(255).optional(),
+    parent_email: z.union([z.literal(""), z.string().trim().email("بريد ولي الأمر غير صالح")]).optional(),
+    parent_phone: phoneSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.role !== "STUDENT" && !data.phone?.trim() && !data.email?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "أدخل رقم الجوال أو البريد الإلكتروني — أحدهما مطلوب لتسجيل الدخول",
+        path: ["phone"],
+      });
+    }
+  });
 export type UserFormValues = z.infer<typeof userSchema>;
 
 export const teacherAssignmentSchema = z.object({
@@ -217,7 +247,11 @@ export const questionSchema = z
   });
 export type QuestionFormValues = z.infer<typeof questionSchema>;
 export const loginSchema = z.object({
-  email: z.string().email("بريد إلكتروني غير صالح"),
+  // One identifier for everyone: email OR mobile number OR student code.
+  identifier: z
+    .string()
+    .trim()
+    .min(1, "أدخل البريد الإلكتروني أو رقم الجوال أو كود الطالب"),
   password: z.string().min(1, "كلمة المرور مطلوبة"),
 });
 

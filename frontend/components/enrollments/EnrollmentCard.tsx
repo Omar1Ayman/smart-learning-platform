@@ -69,7 +69,7 @@ export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
-            {(enrollment.student_name || enrollment.student_email || "?")
+            {(enrollment.student_name || enrollment.student_email || "؟")
               .trim()
               .charAt(0)
               .toUpperCase()}
@@ -79,10 +79,10 @@ export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
               href={`/students/${enrollment.student}`}
               className="block truncate text-sm font-semibold text-ink hover:underline"
             >
-              {enrollment.student_name || enrollment.student_email}
+              {enrollment.student_name || enrollment.student_email || "طالب"}
             </Link>
             <p className="mt-0.5 truncate text-xs text-ink-400">
-              {enrollment.student_email}
+              {enrollment.student_email ?? "—"}
             </p>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { listMyChildren, RELATIONSHIP_LABEL } from "@/lib/api/parent";
 import { listNotifications } from "@/lib/api/notifications";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Notification, ParentChildSummary } from "@/types";
+import { userDisplayName, userInitial } from "@/lib/utils/identity";
 
 export default function ParentHomePage() {
   const parentName = useAuthStore((s) => s.user?.first_name);
@@ -79,8 +80,7 @@ export default function ParentHomePage() {
 // ---------------------------------------------------------------------------
 
 function ChildCard({ child }: { child: ParentChildSummary }) {
-  const fullName =
-    [child.first_name, child.last_name].filter(Boolean).join(" ") || child.email;
+  const fullName = userDisplayName(child);
 
   const attendancePct = child.attendance_pct;
   const avgPct = child.avg_percentage;
@@ -99,7 +99,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
     >
       <div className="flex items-start gap-3">
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-white">
-          {child.first_name?.[0]?.toUpperCase() || child.email[0]?.toUpperCase()}
+          {userInitial(child)}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-base font-bold text-ink">

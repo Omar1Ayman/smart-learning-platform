@@ -36,7 +36,7 @@ export function MarkSheet({
     return records.filter(
       (r) =>
         r.student_name.toLowerCase().includes(q) ||
-        r.student_email.toLowerCase().includes(q)
+        (r.student_email ?? "").toLowerCase().includes(q)
     );
   }, [records, search]);
 
@@ -147,7 +147,7 @@ export function MarkSheet({
                   <p className="text-sm font-medium truncate text-ink">
                     {r.student_name}
                   </p>
-                  <p className="text-xs truncate text-ink-400">{r.student_email}</p>
+                  <p dir="ltr" className="text-xs truncate text-start text-ink-400">{r.student_email ?? "—"}</p>
                   {r.check_in_at && (
                     <p className="mt-0.5 text-[10px] text-ink-400">
                       تسجيل: {new Date(r.check_in_at).toLocaleTimeString("ar-EG")}

@@ -4,7 +4,7 @@ import type { Paginated } from "@/types";
 export interface TeacherAssignment {
   id: string;
   teacher: string;
-  teacher_email: string;
+  teacher_email: string | null;
   teacher_name: string;
   course: string;
   course_name: string;

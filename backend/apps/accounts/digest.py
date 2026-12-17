@@ -70,7 +70,10 @@ def parent_weekly_digest(tenant, parent, *, days: int = DIGEST_DAYS) -> dict:
         children.append(
             {
                 "student_id": str(s.id),
-                "name": " ".join(x for x in (s.first_name, s.last_name) if x) or s.email,
+                "name": " ".join(x for x in (s.first_name, s.last_name) if x)
+                or s.email
+                or s.student_code
+                or "",
                 "attendance": {
                     "sessions": att["total"] or 0,
                     "present": att["present"] or 0,

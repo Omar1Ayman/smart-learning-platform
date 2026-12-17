@@ -22,7 +22,7 @@ export interface TenantSummary {
 export interface Enrollment {
   id: string;
   student: string;
-  student_email: string;
+  student_email: string | null;
   student_name: string;
   group: string;
   group_name: string;
@@ -35,7 +35,10 @@ export interface Enrollment {
 }
 export interface CurrentUser {
   id: string;
-  email: string;
+  /** May be null — students/staff can log in by code or mobile instead. */
+  email: string | null;
+  phone: string;
+  student_code?: string | null;
   first_name: string;
   last_name: string;
   role: Role;
@@ -140,7 +143,7 @@ export interface AttemptResult {
   assessment_title: string;
   student: string;
   student_name: string;
-  student_email: string;
+  student_email: string | null;
   attempt_number: number;
   status: AttemptStatus;
   started_at: string;
@@ -315,7 +318,9 @@ export interface AssessmentSummary {
 
 export interface StudentSummary {
   id: string;
-  email: string;
+  email: string | null;
+  phone?: string;
+  student_code?: string | null;
   name: string;
   enrolled_at: string;
   group_name: string;
@@ -372,7 +377,7 @@ export interface PendingGradingItem {
   attempt_id: string;
   assessment_id: string;
   assessment_title: string;
-  student_email: string;
+  student_email: string | null;
   student_name: string;
   submitted_at: string;
   pending_essays: number;
@@ -467,7 +472,9 @@ export interface PlatformTenantListItem {
 
 export interface PlatformTenantUser {
   id: string;
-  email: string;
+  email: string | null;
+  phone?: string;
+  student_code?: string | null;
   role: string;
   is_active: boolean;
   first_name: string;
@@ -679,7 +686,9 @@ export interface SuspicionResult {
 
 export interface Profile {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string;
+  student_code?: string | null;
   first_name: string;
   last_name: string;
   role: Role;
@@ -719,12 +728,15 @@ export interface RecentAttempt {
 
 export interface StudentDetail {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string;
   first_name: string;
   last_name: string;
   role: "STUDENT";
   tenant_name: string | null;
   student_code: string | null;
+  password_setup_pending?: boolean;
+  is_active?: boolean;
   parent_name: string;
   parent_email: string;
   parent_phone: string;
@@ -745,11 +757,14 @@ export interface TeacherAssignmentInfo {
 
 export interface TeacherDetail {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string;
   first_name: string;
   last_name: string;
   role: "TEACHER";
   tenant_name: string | null;
+  password_setup_pending?: boolean;
+  is_active?: boolean;
   assignments: TeacherAssignmentInfo[];
   students_summary: { total_students: number };
   assessments_summary: {
@@ -896,7 +911,8 @@ export interface GradeDetail {
   }>;
   teachers: Array<{
     id: string;
-    email: string;
+    email: string | null;
+    phone?: string;
     name: string;
     courses: string[];
   }>;
@@ -918,7 +934,8 @@ export interface CourseDetail {
   }>;
   teachers: Array<{
     id: string;
-    email: string;
+    email: string | null;
+    phone?: string;
     name: string;
     groups: Array<{ id: string; name: string }>;
     scope_label: string;
@@ -977,14 +994,17 @@ export interface GroupDetail {
   academic_year: { id: string; name: string };
   students: Array<{
     id: string;
-    email: string;
+    email: string | null;
+    phone?: string;
+    student_code?: string | null;
     name: string;
     status: string;
     term_name: string | null;
   }>;
   teachers: Array<{
     id: string;
-    email: string;
+    email: string | null;
+    phone?: string;
     name: string;
     course_name: string;
   }>;
@@ -1099,7 +1119,7 @@ export interface AttendanceSession {
   lesson: string | null;
   lesson_name: string | null;
   teacher: string;
-  teacher_email: string;
+  teacher_email: string | null;
   date: string;
   start_time: string;
   end_time: string;
@@ -1122,7 +1142,7 @@ export interface AttendanceRecord {
   id: string;
   session: string;
   student: string;
-  student_email: string;
+  student_email: string | null;
   student_name: string;
   status: AttendanceStatus;
   check_in_method: AttendanceMethod;
@@ -1145,7 +1165,8 @@ export interface ParentChildSummary {
   id: string;
   first_name: string;
   last_name: string;
-  email: string;
+  email: string | null;
+  phone?: string;
   student_code: string | null;
   relationship: "FATHER" | "MOTHER" | "GUARDIAN";
   is_primary: boolean;
@@ -1202,7 +1223,8 @@ export interface ParentChildDetail extends ParentChildSummary {
 export interface ParentLink {
   id: string;
   parent_id: string;
-  parent_email: string;
+  parent_email: string | null;
+  parent_phone?: string;
   parent_name: string;
   relationship: "FATHER" | "MOTHER" | "GUARDIAN";
   is_primary: boolean;
@@ -1266,7 +1288,8 @@ export type TeacherActivity = "active" | "low" | "inactive";
 export interface TeacherActivityRow {
   teacher_id: string;
   name: string;
-  email: string;
+  email: string | null;
+  phone?: string;
   assessments_created: number;
   content_uploaded: number;
   sessions_taught: number;

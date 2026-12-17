@@ -7,11 +7,11 @@ from .models import User
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     ordering = ["email"]
-    list_display = ["email", "tenant", "role", "is_platform_admin", "is_active"]
+    list_display = ["email", "phone", "student_code", "tenant", "role", "is_platform_admin", "is_active"]
     list_filter = ["role", "is_platform_admin", "is_active"]
-    search_fields = ["email"]
+    search_fields = ["email", "phone", "student_code"]
     fieldsets = (
-        (None, {"fields": ("email", "password")}),
+        (None, {"fields": ("email", "phone", "student_code", "password")}),
         ("Tenant & role", {"fields": ("tenant", "role", "is_platform_admin")}),
         (
             "Permissions",

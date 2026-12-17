@@ -163,7 +163,7 @@ class PlatformUserViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = User.objects.none()
     serializer_class = PlatformUserSerializer
     filterset_fields = ["role", "is_active", "tenant"]
-    search_fields = ["email", "first_name", "last_name", "tenant__name"]
+    search_fields = ["email", "phone", "student_code", "first_name", "last_name", "tenant__name"]
     ordering_fields = ["email", "date_joined", "role"]
     ordering = ["tenant__name", "role", "email"]
 

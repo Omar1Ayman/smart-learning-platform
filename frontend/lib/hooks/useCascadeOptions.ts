@@ -17,6 +17,7 @@ import {
   filterTerms,
   type HierarchyFilters,
 } from "@/lib/hierarchy";
+import { userDisplayName } from "@/lib/utils/identity";
 
 export type CascadeKey =
   | "grade"
@@ -167,7 +168,7 @@ const { data: terms, isLoading: termsLoading } = useQuery({
     rawCount = all.length;
     options = all.map((s) => ({
       value: s.id,
-      label: [s.first_name, s.last_name].filter(Boolean).join(" ").trim() || s.email,
+      label: userDisplayName(s),
     }));
   } else if (key === "teacher") {
     isLoading = teachersLoading;
@@ -175,7 +176,7 @@ const { data: terms, isLoading: termsLoading } = useQuery({
     rawCount = all.length;
     options = all.map((t) => ({
       value: t.id,
-      label: [t.first_name, t.last_name].filter(Boolean).join(" ").trim() || t.email,
+      label: userDisplayName(t),
     }));
   }
 

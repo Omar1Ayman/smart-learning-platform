@@ -181,8 +181,11 @@ export default function ScannerSetupPage() {
                       تم العثور على الطالب:{" "}
                       <strong>{lastResult.student.name}</strong>
                     </p>
-                    <p className="mt-0.5 text-xs text-ink-400">
-                      {lastResult.student.email}
+                    <p dir="ltr" className="mt-0.5 text-start text-xs text-ink-400">
+                      {lastResult.student.phone ||
+                        lastResult.student.student_code ||
+                        lastResult.student.email ||
+                        "—"}
                     </p>
                   </div>
                 </div>

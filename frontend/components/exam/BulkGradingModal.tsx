@@ -177,7 +177,7 @@ export function BulkGradingModal({
                     <header className="flex items-center justify-between gap-2 mb-3">
                       <div>
                         <p className="text-sm font-medium text-ink">
-                          {attempt.student_email}
+                          {attempt.student_email ?? "—"}
                         </p>
                         <p className="text-xs text-ink-400">
                           محاولة #{attempt.attempt_number} ·{" "}

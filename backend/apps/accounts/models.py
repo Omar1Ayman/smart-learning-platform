@@ -4,6 +4,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from .identity import normalize_phone
 from .managers import UserManager
 
 
@@ -25,7 +26,12 @@ class User(AbstractUser):
 
     username = None
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    email = models.EmailField(unique=True)
+    # Nullable: students (and phone-only staff/parents) may have no email.
+    # Unique when present — multiple NULLs are allowed by the DB.
+    email = models.EmailField(unique=True, null=True, blank=True)
+    # Login identifier, stored normalized (see identity.normalize_phone).
+    # Globally unique when non-empty (conditional constraint in Meta).
+    phone = models.CharField(max_length=20, blank=True, default="")
     tenant = models.ForeignKey(
         "tenants.Tenant",
         on_delete=models.CASCADE,
@@ -77,10 +83,21 @@ class User(AbstractUser):
                 condition=models.Q(is_platform_admin=True) | models.Q(tenant__isnull=False),
                 name="user_must_have_tenant_unless_platform_admin",
             ),
+            models.UniqueConstraint(
+                fields=["phone"],
+                condition=~models.Q(phone=""),
+                name="uniq_user_phone_when_present",
+            ),
         ]
 
     def save(self, *args, **kwargs):
-        """Auto-generate student_code for any STUDENT row lacking one."""
+        """Normalize identity fields; auto-generate student_code for any
+        STUDENT row lacking one."""
+        # Blank email must become NULL, otherwise the unique constraint
+        # would allow only one email-less user in the whole platform.
+        self.email = self.email.strip().lower() if self.email else None
+        self.phone = normalize_phone(self.phone)
+        self.parent_phone = normalize_phone(self.parent_phone)
         if self.role == self.Role.STUDENT and not self.student_code:
             for _ in range(3):
                 candidate = generate_student_code()
@@ -92,7 +109,7 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.email
+        return self.email or self.phone or self.student_code or f"User {self.pk}"
 
 
 class UserSession(models.Model):
@@ -136,7 +153,7 @@ class UserSession(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user.email} — {self.device_label} ({self.ip_address})"
+        return f"{self.user} — {self.device_label} ({self.ip_address})"
 
     @property
     def is_active(self):
@@ -208,4 +225,4 @@ class ParentChild(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.parent.email} → {self.student.email} ({self.relationship})"
+        return f"{self.parent} → {self.student} ({self.relationship})"

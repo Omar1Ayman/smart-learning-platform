@@ -14,6 +14,7 @@ import { listMyChildren } from "@/lib/api/parent";
 import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
+import { userDisplayName } from "@/lib/utils/identity";
 
 const LABEL: Record<string, [string, string]> = {
   PAID: ["مدفوع", "bg-success/10 text-success"],
@@ -103,7 +104,7 @@ export default function FeesPage() {
               options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
           ) : (
             <Select label="الطالب" required placeholder={students.isLoading ? "جارٍ التحميل..." : "اختر الطالب"} value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value })}
-              options={(students.data?.results ?? []).map((st) => ({ value: st.id, label: [st.first_name, st.last_name].filter(Boolean).join(" ") || st.email }))} />
+              options={(students.data?.results ?? []).map((st) => ({ value: st.id, label: userDisplayName(st) }))} />
           )}
           <div className="flex items-end">
             <Button type="submit" disabled={add.isPending || !f.title.trim() || !f.amount || !f.due_date || (f.target === "group" ? !f.group_id : !f.student_id)}>+ إنشاء</Button>
@@ -136,7 +137,7 @@ export default function FeesPage() {
         <div className="mb-3 max-w-sm">
           <Select label="عرض رسوم" value={child} onChange={(e) => setChild(e.target.value)}
             options={[{ value: "", label: "كل الأبناء" },
-              ...(children.data ?? []).map((c) => ({ value: c.id, label: [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email }))]} />
+              ...(children.data ?? []).map((c) => ({ value: c.id, label: userDisplayName(c) }))]} />
         </div>
       )}
       {err && <p className="mb-2 text-sm text-danger" role="alert">{err}</p>}

@@ -243,7 +243,9 @@ export interface LookupStudentResponse {
   student?: {
     id: string;
     name: string;
-    email: string;
+    email: string | null;
+    phone?: string;
+    student_code?: string | null;
   };
   hint?: string;
 }

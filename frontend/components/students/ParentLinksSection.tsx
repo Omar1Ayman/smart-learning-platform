@@ -12,7 +12,9 @@ import {
   deleteParentLink,
   listParentLinks,
 } from "@/lib/api/parent";
-import { createUser, listUsers } from "@/lib/api/users";
+import { InvitationPanel } from "@/components/users/InvitationPanel";
+import { createUser, listUsers, type TenantUser } from "@/lib/api/users";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { ParentLink } from "@/types";
 
@@ -92,8 +94,10 @@ export function ParentLinksSection({ studentId }: { studentId: string }) {
                     )}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {link.parent_email} ·{" "}
-                    {RELATIONSHIP_LABEL[link.relationship] ?? link.relationship}
+                    <span dir="ltr">
+                      {link.parent_phone || link.parent_email || "بدون جوال أو بريد"}
+                    </span>{" "}
+                    · {RELATIONSHIP_LABEL[link.relationship] ?? link.relationship}
                   </p>
                 </div>
                 <Button
@@ -159,7 +163,9 @@ function AddParentLinkModal({
   );
   const [isPrimary, setIsPrimary] = useState(false);
 
-  // New parent form
+  // New parent form — mobile is primary, email optional.
+  const [createdParent, setCreatedParent] = useState<TenantUser | null>(null);
+  const [newPhone, setNewPhone] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newFirstName, setNewFirstName] = useState("");
   const [newLastName, setNewLastName] = useState("");
@@ -173,16 +179,19 @@ function AddParentLinkModal({
   const mutation = useMutation({
     mutationFn: async () => {
       let finalParentId = parentId;
+      let newParent: TenantUser | null = null;
 
       if (mode === "new") {
         // Create the parent account first.
         const created = await createUser({
-          email: newEmail,
+          phone: newPhone.trim() || undefined,
+          email: newEmail.trim() || undefined,
           role: "PARENT",
           first_name: newFirstName,
           last_name: newLastName,
         });
         finalParentId = created.id;
+        newParent = created;
       }
 
       if (!finalParentId) throw new Error("اختر ولي أمر أو أنشئ حسابًا جديدًا.");
@@ -193,14 +202,14 @@ function AddParentLinkModal({
         relationship,
         is_primary: isPrimary,
       });
+      return newParent;
     },
-    onSuccess: async () => {
-      toastSuccess(
-        mode === "new"
-          ? "تم ربط ولي الأمر وإرسال دعوة تفعيل الحساب"
-          : "تم ربط ولي الأمر"
-      );
-      await onAdded();
+    onSuccess: async (newParent) => {
+      if (newParent) setCreatedParent(newParent);
+      toastSuccess("تم ربط ولي الأمر بالطالب");
+      // For a brand-new account keep the modal open on the activation-link
+      // panel (copy + WhatsApp); "تم" then closes via onAdded.
+      if (mode !== "new") await onAdded();
     },
     onError: (err) => toastError(err, "تعذّر ربط ولي الأمر."),
   });
@@ -208,7 +217,7 @@ function AddParentLinkModal({
   const canSubmit =
     mode === "existing"
       ? !!parentId
-      : !!newEmail;
+      : !!(newPhone.trim() || newEmail.trim());
 
   return (
     <div
@@ -252,6 +261,11 @@ function AddParentLinkModal({
           </button>
         </div>
 
+        {createdParent ? (
+          <div className="mt-4">
+            <InvitationPanel user={createdParent} />
+          </div>
+        ) : (
         <div className="mt-4 flex flex-col gap-3">
           {mode === "existing" ? (
             <div className="flex flex-col gap-1.5">
@@ -266,8 +280,7 @@ function AddParentLinkModal({
                 <option value="">اختر ولي أمر...</option>
                 {(parents?.results ?? []).map((p) => (
                   <option key={p.id} value={p.id}>
-                    {[p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
-                      p.email}
+                    {userDisplayName(p)} — {userContactLabel(p)}
                   </option>
                 ))}
               </select>
@@ -280,11 +293,20 @@ function AddParentLinkModal({
           ) : (
             <>
               <Input
-                label="البريد الإلكتروني"
+                label="رقم الجوال"
+                type="tel"
+                dir="ltr"
+                autoComplete="tel"
+                placeholder="05xxxxxxxx"
+                hint="يُستخدم لتسجيل الدخول، وسنرسل رابط التفعيل عبر واتساب"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+              />
+              <Input
+                label="البريد الإلكتروني (اختياري)"
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                required
               />
               <div className="grid grid-cols-2 gap-3">
                 <Input
@@ -299,7 +321,8 @@ function AddParentLinkModal({
                 />
               </div>
               <p className="text-xs leading-5 text-ink-500">
-                سنرسل لولي الأمر رابطًا آمنًا لتعيين كلمة المرور بعد إنشاء الحساب.
+                يكفي رقم الجوال أو البريد الإلكتروني — أحدهما مطلوب. بعد الإنشاء
+                سيظهر رابط آمن لتعيين كلمة المرور لترسله لولي الأمر عبر واتساب.
               </p>
             </>
           )}
@@ -331,17 +354,24 @@ function AddParentLinkModal({
             </span>
           </label>
         </div>
+        )}
 
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            إلغاء
-          </Button>
-          <Button
-            onClick={() => mutation.mutate()}
-            disabled={!canSubmit || mutation.isPending}
-          >
-            {mutation.isPending ? "..." : "ربط"}
-          </Button>
+          {createdParent ? (
+            <Button onClick={() => void onAdded()}>تم</Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={onClose}>
+                إلغاء
+              </Button>
+              <Button
+                onClick={() => mutation.mutate()}
+                disabled={!canSubmit || mutation.isPending}
+              >
+                {mutation.isPending ? "..." : "ربط"}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

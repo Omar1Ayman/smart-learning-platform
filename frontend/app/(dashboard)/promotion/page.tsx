@@ -992,7 +992,7 @@ export default function PromotionPage() {
                             {enrollment.student_name}
                           </p>
                           <p className="truncate text-xs text-ink-500">
-                            {enrollment.student_email}
+                            {enrollment.student_email ?? "—"}
                           </p>
                           <p className="mt-2 text-sm text-ink-600">
                             {enrollment.group_name}
@@ -1107,7 +1107,7 @@ export default function PromotionPage() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-ink">{e.student_name}</p>
-                        <p className="text-xs text-ink-400">{e.student_email}</p>
+                        <p dir="ltr" className="text-start text-xs text-ink-400">{e.student_email ?? "—"}</p>
                       </td>
                       <td className="px-4 py-3 text-ink-500">
                         <div>{e.group_name}</div>

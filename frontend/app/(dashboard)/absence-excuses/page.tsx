@@ -11,6 +11,7 @@ import { apiMessage, listExcuses, reviewExcuse, submitExcuse } from "@/lib/api/c
 import { listMyChildren } from "@/lib/api/parent";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
+import { userDisplayName } from "@/lib/utils/identity";
 
 const STATUS: Record<string, [string, string]> = {
   PENDING: ["قيد المراجعة", "bg-accent/10 text-accent-dark"],
@@ -79,7 +80,7 @@ export default function AbsenceExcusesPage() {
             onChange={(e) => setForm({ ...form, student_id: e.target.value })}
             options={(children.data ?? []).map((c) => ({
               value: c.id,
-              label: [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email,
+              label: userDisplayName(c),
             }))}
           />
           <Input label="من تاريخ" type="date" required value={form.date_from}

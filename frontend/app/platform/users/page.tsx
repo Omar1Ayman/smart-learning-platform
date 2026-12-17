@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/platformAdmin";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
 
 const ROLE_LABELS: Record<PlatformUser["role"], string> = {
   OWNER: "مالك المؤسسة",
@@ -149,7 +150,7 @@ export default function PlatformUsersPage() {
                           .filter(Boolean)
                           .join(" ") || "—"}
                       </p>
-                      <p className="text-xs text-ink-400">{user.email}</p>
+                      <p dir="ltr" className="text-start text-xs text-ink-400">{userContactLabel(user)}</p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-medium text-ink">{user.tenant_name}</p>
@@ -188,8 +189,8 @@ export default function PlatformUsersPage() {
                             const nextStatus = !user.is_active;
                             const confirmed = window.confirm(
                               nextStatus
-                                ? `تفعيل حساب ${user.email}؟`
-                                : `إيقاف حساب ${user.email} ومنعه من تسجيل الدخول؟`,
+                                ? `تفعيل حساب ${userDisplayName(user)}؟`
+                                : `إيقاف حساب ${userDisplayName(user)} ومنعه من تسجيل الدخول؟`,
                             );
                             if (confirmed) {
                               statusMutation.mutate({

@@ -10,6 +10,7 @@ import { PageShell } from "@/components/ui/PageShell";
 import { getStudentDetail } from "@/lib/api/profiles";
 import { useAuthStore } from "@/lib/auth/store";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { userDisplayName } from "@/lib/utils/identity";
 
 export default function StudentCardPage({
   params,
@@ -37,9 +38,7 @@ export default function StudentCardPage({
     (q.error as { response?: { status?: number } } | null)?.response?.status;
   const isNotFound = status === 404;
 
-  const fullName = data
-    ? [data.first_name, data.last_name].filter(Boolean).join(" ") || data.email
-    : "";
+  const fullName = data ? userDisplayName(data) : "";
 
   const missingCode = data && !data.student_code;
 

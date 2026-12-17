@@ -19,6 +19,7 @@ import { SortableTh } from "@/components/ui/SortableTh";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ViewToggle } from "@/components/ui/ViewToggle";
 import { Upload } from "@/components/ui/icons";
+import { InvitationLinkModal } from "@/components/users/InvitationPanel";
 import { UserEditForm } from "@/components/users/UserEditForm";
 import { UserForm } from "@/components/users/UserForm";
 
@@ -30,6 +31,7 @@ import {
   deleteUser,
   listUsers,
   resendUserInvitation,
+  resetUserPasswordLink,
   updateUser,
   type UserUpdateInput,
 } from "@/lib/api/users";
@@ -39,6 +41,7 @@ import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useTableSort } from "@/lib/hooks/useTableSort";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { useViewMode } from "@/lib/hooks/useViewMode";
+import { userContactLabel } from "@/lib/utils/identity";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { UserFormValues } from "@/lib/validation/schemas";
 
@@ -46,13 +49,14 @@ const PAGE_SIZE = 50;
 
 interface StudentRow {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string;
   first_name: string;
   last_name: string;
   role: string;
   is_active: boolean;
   password_setup_pending?: boolean;
-  student_code?: string;
+  student_code?: string | null;
   parent_name?: string;
   parent_email?: string;
   parent_phone?: string;
@@ -190,6 +194,12 @@ export default function StudentsPage() {
   const [busyDelete, setBusyDelete] = useState(false);
   const [busyToggleId, setBusyToggleId] = useState<string | null>(null);
   const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
+  const [linkPanel, setLinkPanel] = useState<{
+    student: StudentRow;
+    url: string | null;
+    title: string;
+    intro: string;
+  } | null>(null);
 
   // --- Grades & Groups ---
   const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades({ page_size: 200 }) });
@@ -245,27 +255,26 @@ export default function StudentsPage() {
 
   const hasActiveFilter = !!searchUrl || statusFilter !== "" || gradeFilter !== "" || groupFilter !== "";
 
-  async function handleCreate(values: UserFormValues) {
+  async function handleCreate(
+    values: UserFormValues,
+    extras: { group?: string }
+  ) {
     const created = await createUser({ ...values, role: "STUDENT" });
-    // Context prefill: adding a student while viewing one group enrolls the
-    // new student into that group, otherwise they would vanish behind the
-    // active group filter and look like the create failed.
-    let enrolled = false;
-    if (groupFilter) {
+    // Context prefill: the group chosen in the form (or the group filter
+    // being viewed) enrolls the new student right away, otherwise they
+    // would vanish behind the active filter and look like create failed.
+    const groupId = extras.group ?? (groupFilter || undefined);
+    if (groupId) {
       try {
-        await createEnrollment({ student: created.id, group: groupFilter });
-        enrolled = true;
+        await createEnrollment({ student: created.id, group: groupId });
       } catch {
         toastError(new Error(""), "أُنشئ الطالب لكن تعذّر تسجيله في المجموعة المحددة؛ سجّله من صفحة التسجيلات.");
       }
     }
     await invalidate();
-    toastSuccess(
-      enrolled
-        ? "تمت إضافة الطالب وتسجيله في المجموعة وإرسال دعوة تفعيل إلى بريده"
-        : "تمت إضافة الطالب وإرسال دعوة تفعيل إلى بريده الإلكتروني"
-    );
-    setCreateOpen(false);
+    // Returning the record swaps the form to the success panel with the
+    // student code + activation link; the modal stays open until "تم".
+    return created;
   }
 
   async function handleUpdate(values: UserUpdateInput) {
@@ -295,14 +304,32 @@ export default function StudentsPage() {
     setBusyInvitationId(student.id);
     try {
       const result = await resendUserInvitation(student.id);
-      if (result.invitation_url) {
-        await navigator.clipboard.writeText(result.invitation_url).catch(() => undefined);
-        toastSuccess("تم نسخ رابط التفعيل — الصقه للطالب في واتساب");
-      } else {
-        toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
-      }
+      setLinkPanel({
+        student,
+        url: result.invitation_url ?? null,
+        title: "رابط تفعيل الحساب",
+        intro: "أرسل هذا الرابط للطالب أو ولي أمره لتعيين كلمة المرور، مع كود الطالب لتسجيل الدخول.",
+      });
     } catch (error) {
       toastError(error, "تعذّر إعادة إرسال الدعوة.");
+    } finally {
+      setBusyInvitationId(null);
+    }
+  }
+
+  async function handleResetPasswordLink(student: StudentRow) {
+    if (busyInvitationId) return;
+    setBusyInvitationId(student.id);
+    try {
+      const result = await resetUserPasswordLink(student.id);
+      setLinkPanel({
+        student,
+        url: result.invitation_url ?? null,
+        title: "رابط إعادة تعيين كلمة المرور",
+        intro: "أرسل هذا الرابط للطالب أو ولي أمره عبر واتساب لتعيين كلمة مرور جديدة.",
+      });
+    } catch (error) {
+      toastError(error, "تعذّر إنشاء رابط إعادة تعيين كلمة المرور.");
     } finally {
       setBusyInvitationId(null);
     }
@@ -332,6 +359,17 @@ export default function StudentsPage() {
                 ? "جارٍ إرسال الدعوة..."
                 : "إعادة إرسال رابط تعيين كلمة المرور",
             onClick: () => handleResendInvitation(student),
+          },
+        ]
+      : []),
+    ...(!student.password_setup_pending
+      ? [
+          {
+            label:
+              busyInvitationId === student.id
+                ? "جارٍ إنشاء الرابط..."
+                : "رابط إعادة تعيين كلمة المرور",
+            onClick: () => handleResetPasswordLink(student),
           },
         ]
       : []),
@@ -381,7 +419,7 @@ export default function StudentsPage() {
         }
         searchable
         searchValue={searchInput}
-        searchPlaceholder="ابحث بالاسم أو البريد أو كود الطالب..."
+        searchPlaceholder="ابحث بالاسم أو رقم الجوال أو البريد أو كود الطالب..."
         onSearchChange={setSearchInput}
         filters={[
           {
@@ -505,8 +543,13 @@ export default function StudentsPage() {
                                   {fullName}
                                 </p>
                                 <p dir="ltr" className="mt-1 max-w-[250px] truncate text-start text-xs text-ink-400">
-                                  {student.email}
+                                  {student.phone || student.email || "بدون جوال أو بريد"}
                                 </p>
+                                {student.phone && student.email && (
+                                  <p dir="ltr" className="mt-0.5 max-w-[250px] truncate text-start text-[11px] text-ink-300">
+                                    {student.email}
+                                  </p>
+                                )}
                                 {student.password_setup_pending && (
                                   <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
                                     بانتظار تعيين كلمة المرور
@@ -610,7 +653,10 @@ export default function StudentsPage() {
                       <MemberAvatar name={fullName} size="large" />
                       <div className="min-w-0 flex-1 pt-0.5">
                         <p className="truncate text-sm font-bold text-ink">{fullName}</p>
-                        <p dir="ltr" className="mt-1 truncate text-start text-xs text-ink-400">{student.email}</p>
+                        <p dir="ltr" className="mt-1 truncate text-start text-xs text-ink-400">{student.phone || student.email || "بدون جوال أو بريد"}</p>
+                        {student.phone && student.email && (
+                          <p dir="ltr" className="mt-0.5 truncate text-start text-[11px] text-ink-300">{student.email}</p>
+                        )}
                         {student.student_code && <p className="mt-1 font-mono text-[11px] text-ink-500">{student.student_code}</p>}
                       </div>
                       {canWrite && (
@@ -688,7 +734,7 @@ export default function StudentsPage() {
       {/* Modals */}
       {canWrite && (
         <QuickCreateModal open={createOpen} onClose={() => setCreateOpen(false)} title="إضافة طالب جديد">
-          <UserForm onSubmit={handleCreate} onCancel={() => setCreateOpen(false)} fixedRole="STUDENT" />
+          <UserForm onSubmit={handleCreate} onCancel={() => setCreateOpen(false)} fixedRole="STUDENT" defaultGroupId={groupFilter || undefined} />
         </QuickCreateModal>
       )}
 
@@ -696,7 +742,9 @@ export default function StudentsPage() {
         <QuickCreateModal open onClose={() => setEditTarget(null)} title="تعديل بيانات الطالب">
           <div className="mb-4 rounded-xl border border-line bg-ink-50/50 p-3 dark:bg-white/[0.025]">
             <p className="text-xs text-ink-400">الطالب المحدد</p>
-            <p className="mt-1 truncate text-sm font-semibold text-ink">{editTarget.email}</p>
+            <p className="mt-1 truncate text-sm font-semibold text-ink">
+              {getStudentName(editTarget)} · <span dir="ltr">{userContactLabel(editTarget)}</span>
+            </p>
             <div className="mt-2">
               <StatusBadge variant={editTarget.is_active ? "success" : "danger"} withDot>
                 {editTarget.is_active ? "نشط" : "معطّل"}
@@ -708,6 +756,8 @@ export default function StudentsPage() {
             onCancel={() => setEditTarget(null)}
             initialValues={{
               email: editTarget.email,
+              phone: editTarget.phone,
+              student_code: editTarget.student_code,
               role: "STUDENT",
               first_name: editTarget.first_name,
               last_name: editTarget.last_name,
@@ -718,6 +768,17 @@ export default function StudentsPage() {
             }}
           />
         </QuickCreateModal>
+      )}
+
+      {linkPanel && (
+        <InvitationLinkModal
+          open
+          onClose={() => setLinkPanel(null)}
+          user={{ ...linkPanel.student, role: "STUDENT" }}
+          invitationUrl={linkPanel.url}
+          title={linkPanel.title}
+          intro={linkPanel.intro}
+        />
       )}
 
       <ConfirmDialog

@@ -13,6 +13,7 @@ import { listUsers } from "@/lib/api/users";
 import { listMyChildren } from "@/lib/api/parent";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
+import { userDisplayName } from "@/lib/utils/identity";
 
 const DAYS = [
   [5, "السبت"],
@@ -243,7 +244,7 @@ export default function TimetablePage() {
         <div className="mb-4 max-w-sm">
           <Select label="جدول" value={child} onChange={(e) => setChild(e.target.value)}
             options={[{ value: "", label: "كل الأبناء" },
-              ...(children.data ?? []).map((c) => ({ value: c.id, label: [c.first_name, c.last_name].filter(Boolean).join(" ") || c.email }))]} />
+              ...(children.data ?? []).map((c) => ({ value: c.id, label: userDisplayName(c) }))]} />
         </div>
       )}
       <WeekGrid

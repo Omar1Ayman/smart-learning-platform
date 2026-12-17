@@ -507,10 +507,10 @@ function StaffEnrollmentsPage() {
                           href={`/students/${e.student}`}
                           className="truncate font-medium text-ink hover:underline"
                         >
-                          {e.student_name || e.student_email}
+                          {e.student_name || e.student_email || "طالب"}
                         </Link>
                         <p className="truncate text-xs text-ink-400">
-                          {e.student_email}
+                          {e.student_email ?? "—"}
                         </p>
                       </div>
                     </td>
@@ -557,7 +557,7 @@ function StaffEnrollmentsPage() {
           open
           onClose={() => setEditTarget(null)}
           title={`تعديل التسجيل — ${
-            editTarget.student_name || editTarget.student_email
+            editTarget.student_name || editTarget.student_email || "الطالب"
           }`}
         >
           <EnrollmentForm
@@ -578,7 +578,7 @@ function StaffEnrollmentsPage() {
         description={
           deleteTarget
             ? `سيتم حذف تسجيل "${
-                deleteTarget.student_name || deleteTarget.student_email
+                deleteTarget.student_name || deleteTarget.student_email || "الطالب"
               }" نهائيًا. لا يمكن التراجع.`
             : ""
         }

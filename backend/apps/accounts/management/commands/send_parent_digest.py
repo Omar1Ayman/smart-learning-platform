@@ -25,7 +25,10 @@ class Command(BaseCommand):
         if opts["send"] and not enabled:
             raise CommandError("الإرسال معطّل. فعّل PARENT_DIGEST_EMAILS_ENABLED أولًا.")
         live = opts["send"] and enabled
-        parents = User.objects.filter(role="PARENT", is_active=True).exclude(email="")
+        parents = (
+            User.objects.filter(role="PARENT", is_active=True, email__isnull=False)
+            .exclude(email="")
+        )
         if opts["email"]:
             parents = parents.filter(email__iexact=opts["email"])
         sent = 0

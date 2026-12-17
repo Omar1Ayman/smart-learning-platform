@@ -16,6 +16,7 @@ import { listGroups } from "@/lib/api/groups";
 import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastError } from "@/lib/utils/toast";
+import { userDisplayName } from "@/lib/utils/identity";
 
 const schema = z
   .object({
@@ -140,7 +141,7 @@ export default function NewAttendanceSessionPage() {
             placeholder="أنا (كمسؤول)"
             options={(teachers?.results ?? []).map((t) => ({
               value: t.id,
-              label: `${t.first_name || ""} ${t.last_name || ""}`.trim() || t.email,
+              label: userDisplayName(t),
             }))}
             error={errors.teacher?.message}
             {...register("teacher")}

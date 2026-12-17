@@ -220,7 +220,7 @@ export default function AssessmentResultsPage({
                     <td className="px-4 py-3">
   <div className="min-w-0">
     <p className="truncate text-ink">{r.student_name}</p>
-    <p className="truncate text-xs text-ink-400">{r.student_email}</p>
+    <p dir="ltr" className="truncate text-start text-xs text-ink-400">{r.student_email ?? "—"}</p>
   </div>
 </td>
                     <td className="px-4 py-3 text-ink-400">#{r.attempt_number}</td>
@@ -306,7 +306,7 @@ export default function AssessmentResultsPage({
         title="إعادة فتح المحاولة"
         description={
           reopenTarget
-            ? `سيتم إعادة فتح محاولة ${reopenTarget.student_email}. سيحصل الطالب على مهلة جديدة ويكمل من حيث توقّف. الدرجات الحالية ستُلغى وتُحتسب من جديد عند التسليم التالي.`
+            ? `سيتم إعادة فتح محاولة ${reopenTarget.student_name || reopenTarget.student_email || "الطالب"}. سيحصل الطالب على مهلة جديدة ويكمل من حيث توقّف. الدرجات الحالية ستُلغى وتُحتسب من جديد عند التسليم التالي.`
             : ""
         }
         confirmLabel={reopenMutation.isPending ? "..." : "إعادة فتح"}
@@ -325,7 +325,7 @@ export default function AssessmentResultsPage({
         title="إلغاء المحاولة"
         description={
           voidTarget
-            ? `سيتم إلغاء محاولة ${voidTarget.student_email}. المحاولة الملغاة لا تُحتسب ضد عدد محاولات الطالب — يستطيع البدء من جديد. البيانات محفوظة للسجل.`
+            ? `سيتم إلغاء محاولة ${voidTarget.student_name || voidTarget.student_email || "الطالب"}. المحاولة الملغاة لا تُحتسب ضد عدد محاولات الطالب — يستطيع البدء من جديد. البيانات محفوظة للسجل.`
             : ""
         }
         confirmLabel={voidMutation.isPending ? "..." : "إلغاء المحاولة"}

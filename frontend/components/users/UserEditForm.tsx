@@ -8,10 +8,12 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import type { UserUpdateInput } from "@/lib/api/users";
+import { phoneSchema } from "@/lib/validation/schemas";
 
 const userEditSchema = z.object({
   first_name: z.string().optional(),
   last_name: z.string().optional(),
+  phone: phoneSchema.optional(),
   is_active: z.boolean().default(true),
   parent_name: z.string().optional(),
   parent_email: z
@@ -20,7 +22,7 @@ const userEditSchema = z.object({
     .refine((v) => !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), {
       message: "بريد إلكتروني غير صالح",
     }),
-  parent_phone: z.string().optional(),
+  parent_phone: phoneSchema.optional(),
 });
 
 type UserEditFormValues = z.infer<typeof userEditSchema>;
@@ -29,15 +31,20 @@ interface UserEditFormProps {
   onSubmit: (values: UserUpdateInput) => Promise<void>;
   onCancel?: () => void;
   initialValues?: Partial<
-    UserEditFormValues & { email?: string; role?: string }
+    UserEditFormValues & {
+      email?: string | null;
+      role?: string;
+      student_code?: string | null;
+    }
   >;
 }
 
 /**
  * Limited edit form for a tenant user.
  *
- * Email and role are read-only (see UserUpdateSerializer docstring).
- * Parent contact fields are shown only for STUDENT rows.
+ * Email, student code and role are read-only; the mobile number is
+ * editable (PATCH allows phone). Parent contact fields are shown only
+ * for STUDENT rows.
  */
 export function UserEditForm({
   onSubmit,
@@ -55,6 +62,7 @@ export function UserEditForm({
     defaultValues: {
       first_name: initialValues?.first_name ?? "",
       last_name: initialValues?.last_name ?? "",
+      phone: initialValues?.phone ?? "",
       is_active: initialValues?.is_active ?? true,
       parent_name: initialValues?.parent_name ?? "",
       parent_email: initialValues?.parent_email ?? "",
@@ -75,10 +83,11 @@ export function UserEditForm({
         {
           first_name: "الاسم الأول",
           last_name: "اسم العائلة",
+          phone: "رقم الجوال",
           is_active: "الحساب نشط",
           parent_name: "اسم ولي الأمر",
           parent_email: "بريد ولي الأمر",
-          parent_phone: "هاتف ولي الأمر",
+          parent_phone: "جوال ولي الأمر",
         }[field] ?? field;
       return err?.message ? `${label}: ${err.message}` : null;
     })
@@ -90,6 +99,7 @@ export function UserEditForm({
         onSubmit({
           first_name: values.first_name,
           last_name: values.last_name,
+          phone: values.phone?.trim() ?? "",
           is_active: values.is_active,
           ...(isStudent
             ? {
@@ -104,10 +114,17 @@ export function UserEditForm({
       noValidate
     >
       {/* Read-only context */}
-      {initialValues?.email && (
+      {(initialValues?.email || initialValues?.student_code || initialValues?.role) && (
         <div className="rounded-lg bg-paper-muted p-3 text-xs text-ink">
-          <p>
-            <span className="font-medium">البريد:</span> {initialValues.email}
+          {initialValues.student_code && (
+            <p>
+              <span className="font-medium">كود الطالب:</span>{" "}
+              <span dir="ltr" className="font-mono font-bold">{initialValues.student_code}</span>
+            </p>
+          )}
+          <p className={initialValues.student_code ? "mt-1" : ""}>
+            <span className="font-medium">البريد:</span>{" "}
+            {initialValues.email ?? "لا يوجد بريد إلكتروني"}
           </p>
           {initialValues.role && (
             <p className="mt-1">
@@ -122,7 +139,7 @@ export function UserEditForm({
             </p>
           )}
           <p className="mt-2 text-ink-400">
-            لتغيير البريد أو الدور، تواصل مع المسؤول.
+            البريد وكود الطالب والدور لا تُغيَّر من هنا؛ رقم الجوال قابل للتعديل بالأسفل.
           </p>
         </div>
       )}
@@ -139,6 +156,21 @@ export function UserEditForm({
         label="اسم العائلة"
         error={errors.last_name?.message}
         {...register("last_name")}
+      />
+
+      <Input
+        label="رقم الجوال"
+        type="tel"
+        dir="ltr"
+        autoComplete="tel"
+        placeholder="05xxxxxxxx"
+        hint={
+          isStudent
+            ? "اختياري للطالب — يمكنه تسجيل الدخول به إضافة إلى كوده"
+            : "يُستخدم لتسجيل الدخول واستلام روابط التفعيل عبر واتساب"
+        }
+        error={errors.phone?.message}
+        {...register("phone")}
       />
 
       {/* Parent section — students only */}
@@ -166,10 +198,10 @@ export function UserEditForm({
               {...register("parent_email")}
             />
             <Input
-              label="هاتف ولي الأمر"
+              label="رقم جوال ولي الأمر"
               type="tel"
-              placeholder="+20 1XX XXX XXXX"
-              hint="اختياري — للإشعارات المستقبلية (SMS)"
+              placeholder="05xxxxxxxx"
+              hint="اختياري — لإشعارات الغياب والمتابعة"
               error={errors.parent_phone?.message}
               {...register("parent_phone")}
             />

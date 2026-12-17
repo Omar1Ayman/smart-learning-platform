@@ -101,7 +101,7 @@ export function AtRiskCard() {
             <p className="text-sm text-ink-700">
               إلى:{" "}
               {draft.recipients.length > 0
-                ? draft.recipients.map((r) => r.email).join("، ")
+                ? draft.recipients.map((r) => r.phone || r.email || r.name).join("، ")
                 : "لا يوجد ولي أمر مرتبط بهذا الطالب"}
             </p>
             <textarea

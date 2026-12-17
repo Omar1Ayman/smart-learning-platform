@@ -20,6 +20,7 @@ import { listGroups } from "@/lib/api/groups";
 import { listQuestionBanks, listQuestions } from "@/lib/api/questions";
 import { listStages } from "@/lib/api/stages";
 import { listUsers } from "@/lib/api/users";
+import { userDisplayName } from "@/lib/utils/identity";
 import type {
   AssessmentTargetLink,
   StaffAssessment,
@@ -318,7 +319,7 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
       : type === "STUDENT"
       ? (students?.results ?? []).map((s) => ({
           id: s.id,
-          label: [s.first_name, s.last_name].filter(Boolean).join(" ").trim() || s.email,
+          label: userDisplayName(s),
         }))
       : [];
 

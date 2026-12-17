@@ -56,7 +56,9 @@ export interface PlatformBillingTenant {
 
 export interface PlatformUser {
   id: string;
-  email: string;
+  email: string | null;
+  phone?: string;
+  student_code?: string | null;
   first_name: string;
   last_name: string;
   role: "OWNER" | "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";

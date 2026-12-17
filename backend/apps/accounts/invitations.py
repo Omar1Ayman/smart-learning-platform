@@ -29,7 +29,19 @@ def email_disabled() -> bool:
 
 
 def send_account_invitation(user: User) -> str:
+    """Return the activation URL, emailing it when possible.
+
+    The URL is ALWAYS returned to the (OWNER/ADMIN) caller so it can be
+    shared manually (e.g. WhatsApp) — many students/parents have no
+    email at all. Mail is sent only when the user has an email AND
+    outbound email is enabled; a delivery failure in that case still
+    raises so account creation rolls back instead of stranding a user
+    whose only copy of the link was the failed email.
+    """
     invitation_url = build_invitation_url(user)
+
+    if not user.email or email_disabled():
+        return invitation_url
 
     try:
         sent = send_mail(
@@ -39,7 +51,7 @@ def send_account_invitation(user: User) -> str:
                 "تم إنشاء حساب لك على منصة التعلم الذكية. "
                 "افتح الرابط التالي لتعيين كلمة مرورك:\n\n"
                 f"{invitation_url}\n\n"
-                "الرابط صالح لمدة 3 أيام ويُستخدم مرة واحدة. "
+                "الرابط صالح لمدة ساعة واحدة ويُستخدم مرة واحدة. "
                 "إذا لم تكن تتوقع هذه الدعوة، يمكنك تجاهل الرسالة."
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,

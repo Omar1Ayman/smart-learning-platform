@@ -9,6 +9,7 @@ import { ErrorState, Spinner } from "@/components/ui/States";
 import { getProfile, updateProfile } from "@/lib/api/profile";
 import { getStudentDetail, getTeacherDetail } from "@/lib/api/profiles";
 import { useAuthStore } from "@/lib/auth/store";
+import { userContactLabel, userDisplayName, userInitial } from "@/lib/utils/identity";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -68,13 +69,21 @@ export default function ProfilePage() {
         <div className="lg:col-span-1">
           <div className="card p-6 text-center sticky top-24">
             <span className="mx-auto inline-flex items-center justify-center w-24 h-24 text-3xl font-bold text-white rounded-full bg-gradient-to-br from-ink to-ink-600 shadow-xl mb-4">
-              {(firstName[0] ?? data.email[0] ?? "؟").toUpperCase()}
+              {firstName ? (firstName[0] ?? "؟").toUpperCase() : userInitial(data)}
               {(lastName[0] ?? "").toUpperCase()}
             </span>
             <h2 className="text-xl font-bold text-ink">
-              {[data.first_name, data.last_name].filter(Boolean).join(" ") || data.email}
+              {userDisplayName(data)}
             </h2>
-            <p className="mt-1 text-sm text-ink-400">{data.email}</p>
+            <p dir="ltr" className="mt-1 text-sm text-ink-400">{userContactLabel(data)}</p>
+            {data.phone && data.email && (
+              <p dir="ltr" className="mt-0.5 text-xs text-ink-300">{data.email}</p>
+            )}
+            {data.student_code && (
+              <p className="mt-2 inline-flex rounded-lg bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700">
+                كود الطالب: <span dir="ltr" className="ms-1 font-mono font-bold">{data.student_code}</span>
+              </p>
+            )}
             
             <div className="mt-4 flex flex-col items-center gap-2">
               <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent-dark">
@@ -93,8 +102,24 @@ export default function ProfilePage() {
             </div>
 
             <div className="mt-6 pt-6 border-t border-line">
-              <p className="text-xs text-ink-400 leading-relaxed">
-                لتغيير البريد الإلكتروني أو الدور الأساسي، يرجى التواصل مع مسؤول المؤسسة.
+              <dl className="space-y-2 text-start text-xs">
+                {data.student_code && (
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-ink-400">كود الطالب (تسجيل الدخول)</dt>
+                    <dd dir="ltr" className="font-mono font-bold text-ink">{data.student_code}</dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-ink-400">رقم الجوال</dt>
+                  <dd dir="ltr" className="font-medium text-ink">{data.phone || "غير مسجل"}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-ink-400">البريد الإلكتروني</dt>
+                  <dd dir="ltr" className="truncate font-medium text-ink">{data.email || "غير مسجل"}</dd>
+                </div>
+              </dl>
+              <p className="mt-4 text-xs text-ink-400 leading-relaxed">
+                لتغيير رقم الجوال أو البريد الإلكتروني أو الدور الأساسي، يرجى التواصل مع مسؤول المؤسسة.
               </p>
             </div>
           </div>

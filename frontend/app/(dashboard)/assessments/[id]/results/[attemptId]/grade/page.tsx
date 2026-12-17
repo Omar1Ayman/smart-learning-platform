@@ -232,7 +232,7 @@ export default function GradeAttemptPage({
           <h1 className="mt-1 text-2xl font-bold font-display text-ink">
             تصحيح: {attempt.student_name}
           </h1>
-          <p className="mt-0.5 text-xs text-ink-400">{attempt.student_email}</p>
+          <p dir="ltr" className="mt-0.5 text-start text-xs text-ink-400">{attempt.student_email ?? "—"}</p>
           <p className="mt-1 text-sm text-ink-400">
             {attempt.assessment_title} · محاولة #{attempt.attempt_number}
           </p>

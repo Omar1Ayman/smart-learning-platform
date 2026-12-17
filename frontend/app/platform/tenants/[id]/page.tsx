@@ -13,6 +13,7 @@ import {
   updateTenantStatus,
 } from "@/lib/api/platformAdmin";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { userContactLabel } from "@/lib/utils/identity";
 import type { PlatformTenantStatus } from "@/types";
 
 const STATUS_OPTIONS: PlatformTenantStatus[] = [
@@ -202,7 +203,7 @@ export default function TenantDetailPage({
         <table className="w-full min-w-[520px] text-sm">
           <thead className="border-b border-line bg-ink-50 text-start text-ink-700">
             <tr>
-              <th className="px-3 py-2 text-start font-medium">البريد</th>
+              <th className="px-3 py-2 text-start font-medium">الجوال / الكود / البريد</th>
               <th className="px-3 py-2 text-start font-medium">الدور</th>
               <th className="px-3 py-2 text-start font-medium">الاسم</th>
               <th className="px-3 py-2 text-start font-medium">نشط</th>
@@ -211,7 +212,7 @@ export default function TenantDetailPage({
           <tbody>
             {tenant.users.map((u) => (
               <tr key={u.id} className="border-b border-line last:border-0">
-                <td className="px-3 py-2 text-ink" dir="ltr">{u.email}</td>
+                <td className="px-3 py-2 text-ink" dir="ltr">{userContactLabel(u)}</td>
                 <td className="px-3 py-2 text-ink-400">{u.role}</td>
                 <td className="px-3 py-2 text-ink-400">
                   {[u.first_name, u.last_name].filter(Boolean).join(" ") || "—"}

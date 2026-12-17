@@ -3,14 +3,17 @@ import type { Paginated, Role } from "@/types";
 
 export interface TenantUser {
   id: string;
-  email: string;
+  /** Optional since the identity redesign — students may have no email. */
+  email: string | null;
+  /** Mobile number ("" when unset); primary login for staff/parents. */
+  phone: string;
   first_name: string;
   last_name: string;
   role: Role;
   is_active: boolean;
   password_setup_pending?: boolean;
   invitation_url?: string | null;
-  student_code?: string;
+  student_code?: string | null;
   parent_name?: string;
   parent_email?: string;
   parent_phone?: string;
@@ -51,7 +54,10 @@ export async function listUsers(
 }
 
 export interface UserInput {
-  email: string;
+  /** Optional: STUDENT needs neither email nor phone (gets a student_code);
+   * TEACHER/ADMIN/PARENT need phone or email. */
+  email?: string;
+  phone?: string;
   role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
   first_name?: string;
   last_name?: string;
@@ -65,9 +71,26 @@ export async function createUser(input: UserInput) {
   return data;
 }
 
+export interface InvitationLinkResponse {
+  detail: string;
+  email?: string | null;
+  phone?: string;
+  student_code?: string | null;
+  invitation_url?: string | null;
+}
+
 export async function resendUserInvitation(id: string) {
-  const { data } = await apiClient.post<{ detail: string; email: string; invitation_url?: string }>(
+  const { data } = await apiClient.post<InvitationLinkResponse>(
     `/users/${id}/resend-invitation/`
+  );
+  return data;
+}
+
+/** Admin-assisted password reset: returns a fresh set-password link to hand
+ * to the user (e.g. via WhatsApp) when they have no email to recover with. */
+export async function resetUserPasswordLink(id: string) {
+  const { data } = await apiClient.post<InvitationLinkResponse>(
+    `/users/${id}/reset-password-link/`
   );
   return data;
 }
@@ -75,7 +98,11 @@ export async function resendUserInvitation(id: string) {
 export interface UserUpdateInput {
   first_name?: string;
   last_name?: string;
+  phone?: string;
   is_active?: boolean;
+  parent_name?: string;
+  parent_email?: string;
+  parent_phone?: string;
 }
 
 export async function updateUser(id: string, input: UserUpdateInput) {

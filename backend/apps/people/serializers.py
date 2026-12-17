@@ -23,7 +23,8 @@ class TeacherAssignmentSerializer(TenantScopedModelSerializer):
     }
 
     # الحقول المحسوبة
-    teacher_email = serializers.EmailField(source="teacher.email", read_only=True)
+    teacher_email = serializers.EmailField(source="teacher.email", read_only=True, allow_null=True)
+    teacher_phone = serializers.CharField(source="teacher.phone", read_only=True)
     teacher_name = serializers.SerializerMethodField()  # ← جديد
     course_name = serializers.CharField(source="course.name", read_only=True)
     group_names = serializers.SerializerMethodField()
@@ -34,6 +35,7 @@ class TeacherAssignmentSerializer(TenantScopedModelSerializer):
             "id",
             "teacher",
             "teacher_email",
+            "teacher_phone",
             "teacher_name",
             "course",
             "course_name",
@@ -45,6 +47,7 @@ class TeacherAssignmentSerializer(TenantScopedModelSerializer):
         read_only_fields = [
             "id",
             "teacher_email",
+            "teacher_phone",
             "teacher_name",
             "course_name",
             "group_names",
@@ -54,7 +57,7 @@ class TeacherAssignmentSerializer(TenantScopedModelSerializer):
 
     def get_teacher_name(self, obj) -> str:  # ← جديد
         full = f"{obj.teacher.first_name} {obj.teacher.last_name}".strip()
-        return full or obj.teacher.email
+        return full or obj.teacher.email or obj.teacher.phone or ""
 
     def get_group_names(self, obj):
         return list(obj.groups.values_list("name", flat=True))
@@ -111,7 +114,9 @@ class EnrollmentSerializer(TenantScopedModelSerializer):
         queryset=Term.objects.none(), required=False, allow_null=True
     )
 
-    student_email = serializers.EmailField(source="student.email", read_only=True)
+    student_email = serializers.EmailField(source="student.email", read_only=True, allow_null=True)
+    student_phone = serializers.CharField(source="student.phone", read_only=True)
+    student_code = serializers.CharField(source="student.student_code", read_only=True, allow_null=True)
     student_name = serializers.SerializerMethodField()
     group_name = serializers.CharField(source="group.name", read_only=True)
     academic_year_name = serializers.CharField(source="academic_year.name", read_only=True)
@@ -123,6 +128,8 @@ class EnrollmentSerializer(TenantScopedModelSerializer):
             "id",
             "student",
             "student_email",
+            "student_phone",
+            "student_code",
             "student_name",
             "group",
             "group_name",
@@ -136,6 +143,8 @@ class EnrollmentSerializer(TenantScopedModelSerializer):
         read_only_fields = [
             "id",
             "student_email",
+            "student_phone",
+            "student_code",
             "student_name",
             "group_name",
             "academic_year",
@@ -153,7 +162,7 @@ class EnrollmentSerializer(TenantScopedModelSerializer):
 
     def get_student_name(self, obj):
         full = f"{obj.student.first_name} {obj.student.last_name}".strip()
-        return full or obj.student.email
+        return full or obj.student.email or obj.student.student_code or ""
 
     def validate(self, attrs):
         student = attrs.get("student") or getattr(self.instance, "student", None)

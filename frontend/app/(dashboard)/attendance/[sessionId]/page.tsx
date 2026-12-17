@@ -111,7 +111,7 @@ export default function SessionDetailPage({
               {session.course_name && ` · ${session.course_name}`}
             </p>
             <p className="mt-0.5 text-xs text-ink-400">
-              المعلم: {session.teacher_email}
+              المعلم: {session.teacher_email ?? "—"}
             </p>
           </div>
           <span

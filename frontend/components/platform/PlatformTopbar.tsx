@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Settings, UserRound } from "lucide-react";
 import { useAuthStore } from "@/lib/auth/store";
+import { userContactLabel } from "@/lib/utils/identity";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const PAGE_LABELS = [
@@ -32,7 +33,7 @@ export function PlatformTopbar() {
       </div>
       <div className="flex items-center gap-2">
         <span className="max-w-56 truncate px-2 text-xs text-ink-500">
-          {user?.email ?? ""}
+          {user ? userContactLabel(user) : ""}
         </span>
         <Link
           href="/platform/profile"

@@ -206,8 +206,12 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "anon": "120/min",
     "user": "600/min",
     "login": "5/min",
+    # Per-identifier (email/phone/student_code) buckets on top of the
+    # per-IP limits — see apps/accounts/throttling.py.
+    "login_identifier": "10/hour",
     "signup": "3/hour",
     "password_reset": "3/hour",
+    "password_reset_identifier": "5/hour",
     "refresh": "30/min",
     "demo_request": "5/hour",
     "twofa_setup": "5/hour",

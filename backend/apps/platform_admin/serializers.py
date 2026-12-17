@@ -21,6 +21,8 @@ class PlatformUserSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "email",
+            "phone",
+            "student_code",
             "first_name",
             "last_name",
             "role",
@@ -133,6 +135,8 @@ class TenantAdminDetailSerializer(serializers.ModelSerializer):
             {
                 "id": str(u.id),
                 "email": u.email,
+                "phone": u.phone,
+                "student_code": u.student_code,
                 "role": u.role,
                 "is_active": u.is_active,
                 "first_name": u.first_name,
@@ -209,7 +213,7 @@ class CreateTenantSerializer(serializers.Serializer):
 
     def validate_owner_email(self, value):
         value = value.lower()
-        if User.objects.filter(email=value).exists():
+        if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("هذا البريد الإلكتروني مستخدم بالفعل.")
         return value
 

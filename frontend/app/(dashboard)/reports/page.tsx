@@ -436,7 +436,7 @@ function TeacherRow({ teacher }: { teacher: TeacherActivityRow }) {
     <tr className="border-b border-line last:border-0 hover:bg-ink-50/30">
       <td className="px-3 py-2">
         <p className="font-medium text-ink">{teacher.name}</p>
-        <p className="mt-0.5 text-xs text-ink-400">{teacher.email}</p>
+        <p dir="ltr" className="mt-0.5 text-start text-xs text-ink-400">{teacher.phone || teacher.email || "—"}</p>
       </td>
       <td className="px-3 py-2 text-center text-ink-700">
         {teacher.assessments_created}

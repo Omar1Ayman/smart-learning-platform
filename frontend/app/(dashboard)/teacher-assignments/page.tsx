@@ -30,6 +30,7 @@ import {
   toastSuccess,
 } from "@/lib/utils/toast";
 import type { TeacherAssignmentFormValues } from "@/lib/validation/schemas";
+import { userDisplayName } from "@/lib/utils/identity";
 
 const PAGE_SIZE = 20;
 
@@ -282,8 +283,7 @@ export default function TeacherAssignmentsPage() {
             <option value="">كل المعلمين</option>
             {(teachers?.results ?? []).map((t) => (
               <option key={t.id} value={t.id}>
-                {[t.first_name, t.last_name].filter(Boolean).join(" ").trim() ||
-                  t.email}
+                {userDisplayName(t)}
               </option>
             ))}
           </select>
@@ -419,10 +419,10 @@ export default function TeacherAssignmentsPage() {
                     {/* 1. المعلم */}
                     <td className="px-4 py-3">
                       <p className="font-medium text-ink">
-                        {a.teacher_name || a.teacher_email}
+                        {a.teacher_name || a.teacher_email || "معلّم"}
                       </p>
                       <p className="mt-0.5 text-xs text-ink-400">
-                        {a.teacher_email}
+                        {a.teacher_email ?? "—"}
                       </p>
                     </td>
 
@@ -483,7 +483,7 @@ export default function TeacherAssignmentsPage() {
           open={true}
           onClose={() => setEditTarget(null)}
           title={`تعديل التكليف — ${
-            editTarget.teacher_name || editTarget.teacher_email
+            editTarget.teacher_name || editTarget.teacher_email || "المعلّم"
           }`}
         >
           <TeacherAssignmentForm
@@ -505,7 +505,7 @@ export default function TeacherAssignmentsPage() {
         description={
           deleteTarget
             ? `سيتم حذف تكليف "${
-                deleteTarget.teacher_name || deleteTarget.teacher_email
+                deleteTarget.teacher_name || deleteTarget.teacher_email || "المعلّم"
               } → ${deleteTarget.course_name}" نهائيًا. لا يمكن التراجع.`
             : ""
         }

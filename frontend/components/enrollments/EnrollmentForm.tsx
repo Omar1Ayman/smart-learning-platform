@@ -15,12 +15,12 @@ import { listTerms } from "@/lib/api/terms";
 import { listAcademicYears } from "@/lib/api/academicYears";
 import { createUser, listUsers } from "@/lib/api/users";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
-import { toastSuccess } from "@/lib/utils/toast";
 import {
   enrollmentSchema,
   type EnrollmentFormValues,
   type UserFormValues,
 } from "@/lib/validation/schemas";
+import { userDisplayName } from "@/lib/utils/identity";
 
 interface EnrollmentFormProps {
   onSubmit: (values: EnrollmentFormValues) => Promise<void>;
@@ -108,8 +108,9 @@ export function EnrollmentForm({
     const created = await createUser({ ...values, role: "STUDENT" });
     await queryClient.invalidateQueries({ queryKey: ["users", "STUDENT"] });
     setValue("student", created.id, { shouldValidate: true });
-    toastSuccess("تمت إضافة الطالب وإرسال دعوة تفعيل إلى بريده الإلكتروني");
-    setStudentModalOpen(false);
+    // Stay open: the form shows the student code + activation link panel;
+    // closing via "تم" returns to the enrollment form with the student set.
+    return created;
   }
 
   return (
@@ -135,9 +136,7 @@ export function EnrollmentForm({
               isLoading={studentsLoading}
               options={(students?.results ?? []).map((s) => ({
                 value: s.id,
-                label:
-                  [s.first_name, s.last_name].filter(Boolean).join(" ").trim() ||
-                  s.email,
+                label: userDisplayName(s),
               }))}
               onCreateNew={isEdit ? undefined : () => setStudentModalOpen(true)}
               createLabel="+ إضافة طالب"
@@ -235,6 +234,7 @@ export function EnrollmentForm({
             onSubmit={handleCreateStudent}
             onCancel={() => setStudentModalOpen(false)}
             fixedRole="STUDENT"
+            showGroupSelect={false}
           />
         </QuickCreateModal>
       )}

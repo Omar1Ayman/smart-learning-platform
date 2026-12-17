@@ -33,6 +33,7 @@ class TeacherAssignmentViewSet(YearAwareViewSet):
     filterset_fields = ["teacher", "course"]
     search_fields = [
         "teacher__email",
+        "teacher__phone",
         "teacher__first_name",
         "teacher__last_name",
         "course__name",
@@ -67,6 +68,8 @@ class EnrollmentViewSet(YearAwareViewSet):
     filterset_fields = ["group", "academic_year", "status", "term", "group__grade"]
     search_fields = [
         "student__email",
+        "student__phone",
+        "student__student_code",
         "student__first_name",
         "student__last_name",
         "group__name",

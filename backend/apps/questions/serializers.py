@@ -48,7 +48,11 @@ class QuestionBankSerializer(TenantScopedModelSerializer):
     def get_created_by_name(self, obj):
         if not obj.created_by:
             return "غير معروف"
-        return obj.created_by.get_full_name() or obj.created_by.email.split("@")[0]
+        if obj.created_by.get_full_name():
+            return obj.created_by.get_full_name()
+        if obj.created_by.email:
+            return obj.created_by.email.split("@")[0]
+        return obj.created_by.phone or "غير معروف"
 
     def create(self, validated_data):
         validated_data["created_by"] = self.context["request"].user

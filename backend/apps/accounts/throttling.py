@@ -1,0 +1,63 @@
+"""Per-identifier throttles for credential endpoints.
+
+The scoped IP throttles (login 5/min, password_reset 3/hour) stop a
+single source, but a distributed attacker rotating IPs could still
+brute-force one account — especially now that a phone number or
+student_code is a login identifier. These throttles bucket by the
+*submitted identifier* (hashed, never stored raw in the cache key),
+regardless of source IP, on top of the IP limits.
+
+Trade-off: an attacker can deliberately exhaust a victim's identifier
+bucket (temporary lockout). Rates are set generously enough for
+legitimate mistyping (login 10/hour per identifier) while making
+password guessing against one account impractical; the window slides,
+so access recovers on its own and a school admin can issue a reset
+link in the meantime.
+"""
+
+import hashlib
+
+from rest_framework.throttling import SimpleRateThrottle
+
+from .identity import normalize_phone
+
+
+def _identifier_bucket(request) -> str | None:
+    data = getattr(request, "data", None) or {}
+    try:
+        raw = data.get("identifier") or data.get("email") or ""
+    except AttributeError:
+        return None
+    value = str(raw).strip().lower()
+    if not value:
+        return None
+    # Canonicalize phone-shaped identifiers so formatting variants
+    # (spaces, dashes, Arabic-Indic digits) share one bucket.
+    phone = normalize_phone(value)
+    if phone and "@" not in value and not value.upper().startswith("STU-"):
+        value = phone
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+class IdentifierRateThrottle(SimpleRateThrottle):
+    """Rate throttle keyed by hashed identifier instead of IP/user.
+
+    Deliberately NOT ScopedRateThrottle: that class overwrites
+    ``self.scope`` from ``view.throttle_scope`` (the per-IP scope),
+    which would silently turn this into a second copy of the IP limit.
+    Here the scope/rate come from the subclass + DEFAULT_THROTTLE_RATES.
+    """
+
+    def get_cache_key(self, request, view):
+        bucket = _identifier_bucket(request)
+        if bucket is None:
+            return None  # no identifier: the IP throttle still applies
+        return f"throttle_{self.scope}_{bucket}"
+
+
+class LoginIdentifierThrottle(IdentifierRateThrottle):
+    scope = "login_identifier"
+
+
+class PasswordResetIdentifierThrottle(IdentifierRateThrottle):
+    scope = "password_reset_identifier"

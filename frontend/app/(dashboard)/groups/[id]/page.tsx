@@ -111,7 +111,9 @@ export default function GroupDetailPage({
     return data.students.filter(
       (s) =>
         s.name.toLowerCase().includes(term) ||
-        s.email.toLowerCase().includes(term),
+        (s.email ?? "").toLowerCase().includes(term) ||
+        (s.phone ?? "").includes(term) ||
+        (s.student_code ?? "").toLowerCase().includes(term),
     );
   }, [data, search]);
 
@@ -326,7 +328,7 @@ export default function GroupDetailPage({
                               {s.name}
                             </Link>
                             <p className="mt-0.5 truncate text-xs text-ink-400">
-                              {s.email}
+                              <span dir="ltr">{s.phone || s.student_code || s.email || "—"}</span>
                               {s.term_name && ` · ${s.term_name}`}
                             </p>
                           </div>

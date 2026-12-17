@@ -24,6 +24,7 @@ import {
   type TeacherAssignmentFormValues,
   type UserFormValues,
 } from "@/lib/validation/schemas";
+import { userDisplayName } from "@/lib/utils/identity";
 
 interface TeacherAssignmentFormProps {
   onSubmit: (values: TeacherAssignmentFormValues) => Promise<void>;
@@ -38,7 +39,7 @@ interface TeacherAssignmentFormProps {
 
 interface ExistingAssignment {
   id: string;
-  teacher_email: string;
+  teacher_email: string | null;
   course_name: string;
   groups: string[];
   group_names: string[];
@@ -154,8 +155,8 @@ export function TeacherAssignmentForm({
     const created = await createUser({ ...values, role: "TEACHER" });
     await queryClient.invalidateQueries({ queryKey: ["users", "TEACHER"] });
     setValue("teacher", created.id, { shouldValidate: true });
-    toastSuccess("تمت إضافة المعلم وإرسال دعوة تفعيل إلى بريده الإلكتروني");
-    setTeacherModalOpen(false);
+    // Stay open: the form shows the activation link panel (copy + WhatsApp).
+    return created;
   }
 
   async function handleCreateCourse(values: CourseFormValues) {
@@ -187,7 +188,7 @@ export function TeacherAssignmentForm({
               isLoading={teachersLoading}
               options={(teachers?.results ?? []).map((t) => ({
                 value: t.id,
-                label: [t.first_name, t.last_name].filter(Boolean).join(" ").trim() || t.email,
+                label: userDisplayName(t),
               }))}
               onCreateNew={isEdit ? undefined : () => setTeacherModalOpen(true)}
               createLabel="+ إضافة معلم"

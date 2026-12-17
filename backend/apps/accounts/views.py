@@ -24,7 +24,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -44,7 +44,8 @@ from apps.common.permissions import (
 from apps.people.models import Enrollment, TeacherAssignment
 from apps.tenants.permissions import user_can
 
-from .invitations import email_disabled, send_account_invitation
+from .identity import resolve_user_by_identifier
+from .invitations import send_account_invitation
 from .models import User, UserSession
 from .serializers import (
     ChangePasswordSerializer,
@@ -71,6 +72,7 @@ from .sessions import (
     revoke_session,
     rotate_session,
 )
+from .throttling import LoginIdentifierThrottle, PasswordResetIdentifierThrottle
 from .tokens import TenantTokenObtainPairSerializer
 from .two_factor import (
     generate_provisioning_uri,
@@ -97,27 +99,45 @@ def _set_refresh_cookie(response, refresh_token: str):
 
 
 class TenantTokenObtainPairView(TokenObtainPairView):
-    """POST /auth/login/ — body: {email, password}.
+    """POST /auth/login/ — body: {identifier, password} or the legacy
+    {email, password}; the identifier may be an email, a phone number,
+    or a student_code.
 
     If the authenticated user has 2FA enabled, this does NOT return tokens
     — it returns a short-lived `twofa_token` to be exchanged at
-    /auth/login/2fa/. The tokens issued by the parent serializer are
-    discarded before they leave the process: the client never sees them.
+    /auth/login/2fa/. The tokens issued by the serializer are discarded
+    before they leave the process: the client never sees them.
     """
 
     serializer_class = TenantTokenObtainPairSerializer
-    throttle_classes = [ScopedRateThrottle]
+    # Per-IP (5/min) + per-identifier (10/hour) buckets.
+    throttle_classes = [ScopedRateThrottle, LoginIdentifierThrottle]
     throttle_scope = "login"
 
     def post(self, request, *args, **kwargs):
-        response = super().post(request, *args, **kwargs)
-        if response.status_code != 200:
-            return response
+        serializer = self.get_serializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except AuthenticationFailed:
+            # Audit the failure without recording the raw identifier
+            # (email/phone/code is PII; a hash still lets admins spot
+            # repeated attacks on one account).
+            import hashlib
 
-        email = (request.data.get("email") or "").lower()
-        user = User.objects.filter(email=email).first()
-        if user is None:
-            return response
+            raw = str(request.data.get("identifier") or request.data.get("email") or "")
+            log_action(
+                actor=None,
+                tenant=None,
+                action="user.login_failed",
+                metadata={
+                    "identifier_hash": hashlib.sha256(raw.strip().lower().encode()).hexdigest(),
+                    "ip": request.META.get("REMOTE_ADDR", ""),
+                },
+            )
+            raise
+        # Resolved by the serializer from whatever identifier was used —
+        # never re-fetch by email here (the user may not have one).
+        user = serializer.user
 
         if user.two_factor_enabled:
             token = generate_twofa_token(user)
@@ -126,10 +146,12 @@ class TenantTokenObtainPairView(TokenObtainPairView):
                 status=status.HTTP_200_OK,
             )
 
-        refresh = response.data.pop("refresh")
+        data = dict(serializer.validated_data)
+        refresh = data.pop("refresh")
         session = create_session(user, refresh, request)
+        data["session_id"] = str(session.id)
+        response = Response(data, status=status.HTTP_200_OK)
         _set_refresh_cookie(response, refresh)
-        response.data["session_id"] = str(session.id)
         log_action(actor=user, tenant=user.tenant, action="user.logged_in", obj=user)
         return response
 
@@ -268,24 +290,27 @@ class MeView(generics.RetrieveAPIView):
 
 
 class PasswordResetRequestView(APIView):
-    """POST /auth/password-reset/ — body: {email}.
+    """POST /auth/password-reset/ — body: {identifier} or legacy {email}
+    (email, phone, or student_code).
 
-    Always returns 200 with the same message, whether the email exists or
-    not. The email itself, when it does exist, contains a link with a
-    token that's single-use and expires per PASSWORD_RESET_TIMEOUT.
+    Always returns 200 with the same generic message, whether the
+    account exists or not and whether it has an email or not — no
+    enumeration. When the resolved account has an email, the reset link
+    is mailed there; users without an email ask their school admin for
+    a reset link (POST /users/{id}/reset-password-link/).
     """
 
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ScopedRateThrottle, PasswordResetIdentifierThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data["email"]
+        identifier = serializer.validated_data["identifier"]
 
-        user = User.objects.filter(email=email, is_active=True).first()
-        if user is not None:
+        user = resolve_user_by_identifier(identifier)
+        if user is not None and user.is_active and user.email:
             uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             reset_url = f"{settings.FRONTEND_URL}/reset-password?uidb64={uidb64}&token={token}"
@@ -295,14 +320,22 @@ class PasswordResetRequestView(APIView):
                     f"مرحبًا،\n\n"
                     f"لإعادة تعيين كلمة المرور، افتح الرابط التالي:\n\n"
                     f"{reset_url}\n\n"
-                    f"الرابط صالح لمدة 3 أيام. إن لم تطلب هذا، تجاهل الرسالة.\n"
+                    f"الرابط صالح لمدة ساعة واحدة ويُستخدم مرة واحدة. إن لم تطلب هذا، تجاهل الرسالة.\n"
                 ),
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
+                recipient_list=[user.email],
                 fail_silently=True,
             )
 
-        return Response({"detail": "إن كان البريد مسجلًا، ستصلك رسالة بها رابط إعادة التعيين."})
+        return Response(
+            {
+                "detail": (
+                    "إن كان الحساب مسجلًا ولديه بريد إلكتروني، ستصلك رسالة بها رابط "
+                    "إعادة التعيين. وإن لم يكن لديك بريد إلكتروني مسجل، تواصل مع "
+                    "مسؤول المدرسة للحصول على رابط إعادة تعيين كلمة المرور."
+                )
+            }
+        )
 
 
 class PasswordResetConfirmView(APIView):
@@ -316,6 +349,7 @@ class PasswordResetConfirmView(APIView):
         serializer = PasswordResetConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
+        was_pending_activation = not user.has_usable_password()
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])
         # A reset is the recovery path for a possibly-compromised
@@ -323,7 +357,12 @@ class PasswordResetConfirmView(APIView):
         # not live out its 7-day lifetime (ChangePasswordView already
         # revokes other sessions; reset must revoke ALL of them).
         revoke_all_refresh_tokens(user, reason="password_reset")
-        log_action(actor=user, tenant=user.tenant, action="user.password_reset", obj=user)
+        log_action(
+            actor=user,
+            tenant=user.tenant,
+            action="user.account_activated" if was_pending_activation else "user.password_reset",
+            obj=user,
+        )
         return Response({"detail": "تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول."})
 
 
@@ -347,7 +386,7 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
     """
 
     filterset_fields = ["role", "is_active"]
-    search_fields = ["email", "first_name", "last_name", "student_code"]
+    search_fields = ["email", "phone", "first_name", "last_name", "student_code", "parent_phone"]
     ordering_fields = [
         "email",
         "created_at",
@@ -438,10 +477,32 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
             return UserUpdateSerializer
         return UserSerializer
 
+    def _check_can_issue_credential_link(self, target):
+        """Who may obtain a password-setup/reset link for `target`?
+
+        The link is a bearer credential for the account, so this is a
+        privilege boundary, not a convenience check: an ADMIN must not
+        be able to take over the OWNER or a peer ADMIN account by
+        minting themselves a reset link for it. OWNER may issue for
+        anyone in the tenant; anyone may issue for themselves.
+        (Write access itself — OWNER/ADMIN only, same tenant — is
+        already enforced by permission_classes + get_queryset.)
+        """
+        actor = self.request.user
+        if actor.id == target.id or actor.role == User.Role.OWNER:
+            return
+        if target.role in (User.Role.OWNER, User.Role.ADMIN):
+            raise PermissionDenied("لا يمكنك إصدار رابط كلمة مرور لحساب مالك أو مسؤول آخر.")
+
     @action(detail=True, methods=["post"], url_path="resend-invitation")
     def resend_invitation(self, request, pk=None):
-        """Send a fresh password-setup link for an invited account."""
+        """Fresh password-setup link for an account that has not set a
+        password yet. Works for email-less users: the link is always
+        returned to the OWNER/ADMIN to share manually (WhatsApp), and
+        additionally emailed when the user has an email and email is
+        enabled."""
         user = self.get_object()
+        self._check_can_issue_credential_link(user)
         if user.has_usable_password():
             return Response(
                 {"error": {"status": 400, "detail": "تم إعداد كلمة مرور هذا الحساب بالفعل."}},
@@ -459,13 +520,56 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
             tenant=request.tenant,
             action="user.invitation_resent",
             obj=user,
-            metadata={"email": user.email},
+            metadata={"email": user.email, "phone": user.phone},
         )
-        payload = {"detail": "تم إرسال رابط جديد لتعيين كلمة المرور.", "email": user.email}
-        if email_disabled():
-            payload["invitation_url"] = invitation_url
-            payload["detail"] = "البريد غير مفعّل بعد — انسخ رابط التفعيل وشاركه مع المستخدم."
-        return Response(payload)
+        return Response(
+            {
+                "detail": "انسخ رابط التفعيل وشاركه مع المستخدم (واتساب مثلًا).",
+                "email": user.email,
+                "phone": user.phone,
+                "student_code": user.student_code,
+                "invitation_url": invitation_url,
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="reset-password-link")
+    def reset_password_link(self, request, pk=None):
+        """Admin-issued password-reset link for an existing account —
+        the recovery path for users with no email (phone/student-code
+        login). Returns `invitation_url` (same single-use, expiring
+        token as invitations: default_token_generator binds the token
+        to the current password hash, so it dies the moment the
+        password is changed/reset, and PASSWORD_RESET_TIMEOUT bounds
+        its lifetime). Confirming the reset revokes all sessions.
+        The URL itself is never logged.
+        """
+        user = self.get_object()
+        self._check_can_issue_credential_link(user)
+        if not user.is_active:
+            return Response(
+                {"error": {"status": 400, "detail": "فعّل الحساب قبل إصدار رابط إعادة التعيين."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Reuses the invitation sender: emails the link too when the
+        # user has an email and email is enabled.
+        invitation_url = send_account_invitation(user)
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="user.reset_link_issued",
+            obj=user,
+            metadata={"target_role": user.role},
+        )
+        return Response(
+            {
+                "detail": "انسخ رابط إعادة تعيين كلمة المرور وشاركه مع المستخدم (واتساب مثلًا).",
+                "email": user.email,
+                "phone": user.phone,
+                "student_code": user.student_code,
+                "invitation_url": invitation_url,
+            }
+        )
 
     def perform_create(self, serializer):
         if (
@@ -480,7 +584,7 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
             tenant=self.request.tenant,
             action="user.created",
             obj=user,
-            metadata={"role": user.role, "email": user.email},
+            metadata={"role": user.role, "email": user.email, "phone": user.phone},
         )
 
     def perform_update(self, serializer):
@@ -493,6 +597,14 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
             raise PermissionDenied("إدارة المعلمين غير مسموحة للمسؤول حسب إعدادات المؤسسة.")
         if instance.role == User.Role.OWNER and instance.id != self.request.user.id:
             raise PermissionDenied("لا يمكن تعديل حساب مالك المؤسسة.")
+        if (
+            self.request.user.role == User.Role.ADMIN
+            and instance.role == User.Role.ADMIN
+            and instance.id != self.request.user.id
+        ):
+            # Editing a peer admin's phone/is_active is an identity
+            # takeover / lockout vector — OWNER-only.
+            raise PermissionDenied("لا يمكن تعديل حساب مسؤول آخر.")
         super().perform_update(serializer)
         log_action(
             actor=self.request.user,
@@ -511,6 +623,12 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
             raise PermissionDenied("إدارة المعلمين غير مسموحة للمسؤول حسب إعدادات المؤسسة.")
         if instance.role == User.Role.OWNER:
             raise PermissionDenied("لا يمكن حذف حساب مالك المؤسسة.")
+        if (
+            self.request.user.role == User.Role.ADMIN
+            and instance.role == User.Role.ADMIN
+            and instance.id != self.request.user.id
+        ):
+            raise PermissionDenied("لا يمكن حذف حساب مسؤول آخر.")
         if instance.id == self.request.user.id:
             raise PermissionDenied("لا يمكنك حذف حسابك الخاص.")
         log_action(
@@ -546,7 +664,7 @@ class TwoFactorSetupView(APIView):
             )
 
         secret = generate_secret()
-        uri = generate_provisioning_uri(secret, user.email)
+        uri = generate_provisioning_uri(secret, user.email or user.phone or str(user.id))
         codes = generate_recovery_codes()
 
         user.two_factor_secret = secret
@@ -749,7 +867,13 @@ class TwoFactorLoginView(APIView):
                 if user.tenant
                 else None
             ),
-            "user": {"id": str(user.id), "email": user.email, "role": user.role},
+            "user": {
+                "id": str(user.id),
+                "email": user.email,
+                "phone": user.phone,
+                "student_code": user.student_code,
+                "role": user.role,
+            },
         }
         response = Response(data, status=status.HTTP_200_OK)
         _set_refresh_cookie(response, refresh_str)

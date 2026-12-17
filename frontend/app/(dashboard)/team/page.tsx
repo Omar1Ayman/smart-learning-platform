@@ -20,6 +20,7 @@ import { SortableTh } from "@/components/ui/SortableTh";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ViewToggle } from "@/components/ui/ViewToggle";
 
+import { InvitationLinkModal } from "@/components/users/InvitationPanel";
 import { UserEditForm } from "@/components/users/UserEditForm";
 import { UserForm } from "@/components/users/UserForm";
 
@@ -29,6 +30,7 @@ import {
   deleteUser,
   listUsers,
   resendUserInvitation,
+  resetUserPasswordLink,
   updateUser,
   type UserUpdateInput,
 } from "@/lib/api/users";
@@ -39,6 +41,7 @@ import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useTableSort } from "@/lib/hooks/useTableSort";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { useViewMode } from "@/lib/hooks/useViewMode";
+import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { UserFormValues } from "@/lib/validation/schemas";
 
@@ -53,7 +56,8 @@ type RoleFilter = StaffRole | "ALL";
 
 interface TeamRow {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string;
   first_name: string;
   last_name: string;
   role: StaffRole;
@@ -407,6 +411,12 @@ export default function TeamPage() {
   const [busyDelete, setBusyDelete] = useState(false);
   const [busyToggleId, setBusyToggleId] = useState<string | null>(null);
   const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
+  const [linkPanel, setLinkPanel] = useState<{
+    user: TeamRow;
+    url: string | null;
+    title: string;
+    intro: string;
+  } | null>(null);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -423,12 +433,13 @@ export default function TeamPage() {
       throw new Error("دور غير صالح أو غير مسموح.");
     }
 
-    await createUser({ ...values, role });
+    const created = await createUser({ ...values, role });
 
     await invalidate();
 
-    toastSuccess("تمت إضافة العضو وإرسال دعوة تفعيل إلى بريده الإلكتروني");
-    setCreateOpen(false);
+    // Returning the record swaps the form to the success panel with the
+    // activation link (copy + WhatsApp); modal closes via "تم".
+    return created;
   }
 
   async function handleUpdate(values: UserUpdateInput) {
@@ -471,14 +482,32 @@ export default function TeamPage() {
     setBusyInvitationId(user.id);
     try {
       const result = await resendUserInvitation(user.id);
-      if (result.invitation_url) {
-        await navigator.clipboard.writeText(result.invitation_url).catch(() => undefined);
-        toastSuccess("تم نسخ رابط التفعيل — الصقه للمستخدم في واتساب");
-      } else {
-        toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
-      }
+      setLinkPanel({
+        user,
+        url: result.invitation_url ?? null,
+        title: "رابط تفعيل الحساب",
+        intro: "أرسل هذا الرابط للمستخدم عبر واتساب لتعيين كلمة المرور؛ سيسجّل الدخول برقم جواله أو بريده.",
+      });
     } catch (error) {
       toastError(error, "تعذّر إعادة إرسال الدعوة.");
+    } finally {
+      setBusyInvitationId(null);
+    }
+  }
+
+  async function handleResetPasswordLink(user: TeamRow) {
+    if (busyInvitationId) return;
+    setBusyInvitationId(user.id);
+    try {
+      const result = await resetUserPasswordLink(user.id);
+      setLinkPanel({
+        user,
+        url: result.invitation_url ?? null,
+        title: "رابط إعادة تعيين كلمة المرور",
+        intro: "أرسل هذا الرابط للمستخدم عبر واتساب لتعيين كلمة مرور جديدة.",
+      });
+    } catch (error) {
+      toastError(error, "تعذّر إنشاء رابط إعادة تعيين كلمة المرور.");
     } finally {
       setBusyInvitationId(null);
     }
@@ -535,6 +564,17 @@ export default function TeamPage() {
                 ? "جارٍ إرسال الدعوة..."
                 : "إعادة إرسال رابط تعيين كلمة المرور",
             onClick: () => handleResendInvitation(user),
+          },
+        ]
+      : []),
+    ...(!user.password_setup_pending
+      ? [
+          {
+            label:
+              busyInvitationId === user.id
+                ? "جارٍ إنشاء الرابط..."
+                : "رابط إعادة تعيين كلمة المرور",
+            onClick: () => handleResetPasswordLink(user),
           },
         ]
       : []),
@@ -653,7 +693,7 @@ export default function TeamPage() {
         onTabChange={handleTabChange}
         searchable
         searchValue={searchInput}
-        searchPlaceholder="ابحث بالاسم أو البريد الإلكتروني..."
+        searchPlaceholder="ابحث بالاسم أو رقم الجوال أو البريد الإلكتروني..."
         onSearchChange={setSearchInput}
         filters={[
           ...(roleFilter === "TEACHER" || roleFilter === "ALL"
@@ -886,9 +926,14 @@ export default function TeamPage() {
                                   )}
                                 </div>
 
-                                <p className="mt-1 max-w-[250px] truncate text-xs text-ink-400">
-                                  {user.email}
+                                <p dir="ltr" className="mt-1 max-w-[250px] truncate text-start text-xs text-ink-400">
+                                  {user.phone || user.email || "بدون جوال أو بريد"}
                                 </p>
+                                {user.phone && user.email && (
+                                  <p dir="ltr" className="mt-0.5 max-w-[250px] truncate text-start text-[11px] text-ink-300">
+                                    {user.email}
+                                  </p>
+                                )}
                                 {user.password_setup_pending && (
                                   <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
                                     بانتظار تعيين كلمة المرور
@@ -1026,8 +1071,13 @@ export default function TeamPage() {
                           dir="ltr"
                           className="mt-1 truncate text-start text-xs text-ink-400"
                         >
-                          {user.email}
+                          {user.phone || user.email || "بدون جوال أو بريد"}
                         </p>
+                        {user.phone && user.email && (
+                          <p dir="ltr" className="mt-0.5 truncate text-start text-[11px] text-ink-300">
+                            {user.email}
+                          </p>
+                        )}
                       </div>
 
                       {canAct(user) && (
@@ -1161,7 +1211,7 @@ export default function TeamPage() {
             </p>
 
             <p className="mt-1 truncate text-sm font-semibold text-ink">
-              {editTarget.email}
+              {userDisplayName(editTarget)} · <span dir="ltr">{userContactLabel(editTarget)}</span>
             </p>
 
             <div className="mt-2">
@@ -1174,6 +1224,7 @@ export default function TeamPage() {
             onCancel={() => setEditTarget(null)}
             initialValues={{
               email: editTarget.email,
+              phone: editTarget.phone,
               role: editTarget.role,
               first_name: editTarget.first_name,
               last_name: editTarget.last_name,
@@ -1187,12 +1238,23 @@ export default function TeamPage() {
           Delete Confirmation
       ================================================================= */}
 
+      {linkPanel && (
+        <InvitationLinkModal
+          open
+          onClose={() => setLinkPanel(null)}
+          user={linkPanel.user}
+          invitationUrl={linkPanel.url}
+          title={linkPanel.title}
+          intro={linkPanel.intro}
+        />
+      )}
+
       <ConfirmDialog
         open={!!deleteTarget}
         title="تأكيد حذف عضو الفريق"
         description={
           deleteTarget
-            ? `هل أنت متأكد من حذف "${deleteTarget.email}" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء. إذا كنت تريد إيقافه مؤقتًا، يمكنك استخدام خيار التعطيل بدلًا من الحذف.`
+            ? `هل أنت متأكد من حذف "${userDisplayName(deleteTarget)}" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء. إذا كنت تريد إيقافه مؤقتًا، يمكنك استخدام خيار التعطيل بدلًا من الحذف.`
             : ""
         }
         confirmLabel={

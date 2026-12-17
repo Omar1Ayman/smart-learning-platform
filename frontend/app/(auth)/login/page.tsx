@@ -99,7 +99,7 @@ export default function LoginPage() {
       if (status === 429) {
         setServerError("محاولات تسجيل دخول كثيرة. انتظر دقيقة وحاول مرة أخرى.");
       } else if (status === 401) {
-        setServerError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+        setServerError("بيانات الدخول غير صحيحة. تأكد من البريد أو رقم الجوال أو كود الطالب وكلمة المرور.");
       } else if (status === 403) {
         setServerError(
           typeof detail === "string"
@@ -189,18 +189,23 @@ export default function LoginPage() {
           <div className="text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">تسجيل الدخول</h1>
             <p className="mt-2 text-ink-500">
-              أدخل بياناتك للوصول إلى لوحة التحكم.
+              أدخل بياناتك للوصول إلى لوحة التحكم — بالبريد الإلكتروني أو رقم
+              الجوال، والطلاب بكود الطالب الذي استلموه من المدرسة.
             </p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
             <Input
-              label="البريد الإلكتروني"
-              type="email"
-              placeholder="name@school.com"
-              autoComplete="email"
-              error={errors.email?.message}
-              {...register("email")}
+              label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
+              type="text"
+              placeholder="name@school.com أو 05xxxxxxxx أو كود الطالب"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              hint="الطالب: استخدم كود الطالب الذي أعطتك إياه المدرسة. المعلّم وولي الأمر: رقم الجوال أو البريد الإلكتروني."
+              error={errors.identifier?.message}
+              {...register("identifier")}
             />
 
             <div className="space-y-1">

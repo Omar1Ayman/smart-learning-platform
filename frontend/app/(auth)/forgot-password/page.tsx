@@ -11,7 +11,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiClient } from "@/lib/api/client";
 
-const schema = z.object({ email: z.string().email("بريد إلكتروني غير صالح") });
+// Identifier = email OR mobile number OR student code (same as login).
+const schema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(1, "أدخل البريد الإلكتروني أو رقم الجوال أو كود الطالب"),
+});
 type Values = z.infer<typeof schema>;
 
 export default function ForgotPasswordPage() {
@@ -40,16 +46,16 @@ export default function ForgotPasswordPage() {
               <CheckCircle2 size={40} className="text-success" />
             </div>
             <h1 className="text-2xl font-bold font-display text-ink mb-3">
-              تحقق من بريدك الإلكتروني
+              تم استلام طلبك
             </h1>
             <p className="text-ink-500 mb-8 leading-relaxed max-w-sm mx-auto">
-              إذا كان البريد الإلكتروني مسجلاً لدينا، فستصلك رسالة بها رابط لإعادة تعيين كلمة المرور. 
+              إذا كان الحساب مسجلاً لدينا وله بريد إلكتروني، فستصلك رسالة بها رابط لإعادة تعيين كلمة المرور.
               <br /><span className="text-sm mt-2 block font-medium">الرابط صالح لمدة 3 أيام.</span>
             </p>
             
             <div className="bg-paper-muted p-4 rounded-xl border border-line mb-8 text-sm text-ink-600 flex items-start gap-3 text-start">
               <AlertCircle size={18} className="text-accent shrink-0 mt-0.5" />
-              <p>لم تجد الرسالة؟ تحقق من مجلد البريد العشوائي (Spam) أو تأكد من كتابة البريد بشكل صحيح.</p>
+              <p>لم تجد الرسالة؟ تحقق من مجلد البريد العشوائي (Spam). وإن لم يكن لحسابك بريد إلكتروني — كحسابات الطلاب بكود — فاطلب من مسؤول المدرسة رابط إعادة تعيين كلمة المرور وأرسله لك عبر واتساب.</p>
             </div>
 
             <Link 
@@ -128,7 +134,7 @@ export default function ForgotPasswordPage() {
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">نسيت كلمة المرور؟</h1>
             <p className="mt-2 text-ink-500 leading-relaxed">
-              لا تقلق. أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.
+              لا تقلق. أدخل البريد الإلكتروني أو رقم الجوال أو كود الطالب، وسنرسل رابط إعادة تعيين كلمة المرور إلى بريدك إن وُجد.
             </p>
           </div>
 
@@ -138,12 +144,16 @@ export default function ForgotPasswordPage() {
             noValidate
           >
             <Input
-              label="البريد الإلكتروني"
-              type="email"
-              autoComplete="email"
-              placeholder="name@school.com"
-              error={errors.email?.message}
-              {...register("email")}
+              label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="name@school.com أو 05xxxxxxxx أو كود الطالب"
+              hint="إن لم يكن لحسابك بريد إلكتروني، اطلب رابط إعادة التعيين من مسؤول المدرسة."
+              error={errors.identifier?.message}
+              {...register("identifier")}
             />
 
             {mutation.isError && (

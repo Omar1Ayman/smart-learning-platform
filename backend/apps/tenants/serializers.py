@@ -22,7 +22,7 @@ class TenantSignupSerializer(serializers.Serializer):
 
     def validate_owner_email(self, value):
         value = value.lower()
-        if User.objects.filter(email=value).exists():
+        if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("هذا البريد الإلكتروني مستخدم بالفعل.")
         return value
 

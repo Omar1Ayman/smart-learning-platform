@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
+import { userContactLabel } from "@/lib/utils/identity";
 
 interface NavItem {
   href: string;
@@ -67,7 +68,7 @@ export function PlatformNav() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-sm font-bold text-ink">إدارة المنصة</p>
-              <p className="truncate text-[10px] text-ink-400"> {user?.email ?? "—"}</p>
+              <p dir="ltr" className="truncate text-start text-[10px] text-ink-400">{user ? userContactLabel(user) : "—"}</p>
             </div>
           </div>
         </div>
@@ -107,7 +108,7 @@ export function PlatformNav() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-ink">إدارة المنصة</p>
-            <p className="truncate text-[10px] text-ink-400">{user?.email ?? "—"}</p>
+            <p dir="ltr" className="truncate text-start text-[10px] text-ink-400">{user ? userContactLabel(user) : "—"}</p>
           </div>
           <ThemeToggle />
           <button
