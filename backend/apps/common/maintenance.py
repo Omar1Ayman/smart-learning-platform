@@ -100,4 +100,18 @@ class MaintenanceView(APIView):
             rows = list(qs.values("slug", "name"))
             deleted, _ = qs.delete()
             return Response({"deleted_tenants": rows, "deleted_rows": deleted})
+        if action == "cache_test":
+            from django.core.cache import cache
+            from django.db import connection
+
+            tables = connection.introspection.table_names()
+            cache.set("maint-probe", "ok", 60)
+            return Response(
+                {
+                    "cache_table_exists": "django_cache" in tables,
+                    "cache_roundtrip": cache.get("maint-probe"),
+                    "xff": request.META.get("HTTP_X_FORWARDED_FOR"),
+                    "remote_addr": request.META.get("REMOTE_ADDR"),
+                }
+            )
         return Response({"detail": "unknown action"}, status=400)
