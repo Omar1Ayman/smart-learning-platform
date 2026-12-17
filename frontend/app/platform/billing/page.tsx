@@ -649,12 +649,19 @@ export default function PlatformBillingPage() {
     setDrafts((current) => ({
       ...current,
       [tenantId]: {
-        ...(current[tenantId] ?? {
-          plan_key:
-            tenants.find((tenant) => tenant.id === tenantId)?.plan_key ?? "free",
-          status: "ACTIVE",
-          trial_days: "14",
-        }),
+        ...(current[tenantId] ??
+          (() => {
+            const tenant = tenants.find((t) => t.id === tenantId);
+            return {
+              plan_key: tenant?.plan_key ?? "free",
+              status:
+                tenant?.subscription_status === "IMPLICIT_FREE" ||
+                !tenant?.subscription_status
+                  ? "ACTIVE"
+                  : tenant.subscription_status,
+              trial_days: "14",
+            };
+          })()),
         ...patch,
       },
     }));

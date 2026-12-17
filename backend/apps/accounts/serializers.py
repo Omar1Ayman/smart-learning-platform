@@ -88,6 +88,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_active",
             "student_code",
             "password_setup_pending",
+            "invitation_url",
             "created_at",
             "assignments_count",
             "current_grade_name",

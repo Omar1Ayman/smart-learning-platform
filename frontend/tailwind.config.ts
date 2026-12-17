@@ -37,6 +37,7 @@ const config: Config = {
         success: { DEFAULT: "#10B981", light: "#34D399", dark: "#047857" },
         warning: { DEFAULT: "#F59E0B", light: "#FCD34D", dark: "#B45309" },
         danger: { DEFAULT: "#EF4444", light: "#F87171", dark: "#B91C1C" },
+        info: { DEFAULT: "#0EA5E9", light: "#38BDF8", dark: "#0369A1" },
       },
       fontFamily: {
         sans: ["var(--font-plex-arabic)", "system-ui", "sans-serif"],

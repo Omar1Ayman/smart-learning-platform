@@ -175,7 +175,8 @@ export default function TenantDetailPage({
           <div className="flex flex-1 flex-col gap-1.5">
             <label className="text-xs text-ink-400">كلمة المرور الجديدة</label>
             <input
-              type="text"
+              type="password"
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="10 أحرف على الأقل"
