@@ -114,4 +114,18 @@ class MaintenanceView(APIView):
                     "remote_addr": request.META.get("REMOTE_ADDR"),
                 }
             )
+        if action == "throttle_debug":
+            from django.conf import settings
+            from django.db import connection
+
+            with connection.cursor() as cur:
+                cur.execute("SELECT cache_key FROM django_cache LIMIT 50")
+                keys = [r[0] for r in cur.fetchall()]
+            return Response(
+                {
+                    "rates": settings.REST_FRAMEWORK.get("DEFAULT_THROTTLE_RATES"),
+                    "num_proxies": settings.REST_FRAMEWORK.get("NUM_PROXIES"),
+                    "cache_keys": keys,
+                }
+            )
         return Response({"detail": "unknown action"}, status=400)
