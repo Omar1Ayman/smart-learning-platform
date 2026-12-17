@@ -51,7 +51,7 @@ export default function PlatformAuditPage() {
           }}
           placeholder="ابحث بالإجراء أو المستخدم أو المؤسسة..."
           aria-label="البحث في سجل المنصة"
-          className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-96"
+          className="w-full rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm sm:w-96"
         />
       </div>
 

@@ -78,7 +78,7 @@ export default function StudentCardPage({
             إعداد البيانات.
           </p>
           {canWrite && (
-            <details className="p-3 mt-4 text-xs rounded-lg bg-white/60 text-ink-700">
+            <details className="p-3 mt-4 text-xs rounded-lg bg-paper-elevated/60 text-ink-700">
               <summary className="font-medium cursor-pointer">
                 تفاصيل تقنية (للمسؤول)
               </summary>

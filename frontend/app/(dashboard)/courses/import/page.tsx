@@ -141,7 +141,7 @@ export default function ImportCurriculumPage() {
               setFile(e.target.files?.[0] ?? null);
               setPreview(null);
             }}
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
           />
 
           {file && !preview && (

@@ -637,7 +637,7 @@ function Toggle({
 }) {
   return (
     <label
-      className={`flex items-start justify-between gap-4 rounded-lg border border-line bg-white p-3 transition-colors ${
+      className={`flex items-start justify-between gap-4 rounded-lg border border-line bg-paper-elevated p-3 transition-colors ${
         disabled
           ? "cursor-not-allowed opacity-60"
           : "cursor-pointer hover:bg-ink-50/30"

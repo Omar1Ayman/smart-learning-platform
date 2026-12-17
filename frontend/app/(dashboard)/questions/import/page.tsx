@@ -165,7 +165,7 @@ export default function ImportQuestionsPage() {
               setFile(e.target.files?.[0] ?? null);
               setPreview(null);
             }}
-            className="px-3 py-2 text-sm bg-white border rounded-lg border-line"
+            className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg border-line"
           />
 
           {file && !preview && (

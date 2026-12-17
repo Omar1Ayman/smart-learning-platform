@@ -71,7 +71,7 @@ export function SetupProgressCard() {
         </div>
 
         {next && (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-white/70 p-3">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-paper-elevated/70 p-3">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-ink-400">الخطوة التالية</p>
               <p className="mt-0.5 text-sm font-medium text-ink">{next.label}</p>

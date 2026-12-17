@@ -733,7 +733,7 @@ export default function PlatformBillingPage() {
               setPage(1);
             }}
             placeholder="ابحث باسم المؤسسة أو البريد..."
-            className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-80"
+            className="w-full rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm sm:w-80"
           />
         </div>
 
@@ -787,7 +787,7 @@ export default function PlatformBillingPage() {
                                 plan_key: event.target.value,
                               })
                             }
-                            className="rounded-lg border border-line bg-white px-2 py-1.5"
+                            className="rounded-lg border border-line bg-paper-elevated px-2 py-1.5"
                           >
                             {activePlans.map((plan) => (
                               <option key={plan.id} value={plan.key}>
@@ -805,7 +805,7 @@ export default function PlatformBillingPage() {
                                   .value as typeof draft.status,
                               })
                             }
-                            className="rounded-lg border border-line bg-white px-2 py-1.5"
+                            className="rounded-lg border border-line bg-paper-elevated px-2 py-1.5"
                           >
                             {SUBSCRIPTION_STATUSES.map((status) => (
                               <option key={status.value} value={status.value}>

@@ -154,6 +154,20 @@ class Command(BaseCommand):
         parser.add_argument("--force", action="store_true", help="Recreate demo schools.")
 
     def handle(self, *args, **opts):
+
+        # Known-password demo accounts (incl. a platform superuser in
+        # reset_and_seed) must never be created against production by
+        # accident. Require an explicit opt-in outside DEBUG.
+        import os
+
+        from django.conf import settings
+
+        if not settings.DEBUG and os.environ.get("ALLOW_DEMO_SEED") != "1":
+            raise CommandError(
+                "Refusing to seed demo data with known passwords while "
+                "DEBUG=False. Set ALLOW_DEMO_SEED=1 only on a disposable "
+                "demo database, never production."
+            )
         if opts["wipe"] and not opts["confirm"]:
             raise CommandError("--wipe requires --confirm")
 

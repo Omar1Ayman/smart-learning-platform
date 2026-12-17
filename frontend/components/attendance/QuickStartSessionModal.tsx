@@ -203,7 +203,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
                     className={`rounded-lg border-2 p-3 text-start transition-all ${
                       active
                         ? "border-ink bg-ink/5"
-                        : "border-line bg-white hover:border-ink/30 hover:bg-ink-50/30"
+                        : "border-line bg-paper-elevated hover:border-ink/30 hover:bg-ink-50/30"
                     }`}
                   >
                     <p className="truncate text-sm font-medium text-ink">
@@ -258,7 +258,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+                  className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -267,7 +267,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+                  className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -276,7 +276,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+                  className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -292,7 +292,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
                 onChange={(e) =>
                   setLateThreshold(parseInt(e.target.value, 10) || 0)
                 }
-                className="w-32 rounded-lg border border-line bg-white px-3 py-2 text-sm"
+                className="w-32 rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
               />
             </div>
           </div>

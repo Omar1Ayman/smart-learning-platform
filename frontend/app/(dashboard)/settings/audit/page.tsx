@@ -216,7 +216,7 @@ function AuditRow({ log, expanded, onToggle }: { log: AuditLogEntry; expanded: b
               ) : (
                 <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {formatted.map((row) => (
-                    <div key={row.key} className="flex flex-col rounded-lg border border-line bg-white p-2.5 shadow-sm">
+                    <div key={row.key} className="flex flex-col rounded-lg border border-line bg-paper-elevated p-2.5 shadow-sm">
                       <dt className="text-[10px] font-semibold text-ink-400 uppercase tracking-wider">{row.label}</dt>
                       <dd className="mt-1 text-sm font-medium text-ink truncate">{row.value}</dd>
                     </div>

@@ -297,7 +297,7 @@ export function CommandPalette() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label="لوحة الأوامر"
         className="w-full max-w-2xl overflow-hidden border bg-paper-elevated rounded-card-lg border-line shadow-modal animate-fade-in-scale"
         onClick={(e) => e.stopPropagation()}
       >

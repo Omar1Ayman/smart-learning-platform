@@ -66,6 +66,7 @@ from .sessions import (
     create_session,
     get_session_from_jti,
     get_session_from_jti_id,
+    revoke_all_refresh_tokens,
     revoke_all_sessions,
     revoke_session,
     rotate_session,
@@ -317,6 +318,12 @@ class PasswordResetConfirmView(APIView):
         user = serializer.validated_data["user"]
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])
+        # A reset is the recovery path for a possibly-compromised
+        # account: every existing refresh token/session must die here,
+        # not live out its 7-day lifetime (ChangePasswordView already
+        # revokes other sessions; reset must revoke ALL of them).
+        revoke_all_refresh_tokens(user, reason="password_reset")
+        log_action(actor=user, tenant=user.tenant, action="user.password_reset", obj=user)
         return Response({"detail": "تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول."})
 
 

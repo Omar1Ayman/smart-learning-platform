@@ -407,7 +407,7 @@ export default function TeacherAssignmentsPage() {
                   <th className="px-4 py-3 font-medium text-start">المعلم</th>
                   <th className="px-4 py-3 font-medium text-start">المادة</th>
                   <th className="px-4 py-3 font-medium text-start">النطاق</th>
-                  <th className="w-12 px-2 py-3" aria-label="actions" />
+                  <th className="w-12 px-2 py-3" aria-label="إجراءات" />
                 </tr>
               </thead>
               <tbody>

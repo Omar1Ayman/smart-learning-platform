@@ -79,7 +79,7 @@ export function Step1BasicInfo({ form }: { form: UseFormReturn<WizardBasicInfo> 
       <div className="flex flex-col gap-1.5">
         <label className="text-sm font-medium text-ink-700">نوع الامتحان</label>
         <select
-          className="px-3 py-2 text-sm bg-white border rounded-lg outline-none border-line focus:border-ink"
+          className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink"
           {...register("assessment_type")}
         >
           <option value="">اختر النوع...</option>
@@ -191,7 +191,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
               return (
                 <li
                   key={link.id}
-                  className="flex items-start gap-3 p-3 bg-white border rounded-lg border-line"
+                  className="flex items-start gap-3 p-3 bg-paper-elevated border rounded-lg border-line"
                 >
                   <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
                     {idx + 1}
@@ -218,7 +218,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
             <select
               value={bankId}
               onChange={(e) => setBankId(e.target.value)}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs"
+              className="rounded-lg border border-line bg-paper-elevated px-3 py-1.5 text-xs"
             >
               <option value="">كل البنوك</option>
               {(banks?.results ?? []).map((b) => (
@@ -383,7 +383,7 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
           {targets!.results.map((t) => (
             <li
               key={t.id}
-              className="flex items-center justify-between p-3 bg-white border rounded-lg border-line"
+              className="flex items-center justify-between p-3 bg-paper-elevated border rounded-lg border-line"
             >
               <span className="text-sm text-ink-700">{TARGET_LABEL[t.target_type]}</span>
               <Button variant="ghost" onClick={() => handleRemove(t.id)}>
@@ -405,7 +405,7 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
                 setType(e.target.value as AssessmentTargetLink["target_type"]);
                 setEntityId("");
               }}
-              className="px-3 py-2 text-sm bg-white border rounded-lg border-line"
+              className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg border-line"
             >
               <option value="TENANT">كل المؤسسة</option>
               <option value="STAGE">مرحلة</option>
@@ -421,7 +421,7 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
               <select
                 value={entityId}
                 onChange={(e) => setEntityId(e.target.value)}
-                className="min-w-[220px] rounded-lg border border-line bg-white px-3 py-2 text-sm"
+                className="min-w-[220px] rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
               >
                 <option value="">اختر...</option>
 
@@ -547,7 +547,7 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
               type="number"
               min={0}
               placeholder="مثال: 30"
-              className="px-3 py-2 text-sm bg-white border rounded-lg outline-none border-line focus:border-ink"
+              className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink"
               {...register("late_entry_minutes")}
             />
             <p className="text-[11px] text-ink-400">
@@ -562,7 +562,7 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
               type="number"
               min={0}
               placeholder="مثال: 10"
-              className="px-3 py-2 text-sm bg-white border rounded-lg outline-none border-line focus:border-ink"
+              className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink"
               {...register("entry_cutoff_minutes")}
             />
             <p className="text-[11px] text-ink-400">

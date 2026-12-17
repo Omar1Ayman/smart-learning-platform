@@ -18,7 +18,7 @@ import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "منصة التعلم الذكية",
+  title: { default: "منصة التعلم الذكية", template: "%s | منصة التعلم الذكية" },
   description: "منصة تعليمية متعددة المستأجرين للمدرسين والمراكز التعليمية والمدارس",
 };
 

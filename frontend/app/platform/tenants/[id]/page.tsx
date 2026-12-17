@@ -132,7 +132,7 @@ export default function TenantDetailPage({
             <select
               value={newStatus}
               onChange={(e) => setNewStatus(e.target.value as PlatformTenantStatus)}
-              className="min-w-[150px] rounded-lg border border-line bg-white px-3 py-2 text-sm"
+              className="min-w-[150px] rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
             >
               <option value="">اختر...</option>
               {STATUS_OPTIONS.filter((s) => s !== tenant.status).map((s) => (
@@ -197,7 +197,8 @@ export default function TenantDetailPage({
         <h2 className="mb-3 font-display text-base font-bold text-ink">
           المستخدمون ({tenant.users.length})
         </h2>
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[520px] text-sm">
           <thead className="border-b border-line bg-ink-50 text-start text-ink-700">
             <tr>
               <th className="px-3 py-2 text-start font-medium">البريد</th>
@@ -209,7 +210,7 @@ export default function TenantDetailPage({
           <tbody>
             {tenant.users.map((u) => (
               <tr key={u.id} className="border-b border-line last:border-0">
-                <td className="px-3 py-2 text-ink">{u.email}</td>
+                <td className="px-3 py-2 text-ink" dir="ltr">{u.email}</td>
                 <td className="px-3 py-2 text-ink-400">{u.role}</td>
                 <td className="px-3 py-2 text-ink-400">
                   {[u.first_name, u.last_name].filter(Boolean).join(" ") || "—"}
@@ -225,6 +226,7 @@ export default function TenantDetailPage({
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

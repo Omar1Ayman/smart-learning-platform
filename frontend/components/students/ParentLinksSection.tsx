@@ -261,7 +261,7 @@ function AddParentLinkModal({
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
-                className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
+                className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
               >
                 <option value="">اختر ولي أمر...</option>
                 {(parents?.results ?? []).map((p) => (

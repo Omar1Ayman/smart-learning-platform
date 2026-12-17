@@ -103,7 +103,7 @@ export default function PlatformUsersPage() {
           }}
           placeholder="ابحث بالبريد أو الاسم أو المؤسسة..."
           aria-label="البحث في المستخدمين"
-          className="ms-auto w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-80"
+          className="ms-auto w-full rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm sm:w-80"
         />
       </div>
 

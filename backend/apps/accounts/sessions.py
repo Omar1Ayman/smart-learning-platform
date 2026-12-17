@@ -130,6 +130,21 @@ def revoke_all_sessions(user, except_jti: str | None = None, reason: str = "user
     return len(sessions)
 
 
+def revoke_all_refresh_tokens(user, reason: str = "password_reset") -> int:
+    """Revoke every session AND blacklist every outstanding refresh token.
+
+    Session rows alone are not enough: tokens issued before session
+    tracking existed (or by paths that never created a session row)
+    would otherwise stay valid for their full 7-day lifetime after a
+    password reset — exactly when the account may be compromised.
+    Returns the number of sessions revoked.
+    """
+    count = revoke_all_sessions(user, reason=reason)
+    for outstanding in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=outstanding)
+    return count
+
+
 def get_session_from_jti(user, jti: str) -> UserSession | None:
     """Look up a session by (User instance, jti)."""
     if not jti:

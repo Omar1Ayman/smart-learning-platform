@@ -492,7 +492,7 @@ function StaffEnrollmentsPage() {
                   <th className="px-4 py-3 font-medium text-start">
                     تاريخ التسجيل
                   </th>
-                  <th className="w-12 px-2 py-3" aria-label="actions" />
+                  <th className="w-12 px-2 py-3" aria-label="إجراءات" />
                 </tr>
               </thead>
               <tbody>

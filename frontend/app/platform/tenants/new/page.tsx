@@ -120,7 +120,7 @@ export default function NewTenantPage() {
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-ink-700">الحالة المبدئية</label>
             <select
-              className="rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink"
+              className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink"
               {...register("status")}
             >
               <option value="TRIAL">تجريبي</option>

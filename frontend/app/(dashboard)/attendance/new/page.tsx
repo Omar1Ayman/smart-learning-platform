@@ -200,7 +200,7 @@ export default function NewAttendanceSessionPage() {
           <textarea
             rows={2}
             placeholder="مثال: مراجعة الوحدة الثالثة"
-            className="px-3 py-2 text-sm bg-white border rounded-lg outline-none border-line focus:border-ink focus:ring-2 focus:ring-ink/10"
+            className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink focus:ring-2 focus:ring-ink/10"
             {...register("notes")}
           />
         </div>

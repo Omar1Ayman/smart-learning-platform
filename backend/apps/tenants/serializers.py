@@ -1,3 +1,5 @@
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
@@ -23,6 +25,17 @@ class TenantSignupSerializer(serializers.Serializer):
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("هذا البريد الإلكتروني مستخدم بالفعل.")
         return value
+
+    def validate(self, attrs):
+        # Full AUTH_PASSWORD_VALIDATORS (common/numeric/similarity), not
+        # just min_length — signup creates the tenant OWNER, the most
+        # privileged account in the tenant.
+        candidate = User(email=attrs.get("owner_email", ""))
+        try:
+            validate_password(attrs["owner_password"], user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"owner_password": list(exc.messages)})
+        return attrs
 
     @transaction.atomic
     def create(self, validated_data):

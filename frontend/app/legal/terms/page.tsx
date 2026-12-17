@@ -6,6 +6,13 @@ import {
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "الشروط والأحكام",
+  description: "شروط استخدام منصة التعلم الذكية للمدارس والمراكز التعليمية.",
+};
+
 const SECTIONS = [
   { id: "acceptance", title: "1. قبول الشروط" },
   { id: "accounts", title: "2. الحسابات والتسجيل" },

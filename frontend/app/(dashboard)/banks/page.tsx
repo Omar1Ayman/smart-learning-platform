@@ -385,7 +385,7 @@ export default function QuestionBanksPage() {
                 <th className="px-4 py-3 font-medium text-start">الأسئلة</th>
                 <th className="px-4 py-3 font-medium text-start">بواسطة</th>
                 <th className="px-4 py-3 font-medium text-start">تاريخ الإنشاء</th>
-                <th className="w-12 px-2 py-3" aria-label="actions" />
+                <th className="w-12 px-2 py-3" aria-label="إجراءات" />
               </tr>
             </thead>
             <tbody>
@@ -483,7 +483,7 @@ export default function QuestionBanksPage() {
           <select
             value={moveDestination}
             onChange={(e) => setMoveDestination(e.target.value)}
-            className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+            className="w-full rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
           >
             <option value="" disabled>اختر بنك الهدف...</option>
             {moveOptions.map(b => (

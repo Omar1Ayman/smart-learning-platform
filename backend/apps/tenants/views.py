@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.accounts.sessions import create_session
 from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
@@ -32,6 +33,10 @@ class TenantSignupView(generics.CreateAPIView):
         result = serializer.save()
         data = serializer.to_representation(result)
         refresh = data.pop("refresh")
+        # Track the signup session like a login session, so it can be
+        # listed/revoked and dies on password reset/change.
+        session = create_session(result["user"], refresh, request)
+        data["session_id"] = str(session.id)
         response = Response(data, status=status.HTTP_201_CREATED)
         response.set_cookie(
             key=settings.REFRESH_TOKEN_COOKIE_NAME,
@@ -177,30 +182,10 @@ class PublicSchoolView(APIView):
         from apps.academics.models import Grade
         from apps.tenants.models import Tenant
 
+        # Read-only: an anonymous GET must never create a tenant
+        # (slug-squatting / unauthenticated DB write). A demo tenant
+        # must be created deliberately via signup/seed, not by a probe.
         t = Tenant.objects.filter(slug=slug).first()
-        if t is None and slug == "nile-international":
-            t, _ = Tenant.objects.get_or_create(
-                slug=slug,
-                defaults={
-                    "name": "مدرسة النيل الدولية (مثال)",
-                    "status": Tenant.Status.ACTIVE,
-                    "contact_email": "oa10003000@gmail.com",
-                    "settings": {
-                        "public_site": {
-                            "enabled": True,
-                            "tagline": "صفحة مثال لمدرسة على المنصة",
-                            "about": "هذه صفحة تعريفية تجريبية توضح كيف تظهر صفحة مدرستك على المنصة.",
-                            "phone": "",
-                            "address": "القاهرة، مصر",
-                            "show_classes": True,
-                            "announcements": [
-                                {"title": "التسجيل مفتوح", "detail": "باب التسجيل للعام الدراسي الجديد مفتوح الآن."}
-                            ],
-                            "staff": [],
-                        }
-                    },
-                },
-            )
         site = _public_site(t) if t else None
         if t is None or not t.is_operational() or not site["enabled"]:
             return Response(

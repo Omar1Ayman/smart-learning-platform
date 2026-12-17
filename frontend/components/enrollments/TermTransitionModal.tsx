@@ -130,7 +130,7 @@ export function TermTransitionModal({
             value={targetTermId}
             onChange={(e) => setTargetTermId(e.target.value)}
             disabled={termsLoading}
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+            className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
           >
             <option value="">
               {termsLoading ? "جارٍ التحميل..." : "اختر الترم..."}
@@ -157,7 +157,7 @@ export function TermTransitionModal({
             value={targetGroupId}
             onChange={(e) => setTargetGroupId(e.target.value)}
             disabled={groupsLoading}
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+            className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
           >
             <option value="">
               {groupsLoading ? "جارٍ التحميل..." : "اختر المجموعة..."}

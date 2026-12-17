@@ -6,6 +6,13 @@ import {
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "سياسة الخصوصية",
+  description: "كيف تجمع منصة التعلم الذكية البيانات وتستخدمها وتحميها.",
+};
+
 const SECTIONS = [
   { id: "who-we-are", title: "1. من نحن" },
   { id: "data-collect", title: "2. البيانات التي نجمعها" },
