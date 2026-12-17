@@ -62,7 +62,11 @@ if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":  # noqa: F
         "Set EMAIL_BACKEND, EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD "
         "in your environment (see .env.production.example)."
     )
-if not EMAIL_HOST or not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD:  # noqa: F405
+# Explicit opt-in: EMAIL_BACKEND=...locmem.EmailBackend disables outbound
+# email (e.g. before SMTP credentials exist). Password-reset emails will
+# not be delivered until a real SMTP backend is configured.
+EMAIL_DISABLED = EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend"  # noqa: F405
+if not EMAIL_DISABLED and (not EMAIL_HOST or not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD):  # noqa: F405
     raise RuntimeError(
         "EMAIL_HOST, EMAIL_HOST_USER, and EMAIL_HOST_PASSWORD must be set in production."
     )
