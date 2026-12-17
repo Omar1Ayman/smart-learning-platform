@@ -70,6 +70,7 @@ class AttemptViewSet(TenantScopedViewSet):
     """
 
     queryset = ExamAttempt.objects.all()
+    list_select_related = ("tenant", "assessment", "student")
     permission_classes = [IsAuthenticated, IsTenantMember]
     http_method_names = ["get", "post"]
     filterset_fields = ["assessment", "student", "status"]

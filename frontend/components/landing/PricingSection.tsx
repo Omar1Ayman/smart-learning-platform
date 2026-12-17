@@ -138,7 +138,7 @@ export function PricingSection() {
             </button>
             <Link
               href="/request-demo"
-              className="mt-4 inline-flex rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white"
+              className="mt-4 inline-flex rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper"
             >
               تواصل معنا
             </Link>

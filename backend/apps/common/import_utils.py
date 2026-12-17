@@ -51,13 +51,34 @@ def _read_csv(raw_bytes: bytes) -> list[dict]:
                 "تحقق من الفواصل داخل الخلايا. "
                 'استخدم علامات التنصيص "..." إذا احتجت لكتابة فاصلة داخل خلية.'
             )
+        if len(rows) >= MAX_IMPORT_ROWS:
+            raise ValueError(f"عدد الصفوف يتجاوز الحد ({MAX_IMPORT_ROWS}).")
         rows.append({(k or "").strip().lower(): (v or "").strip() for k, v in r.items()})
     return rows
+
+
+MAX_XLSX_UNCOMPRESSED = 60 * 1024 * 1024  # a real 10 MB .xlsx expands to a few MB of XML
+MAX_IMPORT_ROWS = 50_000
+
+
+def _check_zip_bomb(raw_bytes: bytes) -> None:
+    """Reject .xlsx files that are tiny on disk but expand to huge XML (zip bomb), or that
+    are not a valid zip at all."""
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes)) as z:
+            total = sum(i.file_size for i in z.infolist())
+    except zipfile.BadZipFile as exc:
+        raise ValueError("ملف Excel غير صالح.") from exc
+    if total > MAX_XLSX_UNCOMPRESSED:
+        raise ValueError("ملف Excel كبير جدًا بعد فك الضغط.")
 
 
 def _read_xlsx(raw_bytes: bytes) -> list[dict]:
     from openpyxl import load_workbook
 
+    _check_zip_bomb(raw_bytes)
     wb = load_workbook(io.BytesIO(raw_bytes), read_only=True, data_only=True)
     ws = wb.active
     it = ws.iter_rows(values_only=True)
@@ -69,6 +90,8 @@ def _read_xlsx(raw_bytes: bytes) -> list[dict]:
     for raw in it:
         if raw is None or all(c is None or str(c).strip() == "" for c in raw):
             continue
+        if len(rows) >= MAX_IMPORT_ROWS:
+            raise ValueError(f"عدد الصفوف يتجاوز الحد ({MAX_IMPORT_ROWS}).")
         rows.append(
             {
                 headers[i]: (str(v).strip() if v is not None else "")

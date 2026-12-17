@@ -21,6 +21,30 @@ interface LoginResponse {
   twofa_token?: string;
 }
 
+function ClassroomScene() {
+  return (
+    <svg viewBox="0 0 400 200" className="mb-8 w-full max-w-sm" role="img" aria-label="سبورة فصل دراسي" fill="none">
+      <rect x="20" y="10" width="360" height="130" rx="10" fill="#1f4a3d" stroke="#c98f3a" strokeWidth="8" />
+      <rect x="20" y="132" width="360" height="12" rx="3" fill="#a86f2a" />
+      <text x="130" y="62" textAnchor="middle" fill="#fff" fillOpacity=".9" fontSize="30" fontFamily="sans-serif">أ  ب  ج  د</text>
+      <text x="130" y="104" textAnchor="middle" fill="#fde68a" fillOpacity=".9" fontSize="26" fontFamily="sans-serif">١ + ٢ = ٣</text>
+      <path d="M250 40c20-14 44-14 62 0M260 84l50-20M270 100h60" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round" />
+      <rect x="300" y="128" width="26" height="6" rx="2" fill="#fff" />
+      <g>
+        <rect x="40" y="160" width="70" height="8" rx="3" fill="#f59e0b" />
+        <rect x="48" y="168" width="6" height="26" fill="#f59e0b" />
+        <rect x="96" y="168" width="6" height="26" fill="#f59e0b" />
+        <rect x="170" y="160" width="70" height="8" rx="3" fill="#10b981" />
+        <rect x="178" y="168" width="6" height="26" fill="#10b981" />
+        <rect x="226" y="168" width="6" height="26" fill="#10b981" />
+        <rect x="300" y="160" width="70" height="8" rx="3" fill="#3b82f6" />
+        <rect x="308" y="168" width="6" height="26" fill="#3b82f6" />
+        <rect x="356" y="168" width="6" height="26" fill="#3b82f6" />
+      </g>
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
@@ -100,17 +124,18 @@ export default function LoginPage() {
     <main className="flex min-h-screen bg-paper">
 
       {/* ============ LEFT SIDE: Branding Panel (Desktop Only) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-ink p-12 text-paper relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-brand-navy p-12 text-white relative overflow-hidden">
+        <div className="school-stripe absolute inset-x-0 top-0 h-1.5" aria-hidden="true" />
         {/* Abstract Background Glow */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-accent/20 blur-[120px] rounded-full pointer-events-none" />
 
         {/* Logo & Back Link */}
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-paper text-ink shadow-sm">
+            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-accent text-[#16244a] shadow-sm">
               ت
             </span>
-            <span className="text-xl font-bold font-display text-paper">
+            <span className="text-xl font-bold font-display text-white">
               منصة التعلم الذكية
             </span>
           </Link>
@@ -118,10 +143,11 @@ export default function LoginPage() {
 
         {/* Value Proposition */}
         <div className="relative z-10 max-w-md">
+          <ClassroomScene />
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
             مرحباً بعودتك إلى <br /> مستقبل التعليم.
           </h2>
-          <p className="text-paper/70 text-lg leading-relaxed mb-8">
+          <p className="text-white/70 text-lg leading-relaxed mb-8">
             أدر امتحاناتك، تابع طلابك، وحلّل أداء مؤسستك من لوحة تحكم واحدة متكاملة.
           </p>
 
@@ -131,7 +157,7 @@ export default function LoginPage() {
               "تقارير لحظية دقيقة",
               "دعم فني بالعربية 24/7"
             ].map((feature) => (
-              <div key={feature} className="flex items-center gap-3 text-paper/90">
+              <div key={feature} className="flex items-center gap-3 text-white/90">
                 <CheckCircle2 className="text-accent" size={20} />
                 <span>{feature}</span>
               </div>
@@ -140,7 +166,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 flex items-center gap-2 text-sm text-paper/50">
+        <div className="relative z-10 flex items-center gap-2 text-sm text-white/50">
           <ShieldCheck size={16} />
           <span>نظام آمن ومشفر بالكامل (256-bit SSL)</span>
         </div>

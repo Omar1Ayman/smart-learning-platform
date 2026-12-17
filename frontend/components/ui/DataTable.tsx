@@ -375,7 +375,7 @@ export function DataTable<T extends { id: string }>({
                       );
                     })}
                     {rowActions && (
-                      <th className="w-12 px-2 py-3" aria-label="actions" />
+                      <th className="w-12 px-2 py-3" aria-label="إجراءات" />
                     )}
                   </tr>
                 </thead>

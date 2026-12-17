@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: smart-learning-backend
+Version: 0.1.0
+Requires-Python: >=3.11
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-django; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: factory-boy; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: mypy; extra == "dev"
+Requires-Dist: django-stubs; extra == "dev"
+Requires-Dist: pip-audit; extra == "dev"

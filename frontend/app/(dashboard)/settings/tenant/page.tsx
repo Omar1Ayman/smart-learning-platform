@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { PublicSiteEditor } from "@/components/settings/PublicSiteEditor";
 import { Input } from "@/components/ui/Input";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
@@ -14,6 +15,7 @@ import {
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { TenantBranding, TenantPermissions, TenantSettings } from "@/types";
 import { useAuthStore } from "@/lib/auth/store";
+import { Glyph } from "@/components/ui/Glyph";
 
 const SECTION_NAV = [
   { id: "branding", label: "الهوية البصرية", icon: "🎨" },
@@ -185,14 +187,14 @@ export default function TenantSettingsPage() {
             isReadOnly ? "bg-info/10 text-info" : "bg-success/10 text-success"
           }`}
         >
-          {isReadOnly ? "👁️ وضع القراءة فقط" : "✏️ وضع التحرير الكامل"}
+          {isReadOnly ? "وضع القراءة فقط" : "وضع التحرير الكامل"}
         </span>
       </div>
 
       {/* Read-only banner */}
       {isReadOnly && (
         <div className="rounded-xl border border-info/30 bg-info/5 p-4 flex items-start gap-3">
-          <span className="text-2xl">🔒</span>
+          <Glyph name="🔒" size={26} className="text-ink-500" />
           <div>
             <p className="text-sm font-semibold text-info">وضع القراءة فقط</p>
             <p className="mt-1 text-xs text-ink-700 leading-relaxed">
@@ -212,7 +214,7 @@ export default function TenantSettingsPage() {
               href={`#${s.id}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-3 py-1.5 text-xs font-medium text-ink-600 hover:border-accent/40 hover:text-accent-dark transition-colors"
             >
-              <span>{s.icon}</span>
+              <Glyph name={s.icon} size={16} />
               {s.label}
             </a>
           ))}
@@ -224,7 +226,7 @@ export default function TenantSettingsPage() {
        {/* ============ Branding ============ */}
 <section id="branding" className="card p-6 lg:col-span-2 scroll-mt-24">
   <div className="flex items-start gap-3 mb-4">
-    <span className="text-2xl">🏫</span>
+    <Glyph name="🏫" size={26} className="text-ink-500" />
     <div>
       <h2 className="text-lg font-bold font-display text-ink">بيانات المؤسسة والهوية البصرية</h2>
       <p className="text-xs text-ink-400">
@@ -235,7 +237,7 @@ export default function TenantSettingsPage() {
 
   {/* تنبيه بتأثير تغيير الاسم */}
   <div className="mb-4 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-ink-700">
-    ⚠️ <strong>تنبيه:</strong> تغيير اسم المؤسسة سيظهر فوراً في الـ Sidebar والـ Topbar وجميع الإيميلات.
+    <strong>تنبيه:</strong> تغيير اسم المؤسسة سيظهر فوراً في الـ Sidebar والـ Topbar وجميع الإيميلات.
   </div>
 
   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -300,11 +302,12 @@ export default function TenantSettingsPage() {
     </div>
   </div>
 </section>
+      {!isReadOnly && <PublicSiteEditor />}
 
         {/* ============ Exam Policy ============ */}
         <section id="exam" className="card p-6 scroll-mt-24">
           <div className="flex items-start gap-3 mb-4">
-            <span className="text-2xl">📝</span>
+            <Glyph name="📝" size={26} className="text-ink-500" />
             <div>
               <h2 className="text-lg font-bold font-display text-ink">سياسات الامتحانات</h2>
               <p className="text-xs text-ink-400">تنطبق على كل الامتحانات في المؤسسة.</p>
@@ -437,7 +440,7 @@ export default function TenantSettingsPage() {
         {/* ============ Question Policy ============ */}
         <section id="question" className="card p-6 scroll-mt-24">
           <div className="flex items-start gap-3 mb-4">
-            <span className="text-2xl">❓</span>
+            <Glyph name="❓" size={26} className="text-ink-500" />
             <div>
               <h2 className="text-lg font-bold font-display text-ink">سياسات الأسئلة</h2>
               <p className="text-xs text-ink-400">تحكم في workflow المراجعة للأسئلة.</p>
@@ -475,7 +478,7 @@ export default function TenantSettingsPage() {
         {/* ============ Content Policy ============ */}
         <section id="content" className="card p-6 scroll-mt-24">
           <div className="flex items-start gap-3 mb-4">
-            <span className="text-2xl">📚</span>
+            <Glyph name="📚" size={26} className="text-ink-500" />
             <div>
               <h2 className="text-lg font-bold font-display text-ink">سياسات المحتوى</h2>
               <p className="text-xs text-ink-400">تحكم في صلاحيات المحتوى والملفات.</p>
@@ -523,7 +526,7 @@ export default function TenantSettingsPage() {
         {/* ============ Notification Policy ============ */}
         <section id="notification" className="card p-6 scroll-mt-24">
           <div className="flex items-start gap-3 mb-4">
-            <span className="text-2xl">🔔</span>
+            <Glyph name="🔔" size={26} className="text-ink-500" />
             <div>
               <h2 className="text-lg font-bold font-display text-ink">الإشعارات</h2>
               <p className="text-xs text-ink-400">تحكم في إرسال الإشعارات عبر البريد.</p>
@@ -559,7 +562,7 @@ export default function TenantSettingsPage() {
         {/* ============ Role Permissions ============ */}
         <section id="permissions" className="card p-6 lg:col-span-2 scroll-mt-24">
           <div className="flex items-start gap-3 mb-4">
-            <span className="text-2xl">🛡️</span>
+            <Glyph name="🛡️" size={26} className="text-ink-500" />
             <div>
               <h2 className="text-lg font-bold font-display text-ink">صلاحيات الأدوار</h2>
               <p className="text-xs text-ink-400">

@@ -86,8 +86,11 @@ class TenantBrandingSerializer(serializers.Serializer):
     contact_email = serializers.EmailField(required=False, allow_blank=True)
 
     def validate_primary_color(self, value):
-        if value and not value.startswith("#"):
-            raise serializers.ValidationError("اللون يجب أن يبدأ بـ #.")
+        import re
+
+        # Strict hex: this value is rendered into the public school page.
+        if value and not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise serializers.ValidationError("اللون يجب أن يكون بصيغة #RRGGBB.")
         return value
 
     def validate_name(self, value):
@@ -96,3 +99,27 @@ class TenantBrandingSerializer(serializers.Serializer):
             if len(value) < 2:
                 raise serializers.ValidationError("اسم المؤسسة قصير جداً.")
         return value
+
+
+class _AnnouncementSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=80)
+    detail = serializers.CharField(max_length=160, allow_blank=True, required=False, default="")
+
+
+class _StaffSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=80)
+    role = serializers.CharField(max_length=80, allow_blank=True, required=False, default="")
+
+
+class PublicSiteSerializer(serializers.Serializer):
+    """What a school chooses to show on its public page. Nothing is shown unless
+    `enabled` is true, and staff names are only those typed here (never read from users)."""
+
+    enabled = serializers.BooleanField(required=False)
+    tagline = serializers.CharField(max_length=140, allow_blank=True, required=False)
+    about = serializers.CharField(max_length=800, allow_blank=True, required=False)
+    phone = serializers.CharField(max_length=30, allow_blank=True, required=False)
+    address = serializers.CharField(max_length=200, allow_blank=True, required=False)
+    show_classes = serializers.BooleanField(required=False)
+    announcements = _AnnouncementSerializer(many=True, required=False, max_length=6)
+    staff = _StaffSerializer(many=True, required=False, max_length=8)

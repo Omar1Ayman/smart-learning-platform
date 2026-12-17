@@ -11,7 +11,6 @@ import {
   ClipboardList,
   GraduationCap,
   Layers3,
-  Monitor,
   Play,
   ShieldCheck,
   Sparkles,
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
+import { BulletinBoard, ClassroomHero, TimetablePreview } from "@/components/landing/SchoolScenes";
 import { PricingSection } from "@/components/landing/PricingSection";
 
 const features = [
@@ -64,7 +64,7 @@ const features = [
     title: "إدارة المستخدمين",
     description: "نظّم حسابات الطلاب والمعلمين والمجموعات بما يناسب طبيعة مؤسستك.",
     tag: "إدارة المؤسسة",
-    className: "md:col-span-2",
+    className: "md:col-span-3",
   },
 ];
 
@@ -153,106 +153,10 @@ function SectionHeading({ eyebrow, title, description }: { eyebrow: string; titl
   );
 }
 
-function DashboardPreview() {
+const EDGES = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899"];
+function FeatureCard({ icon: Icon, title, description, tag, className, edge }: (typeof features)[number] & { edge: number }) {
   return (
-    <div className="relative mx-auto w-full max-w-3xl" aria-label="تصور توضيحي للوحة التحكم">
-      <div className="absolute -inset-5 -z-10 rounded-[2rem] bg-accent/15 blur-3xl" />
-      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-2xl shadow-ink/15 sm:rounded-3xl">
-        <div className="flex h-14 items-center justify-between border-b border-line px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink text-white"><GraduationCap size={18} /></span>
-            <span className="text-xs font-bold text-ink sm:text-sm">مساحة المؤسسة</span>
-          </div>
-          <div className="hidden min-w-36 items-center gap-2 rounded-lg border border-line bg-paper-muted px-3 py-2 text-[10px] text-ink-400 sm:flex">
-            <Monitor size={13} /> ابحث في المنصة
-          </div>
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 text-[10px] font-bold text-accent-dark">س</div>
-        </div>
-        <div className="grid min-h-[420px] md:grid-cols-[164px_minmax(0,1fr)]">
-          <aside className="hidden border-e border-line bg-paper-muted/60 p-3 md:block">
-            <p className="mb-3 px-2 text-[9px] font-semibold text-ink-400">القائمة الرئيسية</p>
-            <div className="space-y-1">
-              {[
-                { icon: Monitor, label: "الرئيسية", active: true },
-                { icon: Users, label: "الطلاب" },
-                { icon: ClipboardList, label: "الامتحانات" },
-                { icon: BookOpen, label: "المحتوى" },
-                { icon: BarChart3, label: "التقارير" },
-              ].map((item) => (
-                <div key={item.label} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[10px] ${item.active ? "bg-ink text-white shadow-sm" : "text-ink-500"}`}>
-                  <item.icon size={14} /> {item.label}
-                </div>
-              ))}
-            </div>
-            <div className="mt-8 rounded-xl border border-accent/15 bg-accent/5 p-3">
-              <p className="text-[9px] font-semibold text-ink">السنة الدراسية</p>
-              <p className="mt-1 text-[10px] text-ink-500">2026 – 2027</p>
-              <span className="mt-2 inline-flex items-center gap-1 text-[9px] text-success"><CheckCircle2 size={11} /> نشطة</span>
-            </div>
-          </aside>
-          <div className="min-w-0 bg-[#fbfcfe] p-4 sm:p-6">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-[10px] text-ink-400">الأحد، ١٥ نوفمبر</p>
-                <h3 className="mt-1 text-base font-bold text-ink sm:text-lg">صباح الخير، أ. سارة</h3>
-                <p className="mt-1 text-[10px] text-ink-400">إليك ملخص نشاط مؤسستك لهذا الأسبوع</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-2 text-[9px] font-medium text-ink-500">
-                <CheckCircle2 size={12} className="text-success" /> نظرة عامة
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {[
-                { label: "الطلاب", value: "١٢٨", icon: Users, tone: "bg-blue-50 text-blue-600" },
-                { label: "الامتحانات", value: "٠٨", icon: ClipboardList, tone: "bg-amber-50 text-amber-600" },
-                { label: "المقررات", value: "١٦", icon: BookOpen, tone: "bg-emerald-50 text-emerald-600" },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-xl border border-line bg-white p-3 sm:p-4">
-                  <div className={`mb-3 grid h-8 w-8 place-items-center rounded-lg ${stat.tone}`}><stat.icon size={15} /></div>
-                  <p className="text-base font-bold text-ink sm:text-lg">{stat.value}</p>
-                  <p className="mt-0.5 text-[9px] text-ink-400">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 grid gap-3 lg:grid-cols-[1.15fr_0.85fr]">
-              <div className="rounded-xl border border-line bg-white p-3.5 sm:p-4">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <div><p className="text-[11px] font-bold text-ink">متابعة التقدم</p><p className="mt-1 text-[9px] text-ink-400">ملخص توضيحي للنشاط الأسبوعي</p></div>
-                  <BarChart3 size={16} className="text-accent" />
-                </div>
-                <div className="flex h-24 items-end gap-2 border-b border-line px-1" aria-hidden="true">
-                  {[38, 54, 46, 72, 61, 86, 68].map((height, index) => (
-                    <div key={index} className={`flex-1 rounded-t-md ${index === 5 ? "bg-accent" : "bg-accent/25"}`} style={{ height: `${height}%` }} />
-                  ))}
-                </div>
-                <div className="mt-2 flex justify-between text-[8px] text-ink-400"><span>الأحد</span><span>الثلاثاء</span><span>الخميس</span><span>السبت</span></div>
-              </div>
-              <div className="rounded-xl border border-line bg-white p-3.5 sm:p-4">
-                <div className="mb-3 flex items-center justify-between"><p className="text-[11px] font-bold text-ink">القادم</p><span className="text-[9px] font-medium text-accent-dark">عرض الكل</span></div>
-                <div className="space-y-2.5">
-                  {[
-                    { title: "اختبار الرياضيات", detail: "الصف الأول · اليوم ١١:٠٠", color: "bg-amber-400" },
-                    { title: "مراجعة الواجبات", detail: "الصف الثالث · غدًا", color: "bg-blue-400" },
-                    { title: "حصة العلوم", detail: "المجموعة ب · الخميس", color: "bg-emerald-400" },
-                  ].map((event) => (
-                    <div key={event.title} className="flex items-start gap-2.5 border-b border-line pb-2 last:border-0 last:pb-0">
-                      <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${event.color}`} />
-                      <div className="min-w-0"><p className="truncate text-[9px] font-semibold text-ink">{event.title}</p><p className="mt-0.5 truncate text-[8px] text-ink-400">{event.detail}</p></div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <p className="mt-3 text-center text-[10px] text-ink-400">واجهة توضيحية ببيانات افتراضية</p>
-    </div>
-  );
-}
-function FeatureCard({ icon: Icon, title, description, tag, className }: (typeof features)[number]) {
-  return (
-    <article className={`group rounded-2xl border border-line bg-paper-elevated p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-card-hover sm:p-8 ${className}`}>
+    <article style={{ borderInlineStartWidth: 6, borderInlineStartColor: EDGES[edge % EDGES.length] }} className={`group rounded-2xl border border-line bg-paper-elevated p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-card-hover sm:p-8 ${className}`}>
       <div className="mb-6 flex items-center justify-between">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-white">
           <Icon size={23} aria-hidden="true" />
@@ -276,17 +180,17 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
           <div className="relative z-10 text-start">
             <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-4 py-2 text-xs font-semibold text-accent-dark dark:text-accent-light sm:text-sm">
-              <Sparkles size={15} aria-hidden="true" /> منصة تعليمية للمدارس والمراكز
+              <Sparkles size={15} aria-hidden="true" /> منصة مدرستك الذكية
             </div>
             <h1 className="mt-6 max-w-xl font-display text-4xl font-extrabold leading-[1.3] tracking-tight text-ink sm:text-5xl md:text-6xl">
               علّم بتركيز،
-              <span className="block bg-gradient-to-l from-amber-500 to-yellow-300 bg-clip-text text-transparent">وأدر كل شيء بوضوح</span>
+              <span className="block">وأدر مدرستك <span className="title-marker">بوضوح</span></span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-ink-500 sm:text-lg sm:leading-9">
               الطلاب، المقررات، المحتوى والامتحانات في مساحة واحدة. ابدأ من تنظيم يومك، ثم تابع التقدم والنتائج من لوحة واضحة لفريقك.
             </p>
             <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              <Link href="/signup" className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-ink px-6 py-3 text-sm font-bold text-white shadow-lg shadow-ink/15 transition-all hover:-translate-y-0.5 hover:bg-ink-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+              <Link href="/signup" className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-ink px-6 py-3 text-sm font-bold text-paper shadow-lg shadow-ink/15 transition-all hover:-translate-y-0.5 hover:bg-ink-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
                 ابدأ الآن
                 <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
               </Link>
@@ -294,13 +198,34 @@ export default function LandingPage() {
                 <Play size={16} aria-hidden="true" /> اطلب عرضًا توضيحيًا
               </Link>
             </div>
+            <p className="mt-5 text-sm text-ink-500">
+              أو شاهد <Link href="/s/nile-international" className="font-bold text-accent-dark underline dark:text-accent-light">مثالًا لصفحة مدرسة على المنصة</Link>
+            </p>
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 border-t border-line pt-5 text-xs text-ink-500">
               <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-success" /> صلاحيات حسب الدور</span>
               <span className="inline-flex items-center gap-2"><CheckCircle2 size={15} className="text-success" /> تنظيم من مكان واحد</span>
               <span className="inline-flex items-center gap-2"><GraduationCap size={15} className="text-success" /> تجربة عربية بالكامل</span>
             </div>
           </div>
-          <DashboardPreview />
+          <ClassroomHero />
+        </div>
+        <div className="school-stripe mx-auto mt-14 h-1.5 max-w-7xl rounded-full opacity-80" aria-hidden="true" />
+      </section>
+
+      {/* TIMETABLE + BULLETIN: a real school day */}
+      <section className="py-16 sm:py-24" aria-labelledby="school-day">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent-dark dark:text-accent-light">يوم دراسي كامل</span>
+            <h2 id="school-day" className="font-display text-3xl font-bold leading-tight text-ink sm:text-4xl md:text-5xl">
+              من <span className="title-marker">جدول الحصص</span> إلى لوحة الإعلانات
+            </h2>
+            <p className="mt-5 text-base leading-8 text-ink-500 sm:text-lg">كل ما تعرفه في مدرستك: الجدول الأسبوعي بألوان المواد، والإعلانات المثبّتة، ومتابعة الحضور والامتحانات.</p>
+          </div>
+          <div className="grid items-start gap-8 lg:grid-cols-[1.3fr_1fr]">
+            <TimetablePreview />
+            <BulletinBoard />
+          </div>
         </div>
       </section>
 
@@ -310,7 +235,7 @@ export default function LandingPage() {
           <SectionHeading eyebrow="لمن صُممت المنصة؟" title="حل واحد لاحتياجات تعليمية مختلفة" description="سواء كنت مدرسًا مستقلًا أو تدير مركزًا تعليميًا أو مدرسة، يمكنك التعرف على الأدوات التي تساعدك في تنظيم عملك." />
           <div className="grid gap-5 md:grid-cols-3">
             {audiences.map((audience) => (
-              <article key={audience.title} className="rounded-2xl border border-line bg-paper-elevated p-7 transition-all hover:-translate-y-1 hover:shadow-card-hover">
+              <article key={audience.title} className="notebook-card p-7 ps-10 transition-all hover:-translate-y-1 hover:shadow-card-hover">
                 <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent"><audience.icon size={27} aria-hidden="true" /></div>
                 <h3 className="text-xl font-bold text-ink">{audience.title}</h3>
                 <p className="mt-3 text-sm leading-7 text-ink-500">{audience.description}</p>
@@ -325,7 +250,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <SectionHeading eyebrow="إمكانيات المنصة" title="كل أدواتك التعليمية في مكان واحد" description="بدلًا من توزيع العمل بين أدوات متعددة، اجمع المهام التعليمية والإدارية الأساسية داخل مساحة عمل منظمة." />
           <div className="grid gap-5 md:grid-cols-3">
-            {features.map((feature) => (<FeatureCard key={feature.title} {...feature} />))}
+            {features.map((feature, i) => (<FeatureCard key={feature.title} {...feature} edge={i} />))}
           </div>
         </div>
       </section>
@@ -413,7 +338,7 @@ export default function LandingPage() {
 
       {/* FINAL CTA */}
       <section className="px-5 pb-20 sm:px-8 sm:pb-28">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border-[12px] border-[#b98a54] bg-[#1f4a3d] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.2),transparent_65%)]" aria-hidden="true" />
           <div className="relative mx-auto max-w-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300"><GraduationCap size={29} /></div>

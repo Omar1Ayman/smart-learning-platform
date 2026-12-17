@@ -311,9 +311,7 @@ class GroupViewSet(YearAwareViewSet):
         if user.role != "TEACHER":
             return qs.none()
 
-        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(
-            teacher=user
-        )
+        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(teacher=user)
         assigned_group_ids = assignments.filter(groups__isnull=False).values_list(
             "groups__id", flat=True
         )
@@ -323,8 +321,7 @@ class GroupViewSet(YearAwareViewSet):
             course__academic_year_id=models.OuterRef("academic_year_id"),
         )
         return qs.filter(
-            models.Q(id__in=assigned_group_ids)
-            | models.Q(models.Exists(whole_grade_assignments))
+            models.Q(id__in=assigned_group_ids) | models.Q(models.Exists(whole_grade_assignments))
         ).distinct()
 
     @action(detail=True, methods=["get"], url_path="detail")

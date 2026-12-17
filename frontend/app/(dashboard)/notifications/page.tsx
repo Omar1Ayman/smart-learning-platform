@@ -21,6 +21,7 @@ import { useUrlEnumState } from "@/lib/hooks/useUrlEnumState";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { Notification, NotificationType } from "@/types";
+import { Glyph } from "@/components/ui/Glyph";
 
 // ---- Type metadata ---------------------------------------------------------
 
@@ -562,7 +563,7 @@ function NotificationRow({
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg ${meta.bg}`}
         >
-          {meta.icon}
+          <Glyph name={meta.icon} size={18} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">

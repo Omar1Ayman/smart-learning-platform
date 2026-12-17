@@ -1,37 +1,22 @@
-# --- Python / Django ---
-__pycache__/
-*.py[cod]
-*.egg-info/
+# Dependencies / environments
+node_modules/
 .venv/
-venv/
-*.sqlite3
-backend/staticfiles/
-backend/media/
-backend/smart_learning_test_media_*/
-.tmp/
-.pytest_cache/
-.coverage
-htmlcov/
+__pycache__/
+*.pyc
 
-# --- Node / Next.js ---
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/.turbo/
-frontend/next-env.d.ts
-npm-debug.log*
+# Build output
+.next/
+out/
+staticfiles/
+*.tsbuildinfo
 
-# --- Env / secrets ---
+# Secrets — never commit real env files
 .env
 .env.*
 !.env.example
-!backend/.env.example
-!frontend/.env.example
 
-# --- OS / editor ---
+# Local data / media / test artifacts
+*.sqlite3
+backend/media/
+backend/smart_learning_test_media_*/
 .DS_Store
-.vscode/
-.idea/
-*.log
-*.backup
-*.tsbuildinfo

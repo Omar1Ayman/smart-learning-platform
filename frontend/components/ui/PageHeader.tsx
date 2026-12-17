@@ -28,7 +28,7 @@ export function PageHeader({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-              {title}
+              <span className="title-marker">{title}</span>
             </h1>
             {badge}
           </div>

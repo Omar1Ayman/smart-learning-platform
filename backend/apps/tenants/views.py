@@ -11,7 +11,11 @@ from apps.common.permissions import HasRole, IsTenantMember
 from apps.tenants.permissions import CanManageTenantSettings
 
 from .serializers import TenantSignupSerializer
-from .settings_serializers import TenantBrandingSerializer, TenantSettingsSerializer
+from .settings_serializers import (
+    PublicSiteSerializer,
+    TenantBrandingSerializer,
+    TenantSettingsSerializer,
+)
 
 
 class TenantSignupView(generics.CreateAPIView):
@@ -115,5 +119,91 @@ class TenantBrandingView(TenantContextMixin, APIView):
                 "primary_color": t.primary_color,
                 "logo_url": t.logo_url,
                 "contact_email": t.contact_email,
+            }
+        )
+
+
+PUBLIC_SITE_DEFAULTS = {
+    "enabled": False,
+    "tagline": "",
+    "about": "",
+    "phone": "",
+    "address": "",
+    "show_classes": True,
+    "announcements": [],
+    "staff": [],
+}
+
+
+def _public_site(t) -> dict:
+    return {**PUBLIC_SITE_DEFAULTS, **((t.settings or {}).get("public_site") or {})}
+
+
+class TenantPublicSiteView(TenantContextMixin, APIView):
+    """GET/PATCH /tenant/public-site/ — what the school shows on its public page."""
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [IsAuthenticated(), IsTenantMember(), HasRole("OWNER", "ADMIN")()]
+        return [IsAuthenticated(), IsTenantMember(), CanManageTenantSettings()]
+
+    def get(self, request):
+        return Response({**_public_site(request.tenant), "slug": request.tenant.slug})
+
+    def patch(self, request):
+        serializer = PublicSiteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        t = request.tenant
+        stored = dict(t.settings or {})
+        stored["public_site"] = {**_public_site(t), **serializer.validated_data}
+        t.settings = stored
+        t.save(update_fields=["settings", "updated_at"])
+        log_action(
+            actor=request.user,
+            tenant=t,
+            action="tenant.public_site_updated",
+            metadata={"fields": list(serializer.validated_data.keys())},
+        )
+        return Response({**_public_site(t), "slug": t.slug})
+
+
+class PublicSchoolView(APIView):
+    """GET /public/school/<slug>/ — anonymous. Only what the school opted to publish."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    def get(self, request, slug):
+        from apps.academics.models import Grade
+        from apps.tenants.models import Tenant
+
+        t = Tenant.objects.filter(slug=slug).first()
+        site = _public_site(t) if t else None
+        if t is None or not t.is_operational() or not site["enabled"]:
+            return Response(
+                {"error": {"status": 404, "detail": "الصفحة غير متاحة."}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        classes = []
+        if site["show_classes"]:
+            classes = list(
+                Grade.objects.filter(tenant=t)
+                .order_by("stage__order", "order")
+                .values_list("name", flat=True)[:24]
+            )
+        return Response(
+            {
+                "name": t.name,
+                "slug": t.slug,
+                "primary_color": t.primary_color,
+                "logo_url": t.logo_url,
+                "contact_email": t.contact_email,
+                "tagline": site["tagline"],
+                "about": site["about"],
+                "phone": site["phone"],
+                "address": site["address"],
+                "announcements": site["announcements"],
+                "staff": site["staff"],
+                "classes": classes,
             }
         )

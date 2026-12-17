@@ -4,6 +4,7 @@ from .views_parent import (
     AdminParentLinkViewSet,
     ParentChildDetailView,
     ParentChildrenView,
+    ParentWeeklyDigestView,
 )
 
 urlpatterns = [
@@ -17,6 +18,11 @@ urlpatterns = [
         "parent/children/<uuid:student_id>/",
         ParentChildDetailView.as_view(),
         name="parent-child-detail",
+    ),
+    path(
+        "parent/weekly-digest/",
+        ParentWeeklyDigestView.as_view(),
+        name="parent-weekly-digest",
     ),
     # Admin-side linking
     path(

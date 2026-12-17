@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
 
 interface ModalProps {
   open: boolean;
@@ -13,6 +14,7 @@ interface ModalProps {
 export function Modal({ open, onClose, title, children }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, dialogRef);
 
   useEffect(() => {
     if (!open) return;
@@ -21,7 +23,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  // ركّز أول حقل إدخال تلقائيًا عند فتح النافذة
+  // ركّز أول حقل إدخال تلقائيًا عند فتح النافذة (الإغلاق/Tab يتولاهما useDialogFocus)
   useEffect(() => {
     if (!open) return;
     const el = dialogRef.current?.querySelector<HTMLElement>(

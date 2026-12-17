@@ -26,7 +26,7 @@ export function ActivityChart({ data }: { data: TimeSeriesPoint[] }) {
       <div style={{ width: "100%", height: 240 }}>
         <ResponsiveContainer>
           <LineChart data={formatted} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.12} />
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#6B7280" }} />
             <YAxis tick={{ fontSize: 11, fill: "#6B7280" }} />
             <Tooltip

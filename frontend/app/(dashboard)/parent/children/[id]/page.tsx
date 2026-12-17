@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { use } from "react";
+import { ProgressSummaryCard } from "@/components/students/ProgressSummaryCard";
 import { PageShell } from "@/components/ui/PageShell";
 import {
   ATTENDANCE_STATUS_LABEL,
@@ -60,6 +61,7 @@ export default function ParentChildDetailPage({
       >
         ← أبنائي
       </Link>
+      <ProgressSummaryCard studentId={id} />
 
       {/* Hero card */}
       <div className="card overflow-hidden">

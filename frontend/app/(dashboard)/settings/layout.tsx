@@ -1,5 +1,7 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/auth/store";
@@ -47,7 +49,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                   }`}
                 >
                   <span className={`text-lg ${active ? "opacity-100" : "opacity-60"}`}>
-                    {t.icon}
+                    <Glyph name={t.icon} size={18} />
                   </span>
                   {t.label}
                 </Link>

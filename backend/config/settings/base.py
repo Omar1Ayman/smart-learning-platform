@@ -46,6 +46,9 @@ INSTALLED_APPS = [
     "apps.platform_admin",
     "apps.billing",
     "apps.notifications",
+    "apps.timetable",
+    "apps.messaging",
+    "apps.fees",
     "apps.attendance",
 ]
 
@@ -59,6 +62,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.common.middleware.ApiNoStoreMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -177,13 +181,23 @@ EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
+# Weekly parent digest emails: off unless explicitly enabled (and --send is passed).
+PARENT_DIGEST_EMAILS_ENABLED = config("PARENT_DIGEST_EMAILS_ENABLED", default=False, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@smart-learning.local")
 
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3
 
+# Global per-IP / per-user ceilings (the scoped limits below stay in force on top).
+# Counters live in the Django cache: use Redis in production for best performance.
+if config("GLOBAL_THROTTLE", default=True, cast=bool):
+    REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = (  # noqa: F405
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    )
+
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
-    "anon": "60/min",
-    "user": "300/min",
+    "anon": "120/min",
+    "user": "600/min",
     "login": "5/min",
     "signup": "3/hour",
     "password_reset": "3/hour",
@@ -194,7 +208,20 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "password_change": "5/hour",
     "tenant_export": "3/hour",
     "student_import": "10/hour",
+    "message_send": "30/min",
+    "progress_summary": "60/min",
     "attempt_event": "30/min",
+}
+
+# Throttle counters must be shared by every gunicorn worker / serverless
+# instance. The default per-process LocMemCache multiplies every limit by
+# the worker count (and does nothing on Vercel), so use the database cache
+# (table created by `manage.py createcachetable`). Tests use LocMem.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
 }
 
 SENTRY_DSN = config("SENTRY_DSN", default="")

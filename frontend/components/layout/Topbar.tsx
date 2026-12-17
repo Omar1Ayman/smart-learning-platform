@@ -36,6 +36,12 @@ export function Topbar() {
     }
   }
 
+  const today = new Intl.DateTimeFormat("ar-EG", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+
   const name = user
     ? displayName(user.first_name, user.last_name, user.email)
     : "";
@@ -53,6 +59,10 @@ export function Topbar() {
           <Command size={10} />K
         </kbd>
       </button>
+
+      <p className="hidden text-sm font-medium text-ink-600 lg:block" suppressHydrationWarning>
+        {today}
+      </p>
 
       <div className="flex items-center gap-1 sm:gap-2">
         <YearSwitcher />

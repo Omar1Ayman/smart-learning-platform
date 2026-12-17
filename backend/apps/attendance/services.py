@@ -10,7 +10,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone as dj_tz
 from rest_framework.exceptions import ValidationError
 
@@ -309,15 +309,20 @@ def mark_via_qr(
     )
 
     if record is None:
-        record = AttendanceRecord.objects.create(
-            tenant=session.tenant,
-            session=session,
-            student=student,
-            status=new_status,
-            check_in_method=AttendanceRecord.Method.QR,
-            check_in_at=now,
-            check_in_ip=_get_client_ip(request),
-        )
+        try:
+            with transaction.atomic():
+                record = AttendanceRecord.objects.create(
+                    tenant=session.tenant,
+                    session=session,
+                    student=student,
+                    status=new_status,
+                    check_in_method=AttendanceRecord.Method.QR,
+                    check_in_at=now,
+                    check_in_ip=_get_client_ip(request),
+                )
+        except IntegrityError:
+            # Double-tap / two phones at once: the first scan already won.
+            raise ValidationError("تم تسجيل حضورك بالفعل لهذه الحصة.") from None
     else:
         if record.status in (
             AttendanceRecord.Status.PRESENT,

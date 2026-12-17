@@ -54,10 +54,29 @@ class AssessmentViewSet(YearAwareViewSet):
     ]
     ordering = ["-created_at"]
 
+    list_select_related = ("created_by",)
+
     def get_serializer_class(self):
         if self.request.user.role == User.Role.STUDENT:
             return AssessmentForStudentSerializer
         return AssessmentSerializer
+
+    def filter_queryset(self, queryset):
+        """Staff list: load targets and counts in bulk instead of per row."""
+        qs = super().filter_queryset(queryset)
+        if self.action == "list" and self.get_serializer_class() is AssessmentSerializer:
+            qs = qs.prefetch_related(
+                "targets__stage", "targets__grade", "targets__group", "targets__student"
+            ).annotate(
+                _questions_count=django_models.Count("assessment_questions", distinct=True),
+                _attempts_count=django_models.Count("attempts", distinct=True),
+                _submissions_count=django_models.Count(
+                    "attempts",
+                    filter=django_models.Q(attempts__submitted_at__isnull=False),
+                    distinct=True,
+                ),
+            )
+        return qs
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -701,6 +720,7 @@ class AssessmentTargetViewSet(TenantScopedViewSet):
         IsStaffForWriteActions,
     ]
     filterset_fields = ["assessment", "target_type"]
+    ordering = ["created_at", "id"]  # stable pagination
 
     def get_queryset(self):
         qs = super().get_queryset()

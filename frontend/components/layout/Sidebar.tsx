@@ -6,7 +6,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import type { Role } from "@/types";
 import { useSetupStatus } from "@/lib/hooks/useSetupStatus";
 import {
-  Award, Bell, Book, BarChart, Calendar, ClipboardList, FileText,
+  Award, Bell, Book, BarChart, Calendar, Mail, ClipboardList, FileText,
   GraduationCap, Home, Link as LinkIcon, Settings, Shield, Target,
   Upload, User, Users,
 } from "@/components/ui/icons";
@@ -59,9 +59,10 @@ function createAdminNavigation(canViewReports: boolean): NavGroup[] {
       label: "المتابعة",
       items: [
         { href: "/attendance", label: "الحضور والغياب", icon: <Target size={16} /> },
-        ...(canViewReports
-          ? [{ href: "/reports", label: "التقارير", icon: <BarChart size={16} /> }]
-          : []),
+        { href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> },
+        { href: "/fees", label: "الرسوم الدراسية", icon: <Award size={16} /> },
+        ...(canViewReports ? [{ href: "/reports", label: "التقارير", icon: <BarChart size={16} /> }] : []),
+        { href: "/reports/attendance", label: "تقرير الحضور", icon: <Target size={16} /> },
         { href: "/notifications", label: "الإشعارات", icon: <Bell size={16} /> },
       ],
     },
@@ -83,6 +84,9 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       items: [
         { href: "/assessments", label: "الامتحانات", icon: <ClipboardList size={16} /> },
         { href: "/attendance", label: "الحضور والغياب", icon: <Target size={16} /> },
+        { href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> },
+        { href: "/messages", label: "الرسائل", icon: <Mail size={16} /> },
+        { href: "/reports/attendance", label: "تقرير الحضور", icon: <Target size={16} /> },
         { href: "/banks", label: "بنك الأسئلة", icon: <FileText size={16} /> },
         { href: "/content", label: "المكتبة التعليمية", icon: <Book size={16} /> },
       ],
@@ -106,6 +110,7 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         { href: "/assessments", label: "الامتحانات", icon: <ClipboardList size={16} /> },
         { href: "/content", label: "المكتبة التعليمية", icon: <Book size={16} /> },
         { href: "/enrollments", label: "تسجيلي الدراسي", icon: <User size={16} /> },
+        { href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> },
       ],
     },
     {
@@ -116,6 +121,7 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
 
   PARENT: [
     { items: [{ href: "/parent", label: "أبنائي", icon: <Users size={16} /> }] },
+    { items: [{ href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> }, { href: "/messages", label: "الرسائل", icon: <Mail size={16} /> }, { href: "/fees", label: "الرسوم", icon: <Award size={16} /> }] },
     { items: [{ href: "/notifications", label: "الإشعارات", icon: <Bell size={16} /> }] },
     {
       label: "إعدادات الحساب",
@@ -153,28 +159,31 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="sticky top-0 flex flex-col w-64 h-screen shrink-0 border-e border-line bg-paper-elevated">
-      <div className="px-5 py-5 border-b border-line">
-        <div className="flex items-center gap-2">
-          <span className="grid w-8 h-8 text-sm font-bold text-white rounded-lg place-items-center bg-ink dark:bg-accent dark:text-[#111827]">
-            ت
+    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-brand-navy text-[rgb(var(--c-side-text))]">
+      <div className="school-stripe h-1.5" aria-hidden="true" />
+      <div className="px-5 py-5 border-b border-white/10">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-[#16244a] shadow-md" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 9l10-5 10 5-10 5-10-5z" />
+              <path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" />
+              <path d="M22 9v6" />
+            </svg>
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold truncate font-display text-ink">
-              منصة التعلم الذكية
+            <p className="text-sm font-bold text-white truncate font-display">
+              {tenantName || "منصة التعلم الذكية"}
             </p>
-            {tenantName && (
-              <p className="truncate text-[10px] text-ink-400">{tenantName}</p>
-            )}
+            <p className="truncate text-[11px] text-white/60">منصة التعلم الذكية</p>
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 px-2 py-3 overflow-y-auto">
+      <nav className="flex-1 px-3 py-3 overflow-y-auto">
         {groups.map((group, gi) => (
-          <div key={gi} className={gi > 0 ? "mt-4" : ""}>
+          <div key={gi} className={gi > 0 ? "mt-5" : ""}>
             {group.label && (
-              <p className="mb-1 px-3 text-[11px] font-semibold text-ink-500">
+              <p className="mb-1.5 px-3 text-[11px] font-bold tracking-wide text-accent-light/80">
                 {group.label}
               </p>
             )}
@@ -187,22 +196,19 @@ export function Sidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    aria-current={active ? "page" : undefined}
+                    className={`relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
                       active
-                        ? "bg-accent/10 font-semibold text-accent-dark dark:bg-accent/15 dark:text-accent-light"
-                        : "text-ink-700 hover:bg-paper-muted dark:text-ink-300"
+                        ? "bg-accent font-bold text-[#16244a] shadow-sm"
+                        : "text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    <span
-                      className={`shrink-0 ${
-                        active ? "text-current" : "text-ink-400"
-                      }`}
-                    >
+                    <span className={`shrink-0 ${active ? "text-current" : "text-white/55"}`}>
                       {item.icon}
                     </span>
                     <span className="flex-1 font-medium truncate">{item.label}</span>
                     {blocked && (
-                      <span className="text-xs opacity-50" title="أكمل الخطوات السابقة أولًا">
+                      <span className="text-xs opacity-60" title="أكمل الخطوات السابقة أولًا">
                         🔒
                       </span>
                     )}
@@ -214,12 +220,10 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="px-3 py-2 border-t border-line">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] text-ink-400">
-            © {new Date().getFullYear()} منصة التعلم
-          </p>
-        </div>
+      <div className="px-4 py-3 border-t border-white/10">
+        <p className="text-[10px] text-white/45">
+          © {new Date().getFullYear()} منصة التعلم الذكية
+        </p>
       </div>
     </aside>
   );

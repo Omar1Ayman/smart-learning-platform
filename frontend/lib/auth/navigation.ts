@@ -6,8 +6,11 @@ const RESTRICTED_ROUTES: {
   requiresAuditCapability?: boolean;
 }[] = [
   { prefix: "/parent", roles: ["PARENT"] },
+  { prefix: "/reports/attendance", roles: ["OWNER", "ADMIN", "TEACHER"] },
   { prefix: "/reports", roles: ["OWNER"] },
   { prefix: "/team", roles: ["OWNER", "ADMIN"] },
+  { prefix: "/fees", roles: ["OWNER", "ADMIN"] },
+  { prefix: "/messages", roles: [] },
   { prefix: "/academic-years", roles: ["OWNER", "ADMIN"] },
   { prefix: "/terms", roles: ["OWNER", "ADMIN"] },
   { prefix: "/stages", roles: ["OWNER", "ADMIN"] },
@@ -36,6 +39,7 @@ const STUDENT_EXACT_ROUTES = new Set([
   "/content",
   "/enrollments",
   "/notifications",
+  "/timetable",
   "/settings/profile",
   "/settings/security",
   "/settings/sessions",
@@ -51,6 +55,9 @@ const TEACHER_ROUTES = [
   "/notifications",
   "/questions",
   "/lessons",
+  "/timetable",
+  "/messages",
+  "/reports/attendance",
   "/settings/profile",
   "/settings/security",
   "/settings/sessions",
@@ -59,6 +66,9 @@ const TEACHER_ROUTES = [
 const PARENT_ROUTES = [
   "/dashboard",
   "/parent",
+  "/timetable",
+  "/messages",
+  "/fees",
   "/notifications",
   "/settings/profile",
   "/settings/security",
@@ -75,6 +85,8 @@ export function canAccessRoute(user: CurrentUser, pathname: string): boolean {
   }
 
   if (user.role === "TEACHER") {
+    // Teachers can open one student's page (progress, timeline) but not the school-wide list or import.
+    if (/^\/students\/[^/]+$/.test(pathname) && !pathname.endsWith("/import")) return true;
     return TEACHER_ROUTES.some((prefix) => matchesRoute(pathname, prefix));
   }
 

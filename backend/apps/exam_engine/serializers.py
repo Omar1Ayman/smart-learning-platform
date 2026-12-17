@@ -205,12 +205,21 @@ class AttemptResultSerializer(serializers.ModelSerializer):
                 "question_text": a.question.text,
                 "question_type": a.question.question_type,
                 "chosen_option": (str(a.chosen_option_id) if a.chosen_option_id else None),
+                "chosen_option_text": (a.chosen_option.text if a.chosen_option_id else ""),
+                # Only revealed when the school's policy shows correct answers after submit.
+                "correct_option_text": (
+                    next((o.text for o in a.question.options.all() if o.is_correct), "")
+                    if show
+                    else ""
+                ),
                 "text_answer": a.text_answer or "",
                 "is_correct": a.is_correct if show else None,
                 "awarded_points": (str(a.awarded_points) if a.awarded_points is not None else None),
                 "explanation": a.question.explanation if show else None,
             }
-            for a in obj.answers.all().select_related("question")
+            for a in obj.answers.all()
+            .select_related("question", "chosen_option")
+            .prefetch_related("question__options")
         ]
 
     # ---- F-21 additions (Milestone 3, Batch 11) ----

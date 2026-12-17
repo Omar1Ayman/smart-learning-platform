@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Button } from "./Button";
+import { Glyph } from "./Glyph";
 
 // ---------------------------------------------------------------------------
 // Spinner — kept for inline use, but list pages should use Skeleton.
@@ -49,14 +50,17 @@ export function EmptyState({
       ? "border-accent/30 bg-accent/5"
       : variant === "error"
       ? "border-danger/30 bg-danger/5"
-      : "border-line bg-paper-elevated";
+      : "border-line school-ruled";
 
   return (
     <div
       className={`card flex flex-col items-center gap-3 border-2 border-dashed ${bgClass} px-6 py-12 text-center`}
     >
-      <span className="text-4xl" aria-hidden="true">
-        {icon}
+      <span
+        className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-line bg-paper-elevated text-3xl shadow-sm"
+        aria-hidden="true"
+      >
+        <Glyph name={icon} size={30} className="text-ink-500" />
       </span>
       <p className="font-display text-base font-bold text-ink">{title}</p>
       {description && (

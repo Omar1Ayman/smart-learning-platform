@@ -32,6 +32,7 @@ const config: Config = {
           strong: "rgb(var(--c-line-strong) / <alpha-value>)",
           subtle: "rgb(var(--c-line-subtle) / <alpha-value>)",
         },
+        brand: { blue: "#3B82F6", navy: "rgb(var(--c-side) / <alpha-value>)" },
         accent: { DEFAULT: "#F59E0B", light: "#FCD34D", dark: "#B45309" },
         success: { DEFAULT: "#10B981", light: "#34D399", dark: "#047857" },
         warning: { DEFAULT: "#F59E0B", light: "#FCD34D", dark: "#B45309" },

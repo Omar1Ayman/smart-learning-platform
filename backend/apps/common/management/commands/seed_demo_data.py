@@ -40,6 +40,7 @@ from apps.academics.models import (
 )
 from apps.accounts.models import User
 from apps.assessments.models import Assessment, AssessmentQuestion, AssessmentTarget
+from apps.attendance.models import AttendanceRecord, AttendanceSession
 from apps.content.models import Content
 from apps.exam_engine.models import AttemptAnswer, ExamAttempt
 from apps.people.models import Enrollment, TeacherAssignment
@@ -115,6 +116,7 @@ class Command(BaseCommand):
             self._build_content(tenant)
             banks = self._build_question_banks(tenant)
             self._build_assessments(tenant, banks, no_attempts=no_attempts)
+            self._build_attendance(tenant)
 
         self._print_summary(tenant)
 
@@ -163,6 +165,10 @@ class Command(BaseCommand):
         Content.objects.filter(tenant=tenant).delete()
         Enrollment.objects.filter(tenant=tenant).delete()
         TeacherAssignment.objects.filter(tenant=tenant).delete()
+        AttendanceRecord.objects.filter(tenant=tenant).delete()
+        AttendanceSession.objects.filter(tenant=tenant).delete()
+        Content.objects.filter(tenant=tenant).delete()
+        Course.objects.filter(tenant=tenant).delete()
         User.objects.filter(tenant=tenant).delete()
         tenant.delete()
 
@@ -181,6 +187,25 @@ class Command(BaseCommand):
             primary_color="#1E40AF",
             internal_notes="Demo tenant — created by seed_demo_data command.",
             trial_ends_at=None,
+            settings={
+                "public_site": {
+                    "enabled": True,
+                    "tagline": "نتعلّم معًا ونكبر معًا",
+                    "about": "مدرسة النيل الدولية: بيئة تعليمية آمنة ومحفّزة، تجمع الطلاب والمعلمين وأولياء الأمور في مكان واحد.",
+                    "phone": "+20 2 5555 0100",
+                    "address": "القاهرة، مصر",
+                    "show_classes": True,
+                    "announcements": [
+                        {"title": "اجتماع أولياء الأمور", "detail": "الخميس القادم · 5 مساءً"},
+                        {"title": "بدء الامتحانات الشهرية", "detail": "الأسبوع المقبل"},
+                        {"title": "يوم الرياضة المدرسي", "detail": "الأربعاء · في الفناء"},
+                    ],
+                    "staff": [
+                        {"name": "أ. محمد حسن", "role": "معلم الرياضيات"},
+                        {"name": "أ. سارة علي", "role": "معلمة العلوم"},
+                    ],
+                }
+            },
         )
         self.stdout.write(self.style.SUCCESS(f"  ✓ Tenant: {tenant.name}"))
         return tenant
@@ -265,6 +290,27 @@ class Command(BaseCommand):
             )
         )
 
+        # Parent linked to the first two students (parent portal demo)
+        from apps.accounts.models import ParentChild
+
+        self.parent = User.objects.create_user(
+            email="parent1@nile.school",
+            password="ParentPass123!",
+            tenant=tenant,
+            role=User.Role.PARENT,
+            first_name="خالد",
+            last_name="إبراهيم",
+        )
+        for i, child in enumerate(self.students[:2]):
+            ParentChild.objects.create(
+                tenant=tenant,
+                parent=self.parent,
+                student=child,
+                relationship=ParentChild.Relationship.FATHER,
+                is_primary=True,
+            )
+        self.stdout.write(self.style.SUCCESS("  ✓ Parent: parent1@nile.school (2 children)"))
+
     def _build_academic_structure(self, tenant):
         # Academic years
         self.year_current = AcademicYear.objects.create(
@@ -281,6 +327,9 @@ class Command(BaseCommand):
             end_date="2027-06-30",
             is_active=False,
         )
+        # Years are created as DRAFT; without activation every page shows the
+        # "no active academic year" banner and year-scoped lists stay empty.
+        self.year_current.activate()
 
         # Terms
         Term.objects.create(
@@ -345,6 +394,7 @@ class Command(BaseCommand):
             tenant=tenant,
             subject=self.math,
             grade=self.grade_1sec,
+            academic_year=self.year_current,
             name="رياضيات — الأول الثانوي",
             description="مقرر الرياضيات للصف الأول الثانوي.",
         )
@@ -352,6 +402,7 @@ class Command(BaseCommand):
             tenant=tenant,
             subject=self.bio,
             grade=self.grade_1sec,
+            academic_year=self.year_current,
             name="أحياء — الأول الثانوي",
             description="مقرر الأحياء للصف الأول الثانوي.",
         )
@@ -359,12 +410,14 @@ class Command(BaseCommand):
             tenant=tenant,
             subject=self.arabic,
             grade=self.grade_1sec,
+            academic_year=self.year_current,
             name="لغة عربية — الأول الثانوي",
         )
         Course.objects.create(
             tenant=tenant,
             subject=self.physics,
             grade=self.grade_1sec,
+            academic_year=self.year_current,
             name="فيزياء — الأول الثانوي",
         )
 
@@ -392,6 +445,32 @@ class Command(BaseCommand):
                 "  ✓ Academic: 2 years, 2 terms, 2 stages, 3 grades, 4 subjects, 3 groups, 4 courses"
             )
         )
+
+    def _build_attendance(self, tenant):
+        """Six closed sessions for group A, so dashboards and the early-warning
+        list have data. Student 8 is mostly absent, student 7 is often late/absent."""
+        group_students = self.students[:8]
+        for i in range(6):
+            session = AttendanceSession.objects.create(
+                tenant=tenant,
+                group=self.group_a,
+                teacher=self.teacher_math,
+                date=timezone.localdate() - timedelta(days=i * 2 + 1),
+                start_time="09:00",
+                end_time="10:00",
+                status=AttendanceSession.Status.CLOSED,
+            )
+            for idx, student in enumerate(group_students):
+                if idx == 7:
+                    status = "PRESENT" if i == 0 else "ABSENT"
+                elif idx == 6:
+                    status = ("ABSENT", "LATE")[i % 2] if i < 2 else "PRESENT"
+                else:
+                    status = "PRESENT"
+                AttendanceRecord.objects.create(
+                    tenant=tenant, session=session, student=student, status=status
+                )
+        self.stdout.write(self.style.SUCCESS("  ✓ Attendance: 6 closed sessions for group A"))
 
     def _build_people(self, tenant):
         # Distribute 15 students: 8 in group A, 4 in group B, 3 in group C
@@ -956,6 +1035,7 @@ class Command(BaseCommand):
         # Get platform admin for summary
         platform_admin = User.objects.filter(is_platform_admin=True).first()
 
+        self.stdout.write("   Parent:   parent1@nile.school / ParentPass123!  (2 children)")
         self.stdout.write(self.style.HTTP_INFO("👑 Platform admin (for /platform):"))
         if platform_admin:
             self.stdout.write(f"   Email:    {platform_admin.email}")

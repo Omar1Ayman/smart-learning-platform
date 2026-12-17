@@ -21,6 +21,13 @@ const ACCENT_BG = {
   danger: "bg-danger/10 text-danger",
 };
 
+const ACCENT_TAB = {
+  default: "border-t-brand-blue",
+  success: "border-t-success",
+  warning: "border-t-accent",
+  danger: "border-t-danger",
+};
+
 const ACCENT_TEXT = {
   default: "text-ink",
   success: "text-success",
@@ -37,7 +44,7 @@ export function StatCard({
   accent = "default",
 }: StatCardProps) {
   return (
-    <div className="card-elevated p-5">
+    <div className={`card-elevated border-t-4 p-5 ${ACCENT_TAB[accent]}`}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium uppercase tracking-wide text-ink-500">
           {label}

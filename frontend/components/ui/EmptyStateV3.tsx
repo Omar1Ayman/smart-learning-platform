@@ -38,6 +38,8 @@ const DEFAULTS: Record<
   },
 };
 
+import { Glyph } from "@/components/ui/Glyph";
+
 interface EmptyStateV3Props {
   variant?: EmptyVariant;
   icon?: string;
@@ -77,7 +79,7 @@ export function EmptyStateV3({
       className={`card flex flex-col items-center gap-3 border-2 border-dashed px-6 py-12 text-center ${defaults.bg} ${defaults.border}`}
     >
       <span className="text-4xl" aria-hidden="true">
-        {displayIcon}
+        <Glyph name={displayIcon} size={34} />
       </span>
       <p className="font-display text-base font-bold text-ink">
         {displayTitle}

@@ -71,3 +71,27 @@ export const ATTENDANCE_STATUS_STYLE: Record<string, string> = {
   ABSENT: "bg-danger/10 text-danger",
   EXCUSED: "bg-info/10 text-info",
 };
+// ---------------------------------------------------------------------------
+// Weekly digest
+// ---------------------------------------------------------------------------
+
+export interface WeeklyDigestChild {
+  student_id: string;
+  name: string;
+  attendance: { sessions: number; present: number; late: number; absent: number };
+  exams: { title: string; percentage: number; is_passed: boolean | null }[];
+  weak_areas: { bank_name: string; accuracy: number }[];
+  attention: string[];
+}
+
+export interface WeeklyDigest {
+  period_days: number;
+  from: string;
+  to: string;
+  children: WeeklyDigestChild[];
+}
+
+export async function getWeeklyDigest() {
+  const { data } = await apiClient.get<WeeklyDigest>("/parent/weekly-digest/");
+  return data;
+}

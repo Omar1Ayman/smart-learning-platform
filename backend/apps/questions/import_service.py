@@ -116,6 +116,9 @@ def _read_csv(raw_bytes: bytes) -> list[dict]:
 def _read_xlsx(raw_bytes: bytes) -> list[dict]:
     from openpyxl import load_workbook
 
+    from apps.common.import_utils import _check_zip_bomb
+
+    _check_zip_bomb(raw_bytes)
     wb = load_workbook(io.BytesIO(raw_bytes), read_only=True, data_only=True)
     ws = wb.active
     it = ws.iter_rows(values_only=True)

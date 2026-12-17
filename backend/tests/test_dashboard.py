@@ -119,9 +119,7 @@ def test_teacher_dashboard_whole_grade_scope_is_year_specific(api_client):
             teacher=session_teacher,
             date=timezone.localdate(),
             start_time=start_time,
-            end_time=(
-                f"{int(start_time[:2]) + 1:02d}:{start_time[3:]}"
-            ),
+            end_time=(f"{int(start_time[:2]) + 1:02d}:{start_time[3:]}"),
             status=AttendanceSession.Status.CLOSED,
         )
         AttendanceRecord.objects.create(
@@ -337,9 +335,7 @@ def test_teacher_dashboard_attendance_is_scoped_to_assigned_sessions(api_client)
     assert attendance["open_sessions_count"] == 1
     assert attendance["closed_sessions_count"] == 2
     assert attendance["absent_students_count"] == 2
-    assert [row["session_id"] for row in attendance["open_sessions"]] == [
-        str(open_session.id)
-    ]
+    assert [row["session_id"] for row in attendance["open_sessions"]] == [str(open_session.id)]
     assert {row["session_id"] for row in attendance["recent_absences"]} == {
         str(closed_session.id),
         str(second_closed_session.id),

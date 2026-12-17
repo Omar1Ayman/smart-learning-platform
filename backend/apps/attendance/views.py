@@ -638,8 +638,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                 course__academic_year_id=models.OuterRef("group__academic_year_id"),
             )
             qs = qs.filter(
-                Q(group_id__in=list(narrowed))
-                | Q(models.Exists(whole_grade_assignments))
+                Q(group_id__in=list(narrowed)) | Q(models.Exists(whole_grade_assignments))
             ).distinct()
         elif user.role not in (User.Role.OWNER, User.Role.ADMIN):
             qs = qs.none()
@@ -976,9 +975,7 @@ class GroupScheduleViewSet(YearAwareViewSet):
         if user.role != User.Role.TEACHER:
             return qs.none()
 
-        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(
-            teacher=user
-        )
+        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(teacher=user)
         narrowed_group_ids = assignments.filter(groups__isnull=False).values_list(
             "groups__id", flat=True
         )

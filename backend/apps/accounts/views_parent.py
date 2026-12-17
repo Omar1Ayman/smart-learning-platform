@@ -255,3 +255,14 @@ class AdminParentLinkViewSet(TenantContextMixin, APIView):
             )
         link.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ParentWeeklyDigestView(TenantContextMixin, APIView):
+    """GET /api/v1/parent/weekly-digest/ — last 7 days for each linked child."""
+
+    permission_classes = [IsAuthenticated, IsTenantMember, IsParent]
+
+    def get(self, request):
+        from .digest import parent_weekly_digest
+
+        return Response(parent_weekly_digest(request.tenant, request.user))

@@ -28,9 +28,64 @@ class TenantScopedViewSet(TenantContextMixin, viewsets.ModelViewSet):
 
     BULK_DELETE_MAX = 200
 
+    # Extra relations to join for list/retrieve, for SerializerMethodFields
+    # that touch relations (those can't be detected automatically).
+    list_select_related: tuple[str, ...] = ()
+
     def get_queryset(self):
         qs = super().get_queryset()
-        return qs.for_tenant(self.request.tenant)
+        qs = qs.for_tenant(self.request.tenant)
+        if getattr(self, "action", None) in ("list", "retrieve"):
+            paths = self._auto_select_related(qs.model)
+            if paths:
+                qs = qs.select_related(*paths)
+        return qs
+
+    def _auto_select_related(self, model):
+        """Join every forward FK/O2O that the serializer reads via `source`.
+
+        Removes the classic per-row query for `source="student.email"`
+        style fields (an N+1 on every list page) without touching each view.
+        """
+        paths = set(self.list_select_related)
+        try:
+            serializer = self.get_serializer_class()()
+            fields = serializer.fields.values()
+        except Exception:  # noqa: BLE001 - never break a request over an optimisation
+            return paths
+        for field in fields:
+            attrs = getattr(field, "source_attrs", None) or []
+            current = model
+            walked = []
+            for attr in attrs[:-1]:
+                try:
+                    rel = current._meta.get_field(attr)
+                except Exception:  # noqa: BLE001
+                    break
+                if (
+                    not (rel.is_relation and (rel.many_to_one or rel.one_to_one))
+                    or rel.auto_created
+                ):
+                    break
+                walked.append(attr)
+                current = rel.related_model
+            if walked:
+                paths.add("__".join(walked))
+            # a bare FK read via its object, e.g. source="student"
+            elif len(attrs) == 1:
+                try:
+                    rel = model._meta.get_field(attrs[0])
+                except Exception:  # noqa: BLE001
+                    continue
+                if (
+                    rel.is_relation
+                    and rel.many_to_one
+                    and not rel.auto_created
+                    and not hasattr(field, "queryset")
+                    and field.__class__.__name__ not in ("PrimaryKeyRelatedField",)
+                ):
+                    paths.add(attrs[0])
+        return paths
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)

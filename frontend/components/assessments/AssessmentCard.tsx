@@ -37,6 +37,7 @@ function formatDateTime(iso: string | null): string {
     minute: "2-digit",
   });
 }
+import { typeEdge } from "@/lib/utils/typeColour";
 
 interface AssessmentCardProps {
   assessment: StaffAssessment;
@@ -53,7 +54,7 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
   const isDraft = assessment.status === "DRAFT";
 
   return (
-    <div className="card flex flex-col gap-4 p-5">
+    <div className={`card flex flex-col gap-4 p-5 ${typeEdge(assessment.assessment_type)}`}>
       {/* Header: title + type + status + actions */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">

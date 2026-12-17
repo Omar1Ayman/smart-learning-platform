@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { typeEdge } from "@/lib/utils/typeColour";
 import type { StudentAssessment } from "@/types";
 
 const TYPE_LABEL: Record<string, string> = {
@@ -110,7 +111,7 @@ export function StudentAssessmentCard({
 
   return (
     <div
-      className={`card flex flex-col gap-4 p-5 transition-shadow hover:shadow-card-hover ${containerCls}`}
+      className={`card flex flex-col gap-4 p-5 transition-shadow hover:shadow-card-hover ${typeEdge(assessment.assessment_type)} ${containerCls}`}
     >
       {/* Header: title + type */}
       <div>

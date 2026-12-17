@@ -13,5 +13,12 @@ import { AuthGuard } from "@/components/layout/AuthGuard";
  * AuthGuard still wraps the page — authentication is enforced.
  */
 export default function ExamLayout({ children }: { children: React.ReactNode }) {
-  return <AuthGuard>{children}</AuthGuard>;
+  return (
+    <AuthGuard>
+      <div className="school-ruled min-h-screen">
+        <div className="school-stripe h-1.5" aria-hidden="true" />
+        {children}
+      </div>
+    </AuthGuard>
+  );
 }

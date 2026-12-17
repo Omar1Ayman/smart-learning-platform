@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { Glyph } from "@/components/ui/Glyph";
 interface EmptyStateV2Props {
   icon?: string; // emoji
   title: string;
@@ -34,7 +35,7 @@ export function EmptyStateV2({
 
   return (
     <div className={`card flex flex-col items-center gap-3 border ${bgClass} px-6 py-12 text-center`}>
-      <span className="text-4xl">{icon}</span>
+      <span className="text-ink-500"><Glyph name={icon} size={40} /></span>
       <p className="font-display text-base font-bold text-ink">{title}</p>
       {description && (
         <p className="max-w-md text-sm text-ink-500">{description}</p>

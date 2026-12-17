@@ -126,6 +126,8 @@ export interface AttemptResultAnswer {
   question_text: string;
   question_type: "MCQ" | "TRUE_FALSE" | "SHORT_ANSWER" | "ESSAY";
   chosen_option: string | null;
+  chosen_option_text?: string;
+  correct_option_text?: string;
   text_answer: string;
   is_correct: boolean | null;
   awarded_points: string | null;

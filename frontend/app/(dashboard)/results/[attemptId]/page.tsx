@@ -149,9 +149,16 @@ function AnswerCard({ answer, index }: { answer: AttemptResultAnswer; index: num
             <p className="text-xs text-ink-400">إجابتك:</p>
             <p className="mt-1 text-sm whitespace-pre-wrap text-ink">
               {answer.text_answer ||
+                answer.chosen_option_text ||
                 (answer.chosen_option ? "تم اختيار إجابة" : "بدون إجابة")}
             </p>
           </div>
+          {answer.is_correct === false && answer.correct_option_text && (
+            <div className="mt-2 rounded-lg border border-success/30 bg-success/10 p-2.5">
+              <p className="text-xs text-success">الإجابة الصحيحة:</p>
+              <p className="mt-1 text-sm text-ink">{answer.correct_option_text}</p>
+            </div>
+          )}
           {answer.awarded_points !== null && (
             <p className="mt-2 text-xs text-ink-400">{answer.awarded_points} نقطة</p>
           )}

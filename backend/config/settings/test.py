@@ -11,3 +11,5 @@ SIMPLE_JWT = {**SIMPLE_JWT, "SIGNING_KEY": SECRET_KEY}  # noqa: F405
 # temp folder. The unique directory prevents files from one test run leaking
 # into the next; git ignores these disposable test artifacts.
 MEDIA_ROOT = tempfile.mkdtemp(prefix="smart_learning_test_media_", dir=BASE_DIR)
+
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

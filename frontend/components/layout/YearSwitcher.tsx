@@ -115,7 +115,7 @@ export function YearSwitcher() {
       <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-2.5 py-1.5">
         <span className="text-xs text-ink-400" aria-hidden="true">📅</span>
         <span className="text-sm font-medium text-ink">{active.name}</span>
-        <span className="rounded-full bg-success/10 px-1.5 py-0.5 text-[10px] font-medium text-success">
+        <span className="hidden rounded-full bg-success/10 px-1.5 py-0.5 sm:inline text-[10px] font-medium text-success">
           {STATUS_META.ACTIVE.label}
         </span>
       </div>
@@ -142,7 +142,7 @@ export function YearSwitcher() {
         <span className="text-xs text-ink-400">📅</span>
         <span className="text-sm font-medium text-ink">{only.name}</span>
         <span
-          className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${status.cls}`}
+          className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:inline ${status.cls}`}
         >
           {status.label}
         </span>

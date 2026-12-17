@@ -1,5 +1,6 @@
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { RoleRouteGuard } from "@/components/layout/RoleRouteGuard";
+import { BottomNav } from "@/components/layout/BottomNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileSidebarToggle } from "@/components/layout/MobileSidebarToggle";
 import { Topbar } from "@/components/layout/Topbar";
@@ -15,12 +16,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="flex flex-1 flex-col">
             <MobileSidebarToggle />
             <Topbar />
-            <main className="flex-1 overflow-x-auto p-4 sm:p-6">
+            <main className="school-ruled flex-1 overflow-x-auto p-4 pb-24 sm:p-6 md:pb-6">
               <YearReadOnlyBanner />
               {children}
             </main>
           </div>
         </div>
+        <BottomNav />
       </RoleRouteGuard>
     </AuthGuard>
   );

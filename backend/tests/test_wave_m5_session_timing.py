@@ -39,6 +39,10 @@ def _make_schedule(group, *, start_offset_minutes=0, teacher=None):
 
     now_local = timezone.localtime()
     target = now_local + td(minutes=start_offset_minutes)
+    # The schedule is a same-day time window; near midnight the offset or the
+    # +1h end would wrap to the next day and violate end_after_start.
+    if (target + td(hours=1)).date() != now_local.date() or target.date() != now_local.date():
+        pytest.skip("time-of-day test is not meaningful within 2h of midnight")
     start = target.time().replace(second=0, microsecond=0)
     end = (target + td(hours=1)).time().replace(second=0, microsecond=0)
 

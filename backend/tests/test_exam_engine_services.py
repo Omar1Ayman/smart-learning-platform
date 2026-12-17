@@ -154,10 +154,7 @@ def test_start_attempt_randomizes_questions_and_options_without_failing(question
     for question_id, option_ids in attempt.option_order.items():
         assert len(option_ids) == 2
         assert set(option_ids).issubset(
-            {
-                str(option.id)
-                for option in Question.objects.get(id=question_id).options.all()
-            }
+            {str(option.id) for option in Question.objects.get(id=question_id).options.all()}
         )
 
 

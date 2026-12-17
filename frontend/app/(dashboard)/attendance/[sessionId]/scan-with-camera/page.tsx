@@ -24,6 +24,28 @@ interface LastScan {
   time: string;
 }
 
+/** Short tone for scan feedback. Silent if the browser blocks audio. */
+function beep(freq: number, seconds: number) {
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + seconds);
+    osc.onended = () => void ctx.close();
+  } catch {
+    /* audio is optional */
+  }
+}
+
 export default function CameraScanPage({
   params,
 }: {
@@ -33,6 +55,8 @@ export default function CameraScanPage({
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const lastScannedRef = useRef<{ code: string; time: number }>({ code: "", time: 0 });
+  const inFlightRef = useRef(false);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,8 +79,9 @@ export default function CameraScanPage({
       try {
         setScanning(true);
         setError(null);
-        const controls = await reader.decodeFromVideoDevice(
-        undefined, // default camera (usually back)
+        const controls = await reader.decodeFromConstraints(
+        // Rear camera first; falls back to any camera on laptops.
+        { video: { facingMode: { ideal: "environment" } } },
         videoRef.current!,
         async (result, _err) => {
         if (!mounted || !result) return;
@@ -71,7 +96,9 @@ export default function CameraScanPage({
             ) {
               return;
             }
+            if (inFlightRef.current) return; // one request at a time
             lastScannedRef.current = { code, time: now };
+            inFlightRef.current = true;
 
             try {
               const { data } = await apiClient.post<ScanResponse>(
@@ -86,11 +113,22 @@ export default function CameraScanPage({
                   minute: "2-digit",
                 }),
               });
+              setError(null);
               setScanCount((c) => c + 1);
-              // Vibrate on success (mobile only)
+              // Feedback on success: short buzz and a beep.
               if (navigator.vibrate) navigator.vibrate(80);
+              beep(880, 0.12);
             } catch (err) {
+              setLastScan(null);
               setError(extractErrorMessage(err, "تعذّر التسجيل."));
+              if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+              beep(220, 0.25);
+              // Let the same card be retried right away after a failure.
+              lastScannedRef.current = { code: "", time: 0 };
+              if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+              errorTimerRef.current = setTimeout(() => setError(null), 5000);
+            } finally {
+              inFlightRef.current = false;
             }
           }
         );

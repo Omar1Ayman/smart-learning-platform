@@ -336,8 +336,7 @@ def teacher_dashboard(tenant, teacher, days=30):
             {
                 "session_id": str(r.session_id),
                 "student_name": (
-                    f"{r.student.first_name} {r.student.last_name}".strip()
-                    or r.student.email
+                    f"{r.student.first_name} {r.student.last_name}".strip() or r.student.email
                 ),
                 "group_name": r.session.group.name,
                 "start_time": r.session.start_time.strftime("%H:%M"),
@@ -500,8 +499,7 @@ def student_dashboard(tenant, student, days=30):
     attendance_total = attendance_counts["total"] or 0
     attendance_pct = (
         round(
-            ((attendance_counts["present"] + attendance_counts["late"]) / attendance_total)
-            * 100,
+            ((attendance_counts["present"] + attendance_counts["late"]) / attendance_total) * 100,
             1,
         )
         if attendance_total
@@ -777,4 +775,71 @@ def admin_reports(tenant, days=7):
             "by_teacher": by_teacher,
         },
         "generated_at": timezone.now(),
+    }
+
+
+WEAK_ACCURACY_THRESHOLD = 60.0
+WEAK_MIN_ANSWERS = 3
+
+
+def student_weak_areas(tenant, student, *, days: int = 90) -> dict:
+    """Where is this student losing marks?
+
+    Groups the student's graded answers by question bank (a bank belongs to
+    a subject and grade, so it is the finest "topic" the data has today).
+    A bank is flagged weak when accuracy is under 60% over at least 3
+    graded answers; small samples are reported but never flagged.
+    Also lists the questions the student missed most often.
+    Own data only: the caller passes the logged-in student.
+    """
+    from apps.exam_engine.models import AttemptAnswer
+
+    since = timezone.now() - timedelta(days=days)
+    answers = AttemptAnswer.objects.filter(
+        tenant=tenant,
+        attempt__student=student,
+        attempt__status=ExamAttempt.Status.GRADED,
+        attempt__submitted_at__gte=since,
+        is_correct__isnull=False,
+    )
+
+    rows = (
+        answers.values("question__bank_id", "question__bank__name", "question__bank__subject__name")
+        .annotate(total=Count("id"), correct=Count("id", filter=Q(is_correct=True)))
+        .order_by("question__bank__name")
+    )
+    areas = []
+    for r in rows:
+        accuracy = round(100.0 * r["correct"] / r["total"], 1) if r["total"] else 0.0
+        areas.append(
+            {
+                "bank_id": str(r["question__bank_id"]),
+                "bank_name": r["question__bank__name"],
+                "subject_name": r["question__bank__subject__name"],
+                "answered": r["total"],
+                "correct": r["correct"],
+                "accuracy": accuracy,
+                "weak": r["total"] >= WEAK_MIN_ANSWERS and accuracy < WEAK_ACCURACY_THRESHOLD,
+            }
+        )
+    areas.sort(key=lambda a: (a["accuracy"], -a["answered"]))
+
+    missed = (
+        answers.filter(is_correct=False)
+        .values("question_id", "question__text")
+        .annotate(misses=Count("id"))
+        .order_by("-misses", "question__text")[:5]
+    )
+    return {
+        "days": days,
+        "areas": areas,
+        "weak_count": sum(1 for a in areas if a["weak"]),
+        "most_missed": [
+            {
+                "question_id": str(m["question_id"]),
+                "text": m["question__text"][:200],
+                "misses": m["misses"],
+            }
+            for m in missed
+        ],
     }

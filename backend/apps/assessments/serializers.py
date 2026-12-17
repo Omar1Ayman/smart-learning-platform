@@ -119,12 +119,18 @@ class AssessmentSerializer(TenantScopedModelSerializer):
         return summaries
 
     def get_questions_count(self, obj):
+        if hasattr(obj, "_questions_count"):
+            return obj._questions_count
         return obj.assessment_questions.count()
 
     def get_attempts_count(self, obj):
+        if hasattr(obj, "_attempts_count"):
+            return obj._attempts_count
         return obj.attempts.count()
 
     def get_submissions_count(self, obj):
+        if hasattr(obj, "_submissions_count"):
+            return obj._submissions_count
         return obj.attempts.exclude(submitted_at__isnull=True).count()
 
     def create(self, validated_data):

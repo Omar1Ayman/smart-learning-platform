@@ -18,6 +18,7 @@ import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
 import { MetricCard } from "./MetricCard";
+import { WeakAreasCard } from "./WeakAreasCard";
 
 const ALLOWED_RANGES: DashboardRange[] = [7, 14, 30, 90];
 
@@ -107,12 +108,12 @@ export function StudentDashboardView({ name }: { name?: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Greeting */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="school-hero flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-ink">
-            مرحبًا{name ? `، ${name}` : ""} 👋
+          <h1 className="text-2xl font-bold font-display text-white">
+            مرحبًا{name ? `، ${name}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-ink-400">
+          <p className="mt-1 text-sm text-white/75">
             امتحاناتك القادمة ونتائجك وحضورك
           </p>
         </div>
@@ -318,6 +319,8 @@ export function StudentDashboardView({ name }: { name?: string }) {
           </ul>
         )}
       </div>
+
+      <WeakAreasCard />
 
       <ActivityChart data={data.chart} />
     </div>

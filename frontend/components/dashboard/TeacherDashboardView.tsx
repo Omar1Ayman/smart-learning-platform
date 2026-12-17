@@ -8,9 +8,14 @@ import { getTeacherDashboard, type DashboardRange } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
 import type { PendingGradingItem } from "@/types";
+import { ClassPulseCard } from "./ClassPulseCard";
+import { AtRiskCard } from "./AtRiskCard";
+import { AnomaliesCard } from "./AnomaliesCard";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
 import { MetricCard } from "./MetricCard";
+import { Plus } from "lucide-react";
+import { Glyph } from "@/components/ui/Glyph";
 
 const ALLOWED_RANGES: DashboardRange[] = [7, 14, 30, 90];
 
@@ -66,12 +71,12 @@ export function TeacherDashboardView({ name }: { name?: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* ============ Greeting ============ */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="school-hero flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-ink">
-            مرحبًا{name ? `، ${name}` : ""} 👋
+          <h1 className="text-2xl font-bold font-display text-white">
+            مرحبًا{name ? `، ${name}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-ink-400">أداء طلابك وامتحاناتك</p>
+          <p className="mt-1 text-sm text-white/75">أداء طلابك وامتحاناتك</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-col items-end gap-1">
@@ -86,7 +91,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         <div className="p-5 border-2 card border-accent/40 bg-accent/5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex-1 min-w-0">
-              <p className="text-3xl font-display">✍️</p>
+              <Glyph name="✍️" size={32} className="text-ink-500" />
               <h2 className="mt-2 text-xl font-bold font-display text-ink">
                 لديك {data.metrics.pending_grading} محاولة بانتظار التصحيح
               </h2>
@@ -117,7 +122,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           className="flex items-center gap-3 p-4 transition-colors card hover:border-ink/30 hover:bg-ink-50/30"
         >
           <span className="flex items-center justify-center w-10 h-10 text-lg rounded-lg shrink-0 bg-ink-50">
-            📝
+            <Glyph name="📝" size={18} />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">إنشاء امتحان جديد</p>
@@ -129,7 +134,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           className="flex items-center gap-3 p-4 transition-colors card hover:border-ink/30 hover:bg-ink-50/30"
         >
           <span className="flex items-center justify-center w-10 h-10 text-lg rounded-lg shrink-0 bg-ink-50">
-            ➕
+            <Plus size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">إضافة سؤال</p>
@@ -141,7 +146,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           className="flex items-center gap-3 p-4 transition-colors card hover:border-ink/30 hover:bg-ink-50/30"
         >
           <span className="flex items-center justify-center w-10 h-10 text-lg rounded-lg shrink-0 bg-ink-50">
-            📚
+            <Glyph name="📚" size={18} />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">رفع محتوى</p>
@@ -322,6 +327,11 @@ export function TeacherDashboardView({ name }: { name?: string }) {
       )}
 
       {/* ============ Chart ============ */}
+      <ClassPulseCard />
+
+      <AtRiskCard />
+      <AnomaliesCard />
+
       <ActivityChart data={data.chart} />
 
       {/* ============ Recent assessments ============ */}

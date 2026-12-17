@@ -11,6 +11,7 @@ import {
   markNotificationRead,
 } from "@/lib/api/notifications";
 import type { Notification } from "@/types";
+import { Glyph } from "@/components/ui/Glyph";
 
 const TYPE_ICON: Record<string, string> = {
   EXAM_PUBLISHED: "📝",
@@ -95,7 +96,7 @@ export function NotificationBell() {
         className="relative rounded-lg p-2 text-ink-400 transition-colors hover:bg-paper-muted hover:text-ink"
         aria-label="الإشعارات"
       >
-        🔔
+        <Glyph name="🔔" size={18} />
         {count > 0 && (
           <span className="absolute -end-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold leading-none text-white">
             {count > 99 ? "99+" : count}
@@ -130,7 +131,7 @@ export function NotificationBell() {
                     !n.is_read ? "bg-accent/5" : ""
                   }`}
                 >
-                  <span className="mt-0.5 text-lg">{TYPE_ICON[n.type] ?? "🔔"}</span>
+                  <span className="mt-0.5"><Glyph name={TYPE_ICON[n.type] ?? "🔔"} size={18} /></span>
                   <div className="min-w-0 flex-1">
                     <p
                       className={`text-sm ${

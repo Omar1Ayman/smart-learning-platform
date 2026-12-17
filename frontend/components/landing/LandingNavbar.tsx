@@ -42,6 +42,7 @@ export function LandingNavbar() {
           : "border-transparent bg-paper/80 backdrop-blur-sm"
       }`}
     >
+      <div className="school-stripe h-1" aria-hidden="true" />
       <div className="flex items-center justify-between max-w-6xl gap-4 px-6 py-4 mx-auto">
         <Link href="/" className="flex items-center gap-2">
           <span className="grid w-8 h-8 text-sm font-bold rounded-lg place-items-center bg-ink text-paper">

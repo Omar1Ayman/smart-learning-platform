@@ -14,9 +14,16 @@ const ACCENT_STYLE: Record<NonNullable<MetricCardProps["accent"]>, string> = {
   danger: "text-danger",
 };
 
+const TAB: Record<NonNullable<MetricCardProps["accent"]>, string> = {
+  default: "border-t-brand-blue",
+  success: "border-t-success",
+  warning: "border-t-accent",
+  danger: "border-t-danger",
+};
+
 export function MetricCard({ label, value, hint, accent = "default" }: MetricCardProps) {
   return (
-    <div className="card p-5">
+    <div className={`card border-t-4 p-5 ${TAB[accent]}`}>
       <p className="text-xs text-ink-400">{label}</p>
       <p className={`mt-2 font-display text-3xl font-bold ${ACCENT_STYLE[accent]}`}>
         {value ?? "—"}

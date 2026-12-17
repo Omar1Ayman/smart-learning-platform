@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { WeeklyDigestCard } from "@/components/dashboard/WeeklyDigestCard";
 import { PageShell } from "@/components/ui/PageShell";
 import { listMyChildren, RELATIONSHIP_LABEL } from "@/lib/api/parent";
 import { listNotifications } from "@/lib/api/notifications";
@@ -28,7 +29,7 @@ export default function ParentHomePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageShell
-        title={`مرحبًا${parentName ? `، ${parentName}` : ""} 👋`}
+        title={`مرحبًا${parentName ? `، ${parentName}` : ""}`}
         description={
           children.length > 0
             ? `${children.length} ${children.length === 1 ? "ابن/ابنة" : "أبناء"} · المؤشرات إجمالية من السجلات المتاحة`
@@ -50,6 +51,8 @@ export default function ParentHomePage() {
           ))}
         </div>
       </PageShell>
+
+      <WeeklyDigestCard />
 
       {/* Recent notifications */}
       {recentNotifications.length > 0 && (

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { QuickCreateModal } from "@/components/common/QuickCreateModal";
+import { ProgressSummaryCard } from "@/components/students/ProgressSummaryCard";
+import { StudentTimelineSection } from "@/components/students/StudentTimelineSection";
 import { ParentLinksSection } from "@/components/students/ParentLinksSection";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +16,7 @@ import { EmptyStateV3 } from "@/components/ui/EmptyStateV3";
 import { UserEditForm } from "@/components/users/UserEditForm";
 import { getStudentDetail } from "@/lib/api/profiles";
 import { deleteUser, updateUser, type UserUpdateInput } from "@/lib/api/users";
+import { useAuthStore } from "@/lib/auth/store";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 
@@ -26,6 +29,7 @@ export default function StudentDetailPage({
   const router = useRouter();
   const queryClient = useQueryClient();
   const canWrite = useCanWrite();
+  const role = useAuthStore((st) => st.user?.role);
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -222,14 +226,14 @@ export default function StudentDetailPage({
     <>
       <DetailPage
         breadcrumb={[
-          { label: "الطلاب", href: "/students" },
+          { label: "الطلاب", href: canWrite ? "/students" : undefined },
           { label: name ?? "..." },
         ]}
         title={name ?? "بيانات الطالب"}
         description={data?.email}
         actions={
           <>
-            {data && (
+            {canWrite && data && (
               <Link href={`/students/${id}/card`}>
                 <Button variant="secondary">🎫 البطاقة</Button>
               </Link>
@@ -258,7 +262,9 @@ export default function StudentDetailPage({
         }
         onRetry={isNotFound ? undefined : () => q.refetch()}
       >
-        {data && <ParentLinksSection studentId={data.id} />}
+        {data && <ProgressSummaryCard studentId={data.id} />}
+        {data && <StudentTimelineSection studentId={data.id} />}
+        {data && (role === "OWNER" || role === "ADMIN") && <ParentLinksSection studentId={data.id} />}
       </DetailPage>
 
       {canWrite && data && (

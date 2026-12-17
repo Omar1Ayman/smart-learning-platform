@@ -74,10 +74,10 @@ RUN mkdir -p /app/staticfiles \
        python manage.py collectstatic --noinput --clear
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
-    CMD-SHELL host="$${DJANGO_ALLOWED_HOSTS%%,*}"; \
+    CMD sh -c 'host="${DJANGO_ALLOWED_HOSTS%%,*}"; \
     curl --fail --silent --show-error --output /dev/null \
-    --header "Host: $${host}" --header "X-Forwarded-Proto: https" \
-    http://127.0.0.1:8000/health/ || exit 1
+    --header "Host: ${host}" --header "X-Forwarded-Proto: https" \
+    http://127.0.0.1:8000/health/ || exit 1'
 
 EXPOSE 8000
 

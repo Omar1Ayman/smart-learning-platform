@@ -6,12 +6,19 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
   getAdminDashboard,
+  downloadAttendanceReport,
+  downloadPrincipalReport,
   getAdminReports,
   type DashboardRange,
 } from "@/lib/api/dashboard";
+import { toastError } from "@/lib/utils/toast";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
 import type { AdminReports } from "@/types";
+import { ParentGapsCard } from "./ParentGapsCard";
+import { SchoolHealthCard } from "./SchoolHealthCard";
+import { AtRiskCard } from "./AtRiskCard";
+import { AnomaliesCard } from "./AnomaliesCard";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
 import { MetricCard } from "./MetricCard";
@@ -61,18 +68,34 @@ export function AdminDashboardView({ name }: { name?: string }) {
     <div className="flex flex-col gap-6">
       <SetupProgressCard />
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="school-hero flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink">
-            مرحبًا{name ? `، ${name}` : ""} 👋
+          <h1 className="font-display text-2xl font-bold text-white">
+            مرحبًا{name ? `، ${name}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-ink-400">نظرة سريعة على مؤسستك</p>
+          <p className="mt-1 text-sm text-white/75">نظرة سريعة على مؤسستك</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DateRangeSelector
             value={days}
             onChange={(v) => setRangeRaw(String(v))}
           />
+          <details className="relative">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-line bg-paper-elevated px-4 py-2 text-sm font-medium text-ink hover:bg-paper-muted">
+              تصدير ▾
+            </summary>
+            <div className="absolute end-0 z-20 mt-1 flex w-56 flex-col rounded-lg border border-line bg-paper-elevated p-1 shadow-lg">
+              <button className="rounded px-3 py-2 text-start text-sm hover:bg-paper-muted" onClick={() => downloadPrincipalReport(days).catch((e) => toastError(e, "تعذّر تصدير التقرير"))}>
+                تقرير المدير (Excel)
+              </button>
+              <button className="rounded px-3 py-2 text-start text-sm hover:bg-paper-muted" onClick={() => downloadPrincipalReport(days, "pdf").catch((e) => toastError(e, "تعذّر تصدير التقرير"))}>
+                تقرير المدير (PDF)
+              </button>
+              <button className="rounded px-3 py-2 text-start text-sm hover:bg-paper-muted" onClick={() => downloadAttendanceReport(days).catch((e) => toastError(e, "تعذّر تصدير الحضور"))}>
+                تقرير الحضور (Excel)
+              </button>
+            </div>
+          </details>
           <Link href="/assessments/new">
             <Button>+ امتحان جديد</Button>
           </Link>
@@ -103,6 +126,13 @@ export function AdminDashboardView({ name }: { name?: string }) {
       </div>
 
       {reportsQ.data && <AdminAttentionPanel report={reportsQ.data} />}
+
+      <SchoolHealthCard days={days} />
+
+      <AtRiskCard />
+      <AnomaliesCard />
+
+      <ParentGapsCard />
 
       <ActivityChart data={data.chart} />
 
