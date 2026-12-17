@@ -20,7 +20,7 @@ const nextConfig = {
     return [
       // Public self-signup is closed (no free plan): the only public
       // entry point is the demo request, reviewed by the platform owner.
-      { source: "/signup", destination: "/request-demo", permanent: false },
+      { source: "/signup", destination: "/request-demo?from=signup", permanent: false },
     ];
   },
 
