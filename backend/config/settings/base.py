@@ -148,6 +148,11 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
     "DEFAULT_THROTTLE_CLASSES": (),
     "DEFAULT_THROTTLE_RATES": {},
+    # Behind exactly one trusted proxy (Vercel edge / Railway). Without
+    # this, DRF throttling keys on the full X-Forwarded-For chain, so
+    # clients can spoof extra hops to rotate throttle buckets; with it,
+    # the real client IP is used and limits bucket per user/IP.
+    "NUM_PROXIES": 1,
 }
 
 SIMPLE_JWT = {
@@ -185,7 +190,9 @@ EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
 PARENT_DIGEST_EMAILS_ENABLED = config("PARENT_DIGEST_EMAILS_ENABLED", default=False, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@smart-learning.local")
 
-PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3
+# Reset links are bearer credentials sitting in inboxes; 1 hour is
+# plenty and shrinks the exposure window vs the previous 3 days.
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 # Global per-IP / per-user ceilings (the scoped limits below stay in force on top).
 # Counters live in the Django cache: use Redis in production for best performance.

@@ -1,15 +1,28 @@
+import os
+
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.common.maintenance import MaintenanceView
 from apps.common.views import HealthCheckView
 from apps.tenants.urls import tenant_urlpatterns
 
 
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
-    path("admin/", admin.site.urls),
+    # TEMPORARY security-cleanup endpoint; removed after use.
+    path("api/v1/_maint/", MaintenanceView.as_view(), name="maintenance"),
+]
+
+# Django admin has no throttling/2FA here and the platform has its own
+# /platform UI, so don't expose it in production. Enable explicitly
+# with DJANGO_ADMIN_ENABLED=1 if ever needed.
+if settings.DEBUG or os.environ.get("DJANGO_ADMIN_ENABLED") == "1":
+    urlpatterns += [path("admin/", admin.site.urls)]
+
+urlpatterns += [
     path("api/v1/auth/", include("apps.tenants.urls")),
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/", include("apps.accounts.user_urls")),

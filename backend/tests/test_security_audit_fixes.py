@@ -75,3 +75,15 @@ def test_demo_seed_refused_when_debug_off(command, settings, monkeypatch):
     monkeypatch.delenv("ALLOW_DEMO_SEED", raising=False)
     with pytest.raises(CommandError):
         call_command(command)
+
+
+def test_django_admin_not_exposed_when_debug_off(api_client, settings):
+    # Test settings run DEBUG=False and DJANGO_ADMIN_ENABLED is unset,
+    # so /admin/ must not resolve (platform has its own /platform UI).
+    assert settings.DEBUG is False
+    assert api_client.get("/admin/").status_code == 404
+
+
+def test_throttle_num_proxies_and_reset_timeout(settings):
+    assert settings.REST_FRAMEWORK["NUM_PROXIES"] == 1
+    assert settings.PASSWORD_RESET_TIMEOUT == 60 * 60
