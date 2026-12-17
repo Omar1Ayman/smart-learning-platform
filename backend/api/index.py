@@ -9,5 +9,13 @@ from django.core.wsgi import get_wsgi_application
 # 2. FORCE the settings module, overriding any typos in Vercel's env vars
 os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.prod"
 
-# 3. Vercel looks for the `app` variable
 app = get_wsgi_application()
+
+# One-shot production migration switch: inert unless the platform owner
+# sets RUN_MIGRATIONS_ON_STARTUP=1 in Vercel env for a single deploy,
+# then turns it off. Migrations are idempotent; failures are logged
+# by Vercel and surface as 500s on DB-backed endpoints until fixed.
+if os.environ.get("RUN_MIGRATIONS_ON_STARTUP") == "1":
+    from django.core.management import call_command
+
+    call_command("migrate", interactive=False, verbosity=1)
