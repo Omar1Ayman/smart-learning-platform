@@ -278,7 +278,12 @@ export default function StudentsPage() {
     setBusyInvitationId(student.id);
     try {
       const result = await resendUserInvitation(student.id);
-      toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
+      if (result.invitation_url) {
+        await navigator.clipboard.writeText(result.invitation_url).catch(() => undefined);
+        toastSuccess("تم نسخ رابط التفعيل — الصقه للطالب في واتساب");
+      } else {
+        toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
+      }
     } catch (error) {
       toastError(error, "تعذّر إعادة إرسال الدعوة.");
     } finally {

@@ -9,6 +9,7 @@ export interface TenantUser {
   role: Role;
   is_active: boolean;
   password_setup_pending?: boolean;
+  invitation_url?: string | null;
   student_code?: string;
   parent_name?: string;
   parent_email?: string;
@@ -65,7 +66,7 @@ export async function createUser(input: UserInput) {
 }
 
 export async function resendUserInvitation(id: string) {
-  const { data } = await apiClient.post<{ detail: string; email: string }>(
+  const { data } = await apiClient.post<{ detail: string; email: string; invitation_url?: string }>(
     `/users/${id}/resend-invitation/`
   );
   return data;

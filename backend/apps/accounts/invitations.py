@@ -16,12 +16,20 @@ class InvitationDeliveryError(APIException):
     default_code = "invitation_delivery_failed"
 
 
-def send_account_invitation(user: User) -> None:
+def build_invitation_url(user: User) -> str:
     uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    invitation_url = (
+    return (
         f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?uidb64={uidb64}&token={token}&invite=1"
     )
+
+
+def email_disabled() -> bool:
+    return getattr(settings, "EMAIL_DISABLED", False)
+
+
+def send_account_invitation(user: User) -> str:
+    invitation_url = build_invitation_url(user)
 
     try:
         sent = send_mail(
@@ -43,3 +51,4 @@ def send_account_invitation(user: User) -> None:
 
     if sent != 1:
         raise InvitationDeliveryError()
+    return invitation_url

@@ -471,7 +471,12 @@ export default function TeamPage() {
     setBusyInvitationId(user.id);
     try {
       const result = await resendUserInvitation(user.id);
-      toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
+      if (result.invitation_url) {
+        await navigator.clipboard.writeText(result.invitation_url).catch(() => undefined);
+        toastSuccess("تم نسخ رابط التفعيل — الصقه للمستخدم في واتساب");
+      } else {
+        toastSuccess(`تم إرسال رابط تعيين كلمة المرور إلى ${result.email}`);
+      }
     } catch (error) {
       toastError(error, "تعذّر إعادة إرسال الدعوة.");
     } finally {

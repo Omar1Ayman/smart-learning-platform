@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
-from apps.accounts.invitations import send_account_invitation
+from apps.accounts.invitations import email_disabled, send_account_invitation
 from apps.tenants.permissions import user_can
 
 from .models import UserSession
@@ -71,6 +71,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     assignments_count = serializers.SerializerMethodField()
     password_setup_pending = serializers.SerializerMethodField()
+    # When outbound email is disabled (no SMTP yet), the creating
+    # OWNER/ADMIN gets the activation link to share manually (WhatsApp).
+    invitation_url = serializers.SerializerMethodField()
     current_grade_name = serializers.SerializerMethodField()
     current_group_name = serializers.SerializerMethodField()
 
@@ -94,6 +97,13 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_password_setup_pending(self, obj):
         return not obj.has_usable_password()
+
+    def get_invitation_url(self, obj):
+        if not email_disabled() or obj.has_usable_password():
+            return None
+        from apps.accounts.invitations import build_invitation_url
+
+        return build_invitation_url(obj)
 
     def get_current_grade_name(self, obj):
         if obj.role != "STUDENT":
@@ -142,6 +152,9 @@ class UserCreateSerializer(serializers.ModelSerializer):
     """
 
     password_setup_pending = serializers.SerializerMethodField()
+    # When outbound email is disabled (no SMTP yet), the creating
+    # OWNER/ADMIN gets the activation link to share manually (WhatsApp).
+    invitation_url = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -152,11 +165,19 @@ class UserCreateSerializer(serializers.ModelSerializer):
             "last_name",
             "role",
             "password_setup_pending",
+            "invitation_url",
         ]
-        read_only_fields = ["id", "password_setup_pending"]
+        read_only_fields = ["id", "password_setup_pending", "invitation_url"]
 
     def get_password_setup_pending(self, obj):
         return not obj.has_usable_password()
+
+    def get_invitation_url(self, obj):
+        if not email_disabled() or obj.has_usable_password():
+            return None
+        from apps.accounts.invitations import build_invitation_url
+
+        return build_invitation_url(obj)
 
     def validate_email(self, value):
         value = value.lower()

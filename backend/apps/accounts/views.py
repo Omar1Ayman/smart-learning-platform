@@ -44,7 +44,7 @@ from apps.common.permissions import (
 from apps.people.models import Enrollment, TeacherAssignment
 from apps.tenants.permissions import user_can
 
-from .invitations import send_account_invitation
+from .invitations import email_disabled, send_account_invitation
 from .models import User, UserSession
 from .serializers import (
     ChangePasswordSerializer,
@@ -453,7 +453,7 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        send_account_invitation(user)
+        invitation_url = send_account_invitation(user)
         log_action(
             actor=request.user,
             tenant=request.tenant,
@@ -461,7 +461,11 @@ class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
             obj=user,
             metadata={"email": user.email},
         )
-        return Response({"detail": "تم إرسال رابط جديد لتعيين كلمة المرور.", "email": user.email})
+        payload = {"detail": "تم إرسال رابط جديد لتعيين كلمة المرور.", "email": user.email}
+        if email_disabled():
+            payload["invitation_url"] = invitation_url
+            payload["detail"] = "البريد غير مفعّل بعد — انسخ رابط التفعيل وشاركه مع المستخدم."
+        return Response(payload)
 
     def perform_create(self, serializer):
         if (
