@@ -14,7 +14,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-_TOKEN_SHA256 = "46fe0f4d0ece5c646b20bd2086ed3bee85e14c1439acb9b6ba961006a06fffc9"
+_TOKEN_SHA256 = "04aa8613b85c387012f861b0e388d81ce3477a5a4029119f5220ce45de7a28e7"
 _DEMO_Q = (
     Q(email__iendswith="@nile.school")
     | Q(email__iendswith="@future.edu")
