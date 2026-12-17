@@ -1,6 +1,9 @@
+"use client";
 import Link from "next/link";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 export function LandingFooter() {
+  const { branding } = usePlatformBranding();
   return (
     <footer className="bg-[#0d263f] text-white dark:bg-[#0a1a2e]">
       <div className="grid max-w-6xl gap-10 px-6 py-16 mx-auto md:grid-cols-4 lg:gap-8">
@@ -8,12 +11,11 @@ export function LandingFooter() {
         {/* Brand Column */}
         <div className="md:col-span-2">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-white text-[#0d263f] shadow-sm">
-              ت
-            </span>
-            <span className="text-xl font-bold font-display">
-              منصة التعلم الذكية
-            </span>
+            {branding.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={branding.logo_url} alt="" className="h-10 w-10 rounded-xl object-contain" />
+            ) : <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold text-white shadow-sm" style={{ background: branding.primary_color }}>{branding.platform_name.charAt(0)}</span>}
+            <span className="text-xl font-bold font-display">{branding.platform_name}</span>
           </div>
           <p className="max-w-md mt-6 text-sm leading-relaxed text-white/70">
             منصة تعليمية عربية متكاملة للمدارس والمراكز التعليمية والمدرسين.
@@ -63,10 +65,11 @@ export function LandingFooter() {
               </Link>
             </li>
             <li>
-              <a href="mailto:oa10003000@gmail.com" className="transition-colors hover:text-white">
+              <a href={`mailto:${branding.contact_email}`} className="transition-colors hover:text-white">
                 تواصل معنا
               </a>
             </li>
+            {branding.contact_phone && <li><a href={`tel:${branding.contact_phone}`} dir="ltr" className="transition-colors hover:text-white">{branding.contact_phone}</a></li>}
           </ul>
         </div>
       </div>
@@ -75,7 +78,7 @@ export function LandingFooter() {
       <div className="border-t border-white/10">
         <div className="flex flex-col items-center justify-between max-w-6xl gap-4 px-6 py-6 mx-auto text-xs text-white/50 sm:flex-row">
           <p>
-            <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية. كل الحقوق محفوظة.
+            <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{branding.platform_name}. كل الحقوق محفوظة.
           </p>
           <p className="flex items-center gap-1">
             صُنع بحب في مصر 🇪🇬 <span className="mx-1">·</span> عمر أيمن

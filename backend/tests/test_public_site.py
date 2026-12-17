@@ -1,6 +1,7 @@
 import pytest
 from rest_framework.test import APIClient
 
+from .conftest import enable_pro_features
 from .factories import GradeFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -55,6 +56,7 @@ def test_suspended_school_is_not_public_and_students_cannot_edit():
 
 def test_colour_must_be_strict_hex_and_limits_enforced():
     t = GradeFactory().tenant
+    enable_pro_features(t)
     c = _owner_client(t)
     bad = c.patch(
         "/api/v1/tenant/branding/", {"primary_color": "red;background:url(x)"}, format="json"

@@ -682,3 +682,54 @@ class PlatformAssignSubscriptionSerializer(serializers.Serializer):
                 f"مفاتيح حدود غير معروفة: {', '.join(sorted(unknown))}."
             )
         return value
+
+
+class _PlatformAnnouncementSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=80)
+    detail = serializers.CharField(max_length=160, allow_blank=True, required=False, default="")
+
+    def validate_title(self, value):
+        return value.strip()
+
+    def validate_detail(self, value):
+        return value.strip()
+
+
+class PlatformBrandingSerializer(serializers.Serializer):
+    platform_name = serializers.CharField(max_length=80, required=False)
+    logo_url = serializers.URLField(required=False, allow_blank=True)
+    primary_color = serializers.CharField(max_length=7, required=False)
+    accent_color = serializers.CharField(max_length=7, required=False)
+    hero_eyebrow = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    hero_title = serializers.CharField(max_length=140, required=False)
+    hero_subtitle = serializers.CharField(max_length=320, required=False, allow_blank=True)
+    contact_email = serializers.EmailField(required=False, allow_blank=True)
+    contact_phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    announcements = _PlatformAnnouncementSerializer(many=True, required=False, max_length=6)
+
+    def _color(self, value):
+        import re
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", value or ""):
+            raise serializers.ValidationError("اللون يجب أن يكون بصيغة #RRGGBB.")
+        return value.upper()
+
+    validate_primary_color = _color
+    validate_accent_color = _color
+
+    def validate_logo_url(self, value):
+        value = (value or "").strip()
+        if value and not value.lower().startswith("https://"):
+            raise serializers.ValidationError("رابط الشعار يجب أن يبدأ بـ https://")
+        return value
+
+    def validate_platform_name(self, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError("اسم المنصة قصير جدًا.")
+        return value
+
+    def validate_hero_title(self, value):
+        value = value.strip()
+        if len(value) < 3:
+            raise serializers.ValidationError("عنوان الواجهة قصير جدًا.")
+        return value

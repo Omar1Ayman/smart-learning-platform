@@ -85,19 +85,19 @@ const TIMES = ["٨:٠٠", "٩:٠٠", "١١:٠٠", "١٢:٠٠"];
 /** Weekly timetable preview, coloured like exercise-book covers. */
 export function TimetablePreview() {
   return (
-    <div className="notebook-card school-ruled overflow-x-auto p-4 sm:p-6" aria-label="جدول حصص توضيحي">
-      <div className="min-w-[520px]">
-        <div className="grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2 text-center text-xs font-bold text-ink-600 sm:text-sm">
+    <div className="notebook-card school-ruled overflow-hidden p-3 sm:p-6" aria-label="جدول حصص توضيحي">
+      <div>
+        <div className="grid grid-cols-[2.4rem_repeat(5,minmax(0,1fr))] gap-1 text-center text-[10px] sm:grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] sm:gap-2 sm:text-xs font-bold text-ink-600 sm:text-sm">
           <span />
           {DAYS.map((d) => (
             <span key={d} className="rounded-lg bg-paper-elevated py-2 shadow-sm">{d}</span>
           ))}
         </div>
         {GRID.map((row, r) => (
-          <div key={r} className="mt-2 grid grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] gap-2">
+          <div key={r} className="mt-1.5 grid grid-cols-[2.4rem_repeat(5,minmax(0,1fr))] gap-1 sm:mt-2 sm:grid-cols-[3.5rem_repeat(5,minmax(0,1fr))] sm:gap-2">
             <span className="grid place-items-center text-xs font-semibold text-ink-500" dir="ltr">{TIMES[r]}</span>
             {row.map(([name, c], i) => (
-              <div key={i} className={`rounded-lg border border-line border-s-4 px-2 py-2.5 text-center text-xs font-bold text-ink sm:text-sm ${COL[c]}`}>
+              <div key={i} className={`truncate rounded-lg border border-line border-s-4 px-1 py-2 text-center text-[10px] font-bold text-ink sm:px-2 sm:py-2.5 sm:text-sm ${COL[c]}`}>
                 {name}
               </div>
             ))}
@@ -123,7 +123,7 @@ export function BulletinBoard({ notes }: { notes?: { t: string; d: string }[] })
     : NOTES;
   return (
     <div
-      className="relative rounded-2xl border-[10px] border-[#b98a54] p-5 shadow-card-hover dark:border-[#7a5b36] sm:p-8"
+      className="relative rounded-2xl border-8 border-[#b98a54] p-4 sm:border-[10px] sm:p-8 shadow-card-hover dark:border-[#7a5b36] sm:p-8"
       style={{
         backgroundColor: "#c99a62",
         backgroundImage:
@@ -136,7 +136,7 @@ export function BulletinBoard({ notes }: { notes?: { t: string; d: string }[] })
       <div className="mb-5 inline-flex items-center gap-2 rounded-md bg-white/90 px-3 py-1.5 text-sm font-bold text-[#16244a] shadow">
         <Bell size={16} aria-hidden="true" /> لوحة إعلانات المدرسة
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 min-[430px]:grid-cols-2 sm:gap-5">
         {items.map((n, i) => (
           <div key={`${n.t}-${i}`} className={`relative rounded-sm p-4 pt-6 text-[#2b2b2b] shadow-lg ${n.c} ${n.r}`}>
             <span className="absolute start-1/2 top-1.5 h-3 w-3 -translate-x-1/2 rounded-full bg-red-600 shadow ring-2 ring-red-300" aria-hidden="true" />

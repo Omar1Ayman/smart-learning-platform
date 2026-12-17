@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     PlatformAuditLogViewSet,
+    PlatformBrandingView,
     PlatformBillingTenantViewSet,
     PlatformDemoRequestViewSet,
     PlatformMetricsView,
@@ -25,6 +26,7 @@ router.register(
 )
 
 urlpatterns = [
+    path("platform/branding/", PlatformBrandingView.as_view(), name="platform-branding"),
     path("platform/metrics/", PlatformMetricsView.as_view(), name="platform-metrics"),
     path("demo-requests/", PublicDemoRequestView.as_view(), name="public-demo-request"),
 ] + router.urls

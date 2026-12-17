@@ -475,3 +475,14 @@
     }
   }
 }
+
+/* App-like mobile feel */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; touch-action: manipulation; }
+@media (max-width: 767px) {
+  .card { border-radius: 1.25rem; }
+  a, button { -webkit-touch-callout: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main { animation: fade-in .25s ease-out; }
+}

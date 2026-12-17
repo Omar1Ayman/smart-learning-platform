@@ -16,6 +16,7 @@ export interface PublicSchool {
   name: string;
   slug: string;
   primary_color: string;
+  accent_color: string;
   logo_url: string;
   contact_email: string;
   tagline: string;

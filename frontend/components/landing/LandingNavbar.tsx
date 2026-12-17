@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useAuthStore } from "@/lib/auth/store";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 const LINKS = [
   { href: "/#features", label: "المميزات" },
@@ -20,6 +21,7 @@ export function LandingNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const status = useAuthStore((s) => s.status);
   const isPlatformAdmin = useAuthStore((s) => s.user?.is_platform_admin ?? false);
+  const { branding } = usePlatformBranding();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -45,12 +47,13 @@ export function LandingNavbar() {
       <div className="school-stripe h-1" aria-hidden="true" />
       <div className="flex items-center justify-between max-w-6xl gap-4 px-6 py-4 mx-auto">
         <Link href="/" className="flex items-center gap-2">
-          <span className="grid w-8 h-8 text-sm font-bold rounded-lg place-items-center bg-ink text-paper">
-            ت
-          </span>
-          <span className="text-base font-bold font-display text-ink">
-            منصة التعلم الذكية
-          </span>
+          {branding.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={branding.logo_url} alt="" className="h-9 w-9 rounded-lg object-contain" />
+          ) : (
+            <span className="grid h-9 w-9 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: branding.primary_color }}>{branding.platform_name.charAt(0)}</span>
+          )}
+          <span className="max-w-[10rem] truncate text-base font-bold font-display text-ink sm:max-w-none">{branding.platform_name}</span>
         </Link>
 
         <nav className="items-center hidden gap-6 md:flex">
@@ -77,7 +80,7 @@ export function LandingNavbar() {
           )}
           <Link
             href="/request-demo"
-            className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white transition-colors rounded-lg bg-accent hover:bg-accent-dark"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold text-white transition-transform active:scale-95" style={{ background: branding.accent_color }}
           >
             اطلب عرضًا
           </Link>

@@ -14,18 +14,26 @@ const cairo = Cairo({
   display: "swap",
 });
 import "./globals.css";
+import { PwaRegister } from "@/components/layout/PwaRegister";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: { default: "منصة التعلم الذكية", template: "%s | منصة التعلم الذكية" },
-  description: "منصة تعليمية متعددة المستأجرين للمدرسين والمراكز التعليمية والمدارس",
+  description: "منصة عربية للمدارس والمراكز التعليمية: امتحانات وحضور وجدول ورسوم وإعلانات.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "التعلم الذكية" },
+  icons: { apple: "/icons/180" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0e7c86" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1322" },
+  ],
 };
 
 /**
@@ -58,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Providers>
+          <PwaRegister />
           {children}
           <CommandPalette />
         </Providers>

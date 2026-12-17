@@ -84,6 +84,7 @@ class Tenant(models.Model):
 
     # Branding (spec §91)
     primary_color = models.CharField(max_length=7, default="#2B3A67")
+    accent_color = models.CharField(max_length=7, default="#F59E0B")
     logo_url = models.URLField(blank=True, default="")
     contact_email = models.EmailField(blank=True, default="")
 

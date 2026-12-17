@@ -1,0 +1,75 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Palette, Plus, Save, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { updatePlatformBranding, usePlatformBranding, type PlatformBranding } from "@/lib/api/platformBranding";
+import { toastError, toastSuccess } from "@/lib/utils/toast";
+
+export function WhiteLabelEditor() {
+  const qc = useQueryClient();
+  const { branding, isLoading } = usePlatformBranding();
+  const [form, setForm] = useState<PlatformBranding | null>(null);
+  useEffect(() => { if (!form && !isLoading) setForm(branding); }, [branding, form, isLoading]);
+  const save = useMutation({
+    mutationFn: () => updatePlatformBranding(form!),
+    onSuccess: async (data) => { setForm(data); await qc.invalidateQueries({ queryKey: ["platform-branding"] }); toastSuccess("تم حفظ الهوية وتطبيقها على المنصة"); },
+    onError: (e) => toastError(e, "تعذّر حفظ الهوية."),
+  });
+  if (!form) return <section className="card p-6 text-sm text-ink-500">جارٍ تحميل إعدادات الهوية…</section>;
+  const set = (patch: Partial<PlatformBranding>) => setForm({ ...form, ...patch });
+  return (
+    <section className="card overflow-hidden" aria-labelledby="white-label">
+      <div className="flex items-start gap-3 border-b border-line p-5 sm:p-6">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: form.primary_color }}><Palette size={21} /></span>
+        <div>
+          <h2 id="white-label" className="font-display text-lg font-bold text-ink">هوية المنصة والصفحة الرئيسية</h2>
+          <p className="mt-1 text-sm leading-6 text-ink-500">White Label كامل لصاحب المنصة فقط: الاسم والشعار والألوان ونص الواجهة ولوحة الإعلانات وبيانات التواصل. التغيير يظهر فورًا للزوار.</p>
+        </div>
+      </div>
+      <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+        <Input label="اسم المنصة" value={form.platform_name} onChange={(e) => set({ platform_name: e.target.value })} />
+        <Input label="رابط الشعار https (اختياري)" dir="ltr" value={form.logo_url} onChange={(e) => set({ logo_url: e.target.value })} placeholder="https://example.com/logo.png" />
+        {(["primary_color", "accent_color"] as const).map((key) => (
+          <label key={key} className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">
+            {key === "primary_color" ? "اللون الأساسي" : "لون التمييز"}
+            <span className="flex items-center gap-2">
+              <input type="color" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-paper-elevated p-1" />
+              <input dir="ltr" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 flex-1 rounded-lg border border-line bg-paper-elevated px-3 text-left" />
+            </span>
+          </label>
+        ))}
+        <Input label="النص الصغير فوق العنوان" value={form.hero_eyebrow} onChange={(e) => set({ hero_eyebrow: e.target.value })} />
+        <Input label="عنوان الواجهة الرئيسي" value={form.hero_title} onChange={(e) => set({ hero_title: e.target.value })} />
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700 lg:col-span-2">وصف الواجهة
+          <textarea value={form.hero_subtitle} onChange={(e) => set({ hero_subtitle: e.target.value })} rows={3} className="rounded-lg border border-line bg-paper-elevated px-3 py-2" />
+        </label>
+        <Input label="بريد التواصل" dir="ltr" value={form.contact_email} onChange={(e) => set({ contact_email: e.target.value })} />
+        <Input label="هاتف التواصل (اختياري)" dir="ltr" value={form.contact_phone} onChange={(e) => set({ contact_phone: e.target.value })} />
+      </div>
+      <div className="border-t border-line p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div><h3 className="font-bold text-ink">لوحة إعلانات الصفحة الرئيسية</h3><p className="text-xs text-ink-500">الورق المثبّت على لوحة الفلين في الواجهة — عدّل عناوينه هنا.</p></div>
+          {form.announcements.length < 6 && <Button variant="ghost" onClick={() => set({ announcements: [...form.announcements, { title: "", detail: "" }] })}><Plus size={16} /> إضافة</Button>}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {form.announcements.map((n, i) => (
+            <div key={i} className="rounded-xl border border-line bg-paper-muted/50 p-3">
+              <div className="flex gap-2">
+                <input aria-label="عنوان الإعلان" value={n.title} onChange={(e) => set({ announcements: form.announcements.map((x, j) => j === i ? { ...x, title: e.target.value } : x) })} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper-elevated px-3" placeholder="عنوان الإعلان" />
+                <button aria-label="حذف الإعلان" onClick={() => set({ announcements: form.announcements.filter((_, j) => j !== i) })} className="grid h-11 w-11 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={17} /></button>
+              </div>
+              <input aria-label="تفاصيل الإعلان" value={n.detail} onChange={(e) => set({ announcements: form.announcements.map((x, j) => j === i ? { ...x, detail: e.target.value } : x) })} className="mt-2 min-h-11 w-full rounded-lg border border-line bg-paper-elevated px-3" placeholder="التفاصيل" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button onClick={() => save.mutate()} disabled={save.isPending}><Save size={16} /> {save.isPending ? "جارٍ الحفظ…" : "حفظ وتطبيق"}</Button>
+          <span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold text-white" style={{ background: form.primary_color }}>{form.platform_name}</span>
+          <span className="h-6 w-6 rounded-full border border-line" style={{ background: form.accent_color }} aria-label="معاينة لون التمييز" />
+        </div>
+      </div>
+    </section>
+  );
+}

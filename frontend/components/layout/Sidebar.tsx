@@ -144,7 +144,8 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
 export function Sidebar() {
   const pathname = usePathname();
   const role = useAuthStore((s) => s.user?.role) ?? "STUDENT";
-  const tenantName = useAuthStore((s) => s.user?.tenant?.name);
+  const tenant = useAuthStore((s) => s.user?.tenant);
+  const tenantName = tenant?.name;
   const groups = NAV_BY_ROLE[role];
   const { data: setup } = useSetupStatus();
 
@@ -171,13 +172,18 @@ export function Sidebar() {
       <div className="school-stripe h-1.5" aria-hidden="true" />
       <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-[#16244a] shadow-md" aria-hidden="true">
+          {tenant?.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={tenant.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-xl object-contain" />
+          ) : (
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-md" style={{ background: tenant ? `linear-gradient(135deg, ${tenant.primary_color}, ${tenant.accent_color})` : undefined }} aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2 9l10-5 10 5-10 5-10-5z" />
               <path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" />
               <path d="M22 9v6" />
             </svg>
           </span>
+          )}
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-white truncate font-display">
               {tenantName || "منصة التعلم الذكية"}

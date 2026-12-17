@@ -124,9 +124,13 @@ export default function TenantSettingsPage() {
     mutationFn: async () => {
       if (!settings || !branding) return;
       await updateTenantBranding({
-        primary_color: branding.primary_color,
-        logo_url: branding.logo_url,
+        name: branding.name,
         contact_email: branding.contact_email,
+        ...(branding.custom_branding ? {
+          primary_color: branding.primary_color,
+          accent_color: branding.accent_color,
+          logo_url: branding.logo_url,
+        } : {}),
       });
       await updateTenantSettings({
         exam_policy: settings.exam_policy,
@@ -237,7 +241,8 @@ export default function TenantSettingsPage() {
 
   {/* تنبيه بتأثير تغيير الاسم */}
   <div className="mb-4 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-ink-700">
-    <strong>تنبيه:</strong> تغيير اسم المؤسسة سيظهر فوراً في الـ Sidebar والـ Topbar وجميع الإيميلات.
+    <strong>تنبيه:</strong> تغيير اسم المؤسسة سيظهر فوراً في القائمة الجانبية وصفحة المدرسة العامة.
+    {!branding.custom_branding && <span className="mt-1 block font-bold">الألوان والشعار المخصصان متاحان في الباقة الاحترافية؛ الاسم وبريد التواصل قابلان للتعديل في باقتك الحالية.</span>}
   </div>
 
   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -257,24 +262,31 @@ export default function TenantSettingsPage() {
           type="color"
           value={branding.primary_color}
           onChange={(e) => setBranding({ ...branding, primary_color: e.target.value })}
-          disabled={isReadOnly}
-          className="h-10 w-14 cursor-pointer rounded-lg border border-line disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={isReadOnly || !branding.custom_branding}
+          className="h-11 w-14 cursor-pointer rounded-lg border border-line disabled:cursor-not-allowed disabled:opacity-50"
         />
         <input
           type="text"
           value={branding.primary_color}
           onChange={(e) => setBranding({ ...branding, primary_color: e.target.value })}
-          disabled={isReadOnly}
-          className="flex-1 rounded-lg border border-line px-3 py-2 text-sm font-mono disabled:bg-ink-50 disabled:text-ink-400"
+          disabled={isReadOnly || !branding.custom_branding}
+          className="min-h-11 flex-1 rounded-lg border border-line px-3 py-2 text-left text-sm font-mono disabled:bg-ink-50 disabled:text-ink-400"
         />
       </div>
     </div>
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-medium text-ink-700">لون التمييز</label>
+      <div className="flex items-center gap-2">
+        <input type="color" value={branding.accent_color} onChange={(e) => setBranding({ ...branding, accent_color: e.target.value })} disabled={isReadOnly || !branding.custom_branding} className="h-11 w-14 cursor-pointer rounded-lg border border-line disabled:cursor-not-allowed disabled:opacity-50" />
+        <input type="text" dir="ltr" value={branding.accent_color} onChange={(e) => setBranding({ ...branding, accent_color: e.target.value })} disabled={isReadOnly || !branding.custom_branding} className="min-h-11 flex-1 rounded-lg border border-line px-3 py-2 text-left text-sm font-mono disabled:bg-ink-50 disabled:text-ink-400" />
+      </div>
+    </div>
     <Input
-      label="رابط اللوجو"
+      label="رابط الشعار https"
       value={branding.logo_url}
       onChange={(e) => setBranding({ ...branding, logo_url: e.target.value })}
       placeholder="https://..."
-      disabled={isReadOnly}
+      disabled={isReadOnly || !branding.custom_branding}
     />
     <Input
       label="بريد التواصل"
@@ -291,7 +303,7 @@ export default function TenantSettingsPage() {
     <div className="flex items-center gap-3">
       <div
         className="h-10 w-10 rounded-lg shadow-sm flex items-center justify-center text-white font-bold"
-        style={{ backgroundColor: branding.primary_color }}
+        style={{ background: `linear-gradient(135deg, ${branding.primary_color}, ${branding.accent_color})` }}
       >
         {branding.name?.charAt(0) || "ت"}
       </div>

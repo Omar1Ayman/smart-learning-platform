@@ -45,6 +45,7 @@ class MeTenantSerializer(serializers.Serializer):
     name = serializers.CharField()
     slug = serializers.CharField()
     primary_color = serializers.CharField()
+    accent_color = serializers.CharField()
     logo_url = serializers.CharField()
     contact_email = serializers.CharField()
 
@@ -81,6 +82,7 @@ class MeSerializer(serializers.ModelSerializer):
             "name": t.name,
             "slug": t.slug,
             "primary_color": t.primary_color,
+            "accent_color": t.accent_color,
             "logo_url": t.logo_url,
             "contact_email": t.contact_email,
         }

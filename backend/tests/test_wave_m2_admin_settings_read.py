@@ -7,7 +7,7 @@ STUDENT/TEACHER must be rejected for both.
 
 import pytest
 
-from .conftest import login_as
+from .conftest import enable_pro_features, login_as
 from .factories import TeacherUserFactory, TenantFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -120,7 +120,7 @@ def test_admin_can_patch_branding_when_owner_allows_settings_management(api_clie
     settings["permissions"]["admins_can_manage_settings"] = True
     tenant.settings = settings
     tenant.save(update_fields=["settings"])
-
+    enable_pro_features(tenant)
     admin = UserFactory(tenant=tenant, role="ADMIN")
     client = login_as(api_client, admin)
     r = client.patch(
@@ -135,6 +135,7 @@ def test_admin_can_patch_branding_when_owner_allows_settings_management(api_clie
 
 def test_owner_can_patch_branding(api_client):
     tenant = TenantFactory()
+    enable_pro_features(tenant)
     owner = UserFactory(tenant=tenant, role="OWNER")
     client = login_as(api_client, owner)
     r = client.patch(

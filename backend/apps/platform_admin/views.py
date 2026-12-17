@@ -641,3 +641,38 @@ class PublicDemoRequestView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class PlatformBrandingView(APIView):
+    """GET public / PATCH platform-owner-only white-label settings."""
+
+    def get_permissions(self):
+        if self.request.method in ("GET", "HEAD", "OPTIONS"):
+            from rest_framework.permissions import AllowAny
+            return [AllowAny()]
+        return [IsAuthenticated(), IsPlatformAdmin()]
+
+    def get(self, request):
+        from .models import PlatformBranding
+        b = PlatformBranding.load()
+        return Response({
+            "platform_name": b.platform_name, "logo_url": b.logo_url,
+            "primary_color": b.primary_color, "accent_color": b.accent_color,
+            "hero_eyebrow": b.hero_eyebrow, "hero_title": b.hero_title,
+            "hero_subtitle": b.hero_subtitle, "contact_email": b.contact_email,
+            "contact_phone": b.contact_phone, "announcements": b.announcements,
+        })
+
+    def patch(self, request):
+        from .models import PlatformBranding
+        from .serializers import PlatformBrandingSerializer
+        serializer = PlatformBrandingSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        b = PlatformBranding.load()
+        for field, value in serializer.validated_data.items():
+            setattr(b, field, value)
+        if serializer.validated_data:
+            b.save(update_fields=[*serializer.validated_data.keys(), "updated_at"])
+            log_action(actor=request.user, action="platform.branding_updated",
+                       metadata={"fields": list(serializer.validated_data.keys())})
+        return self.get(request)

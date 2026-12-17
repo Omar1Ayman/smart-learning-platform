@@ -82,15 +82,23 @@ class TenantBrandingSerializer(serializers.Serializer):
     # 🆕 Wave 35 — name is now editable
     name = serializers.CharField(max_length=255, required=False)
     primary_color = serializers.CharField(max_length=7, required=False)
+    accent_color = serializers.CharField(max_length=7, required=False)
     logo_url = serializers.URLField(required=False, allow_blank=True)
     contact_email = serializers.EmailField(required=False, allow_blank=True)
 
-    def validate_primary_color(self, value):
+    def _validate_color(self, value):
         import re
-
-        # Strict hex: this value is rendered into the public school page.
         if value and not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
             raise serializers.ValidationError("اللون يجب أن يكون بصيغة #RRGGBB.")
+        return value.upper() if value else value
+
+    validate_primary_color = _validate_color
+    validate_accent_color = _validate_color
+
+    def validate_logo_url(self, value):
+        value = (value or "").strip()
+        if value and not value.lower().startswith("https://"):
+            raise serializers.ValidationError("رابط الشعار يجب أن يبدأ بـ https://")
         return value
 
     def validate_name(self, value):

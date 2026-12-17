@@ -56,12 +56,13 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
     );
 
   const brand = HEX.test(school.primary_color) ? school.primary_color : "#2B3A67";
+  const accent = HEX.test(school.accent_color ?? "") ? school.accent_color : "#F59E0B";
   const contactEmail =
     slug === "nile-international"
       ? "info@nile-international.example"
       : school.contact_email;
   return (
-    <main className="min-h-screen bg-paper text-ink" style={{ ["--school-brand" as string]: brand }}>
+    <main className="min-h-screen bg-paper text-ink" style={{ ["--school-brand" as string]: brand, ["--school-accent" as string]: accent }}>
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -89,7 +90,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
             </Link>
           </div>
         </div>
-        <div className="school-stripe h-1" aria-hidden="true" />
+        <div className="h-1" style={{ background: `linear-gradient(to left, ${brand}, ${accent})` }} aria-hidden="true" />
       </header>
 
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2">

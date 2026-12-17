@@ -1,5 +1,6 @@
 import { PlatformGuard } from "@/components/layout/PlatformGuard";
 import { PlatformNav } from "@/components/platform/PlatformNav";
+import { PlatformBottomNav } from "@/components/platform/PlatformBottomNav";
 import { PlatformTopbar } from "@/components/platform/PlatformTopbar";
 
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {
@@ -9,9 +10,10 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
         <PlatformNav />
         <div className="flex min-w-0 flex-1 flex-col">
           <PlatformTopbar />
-          <main className="flex-1 overflow-x-auto p-4 sm:p-6">{children}</main>
+          <main className="flex-1 overflow-x-auto p-4 pb-24 sm:p-6 md:pb-6">{children}</main>
         </div>
       </div>
+      <PlatformBottomNav />
     </PlatformGuard>
   );
 }

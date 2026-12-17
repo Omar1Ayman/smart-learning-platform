@@ -91,21 +91,31 @@ class TenantBrandingView(TenantContextMixin, APIView):
             return [IsAuthenticated(), IsTenantMember(), HasRole("OWNER", "ADMIN")()]
         return [IsAuthenticated(), IsTenantMember(), CanManageTenantSettings()]
 
+    def _payload(self, t):
+        from apps.billing.services import has_feature
+        return {
+            "name": t.name,
+            "primary_color": t.primary_color,
+            "accent_color": t.accent_color,
+            "logo_url": t.logo_url,
+            "contact_email": t.contact_email,
+            "custom_branding": has_feature(t, "custom_branding"),
+        }
+
     def get(self, request):
-        t = request.tenant
-        return Response(
-            {
-                "name": t.name,
-                "primary_color": t.primary_color,
-                "logo_url": t.logo_url,
-                "contact_email": t.contact_email,
-            }
-        )
+        return Response(self._payload(request.tenant))
 
     def patch(self, request):
         serializer = TenantBrandingSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         t = request.tenant
+        from apps.billing.services import has_feature
+        branding_fields = {"primary_color", "accent_color", "logo_url"}
+        if branding_fields & set(serializer.validated_data) and not has_feature(t, "custom_branding"):
+            return Response(
+                {"error": {"status": 403, "detail": "الهوية البصرية المخصصة متاحة في الباقة الاحترافية."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         for field, value in serializer.validated_data.items():
             setattr(t, field, value)
         t.save(update_fields=list(serializer.validated_data.keys()) + ["updated_at"])
@@ -115,14 +125,7 @@ class TenantBrandingView(TenantContextMixin, APIView):
             action="tenant.branding_updated",
             metadata={"fields": list(serializer.validated_data.keys())},
         )
-        return Response(
-            {
-                "name": t.name,
-                "primary_color": t.primary_color,
-                "logo_url": t.logo_url,
-                "contact_email": t.contact_email,
-            }
-        )
+        return Response(self._payload(t))
 
 
 PUBLIC_SITE_DEFAULTS = {
@@ -210,6 +213,7 @@ class PublicSchoolView(APIView):
                 "name": t.name,
                 "slug": t.slug,
                 "primary_color": t.primary_color,
+                "accent_color": t.accent_color,
                 "logo_url": t.logo_url,
                 "contact_email": t.contact_email,
                 "tagline": site["tagline"],

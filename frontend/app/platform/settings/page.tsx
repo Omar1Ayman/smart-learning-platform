@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, CreditCard, GraduationCap, Users } from "lucide-react";
+import { WhiteLabelEditor } from "@/components/platform/WhiteLabelEditor";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 
 const PLATFORM_CONTROLS = [
@@ -62,6 +63,7 @@ export default function PlatformSettingsPage() {
         ))}
       </section>
 
+      <WhiteLabelEditor />
       <SecuritySettings />
     </div>
   );

@@ -1,0 +1,27 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CreditCard, GraduationCap, Home, Inbox, Settings } from "lucide-react";
+
+const TABS = [
+  { href: "/platform", label: "الرئيسية", icon: Home, exact: true },
+  { href: "/platform/tenants", label: "المؤسسات", icon: GraduationCap },
+  { href: "/platform/demo-requests", label: "الطلبات", icon: Inbox },
+  { href: "/platform/billing", label: "الباقات", icon: CreditCard },
+  { href: "/platform/settings", label: "الهوية", icon: Settings },
+];
+export function PlatformBottomNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="تنقل إدارة المنصة" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper-elevated/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <ul className="mx-auto flex max-w-lg">
+        {TABS.map((t) => {
+          const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
+          return <li key={t.href} className="flex-1"><Link href={t.href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition active:scale-95 ${active ? "text-accent-dark dark:text-accent-light" : "text-ink-500"}`}>
+            <span className={`grid h-7 w-12 place-items-center rounded-full ${active ? "bg-accent/20" : ""}`}><t.icon size={20} /></span>{t.label}
+          </Link></li>;
+        })}
+      </ul>
+    </nav>
+  );
+}

@@ -49,7 +49,7 @@ export function Topbar() {
     : "";
 
   return (
-    <header className="flex items-center justify-between h-16 gap-3 px-4 border-b border-line bg-paper-elevated sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-paper-elevated/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6">
       <button
         onClick={openPalette}
         className="flex items-center gap-2 rounded-lg border border-line bg-paper-muted px-3 py-1.5 text-sm text-ink-400 transition-colors hover:border-line-strong hover:bg-paper-elevated hover:text-ink"

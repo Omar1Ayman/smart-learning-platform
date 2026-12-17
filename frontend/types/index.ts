@@ -13,7 +13,8 @@ export interface TenantSummary {
   id: string;
   name: string;
   slug: string;
-  primary_color: string;   
+  primary_color: string;
+  accent_color: string;   
   logo_url: string;        
   contact_email: string;   
 }
@@ -503,6 +504,7 @@ export interface PlatformTenantDetail {
   trial_ends_at: string | null;
   contact_email: string;
   primary_color: string;
+  accent_color: string;
   logo_url: string;
   internal_notes: string;
   plan_key?: string | null;
@@ -840,8 +842,10 @@ export interface TenantSettings {
 export interface TenantBranding {
   name: string;
   primary_color: string;
+  accent_color: string;
   logo_url: string;
   contact_email: string;
+  custom_branding: boolean;
 }
 
 
