@@ -18,9 +18,41 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from apps.assessments.models import AssessmentQuestion
 from apps.questions.models import Question, QuestionOption
 
 from .models import AttemptAnswer, AttemptEvent, ExamAttempt
+
+
+def effective_points_map(assessment_id, question_ids=None):
+    """{question_id: Decimal} honoring AssessmentQuestion.points_override.
+
+    The override is what max_score / grading actually use, so every
+    surface that DISPLAYS points (student exam page, teacher grading,
+    preview, result) must show the same number — previously they showed
+    Question.points, so an essay worth 4 in this exam displayed as 5
+    while the total silently used 4 (lived exam journey, 2026-12-17).
+    """
+    links = AssessmentQuestion.objects.filter(assessment_id=assessment_id)
+    if question_ids is not None:
+        links = links.filter(question_id__in=question_ids)
+    return {
+        str(link.question_id): (
+            link.points_override if link.points_override is not None else link.question.points
+        )
+        for link in links.select_related("question")
+    }
+
+
+def _correct_answer_text(question):
+    """Correct answer for the post-submit review: the correct option's
+    text for MCQ/TRUE_FALSE, the first accepted answer for
+    SHORT_ANSWER (previously blank, so a wrong short answer taught the
+    student nothing), "" for ESSAY."""
+    if question.question_type == Question.QuestionType.SHORT_ANSWER:
+        accepted = question.accepted_answers or []
+        return str(accepted[0]) if accepted else ""
+    return next((o.text for o in question.options.all() if o.is_correct), "")
 
 
 class OptionForStudentSerializer(serializers.ModelSerializer):
@@ -32,11 +64,20 @@ class OptionForStudentSerializer(serializers.ModelSerializer):
 
 class QuestionForStudentSerializer(serializers.ModelSerializer):
     options = serializers.SerializerMethodField()
+    # Effective points in THIS assessment (points_override honored when
+    # the caller passes context["points_map"]); falls back to the bank
+    # question's own points outside an assessment context.
+    points = serializers.SerializerMethodField()
 
     class Meta:
         model = Question
         fields = ["id", "text", "question_type", "points", "options"]
         read_only_fields = fields
+
+    def get_points(self, obj):
+        points_map = self.context.get("points_map") or {}
+        value = points_map.get(str(obj.id), obj.points)
+        return f"{Decimal(str(value)):.2f}"
 
     def get_options(self, obj):
         attempt = self.context.get("attempt")
@@ -104,7 +145,13 @@ class AttemptDetailSerializer(serializers.ModelSerializer):
         }
         ordered = [by_id[qid] for qid in question_ids if qid in by_id]
         return QuestionForStudentSerializer(
-            ordered, many=True, context={"attempt": obj, **self.context}
+            ordered,
+            many=True,
+            context={
+                "attempt": obj,
+                "points_map": effective_points_map(obj.assessment_id, question_ids),
+                **self.context,
+            },
         ).data
 
     def get_answers(self, obj):
@@ -179,8 +226,6 @@ class AttemptResultSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    # ---- Original methods (must NOT be removed) ----
-
     def get_student_name(self, obj) -> str:
         full = f"{obj.student.first_name} {obj.student.last_name}".strip()
         return full or obj.student.email
@@ -197,106 +242,147 @@ class AttemptResultSerializer(serializers.ModelSerializer):
         }
 
     def get_answers(self, obj):
+        """Every question in the attempt, in exam order — including ones
+        the student never answered. Previously only answered questions
+        appeared (in arbitrary DB order), so a student who skipped 3 of
+        5 questions saw a 2-question result and could not review what
+        they missed (lived exam journey, 2026-12-17).
+
+        Correct-answer reveal is gated on the attempt actually being
+        submitted AND the tenant policy: this serializer is also used
+        for staff attempt lists, and must never become a pre-submit
+        answer key if a student-facing path ever reuses it.
+        """
         policy = obj.tenant.get_policy("exam_policy")
-        show = policy.get("show_correct_answers_after_submit", True)
-        return [
-            {
-                "question": str(a.question_id),
-                "question_text": a.question.text,
-                "question_type": a.question.question_type,
-                "chosen_option": (str(a.chosen_option_id) if a.chosen_option_id else None),
-                "chosen_option_text": (a.chosen_option.text if a.chosen_option_id else ""),
-                # Only revealed when the school's policy shows correct answers after submit.
-                "correct_option_text": (
-                    next((o.text for o in a.question.options.all() if o.is_correct), "")
-                    if show
-                    else ""
-                ),
-                "text_answer": a.text_answer or "",
-                "is_correct": a.is_correct if show else None,
-                "awarded_points": (str(a.awarded_points) if a.awarded_points is not None else None),
-                "explanation": a.question.explanation if show else None,
-            }
+        submitted = obj.status in (
+            ExamAttempt.Status.SUBMITTED,
+            ExamAttempt.Status.GRADED,
+            ExamAttempt.Status.EXPIRED,
+            ExamAttempt.Status.VOIDED,
+        )
+        show = submitted and policy.get("show_correct_answers_after_submit", True)
+        question_ids = [str(qid) for qid in (obj.question_order or [])]
+        answers_by_qid = {
+            str(a.question_id): a
             for a in obj.answers.all()
             .select_related("question", "chosen_option")
             .prefetch_related("question__options")
-        ]
+        }
+        if not question_ids:
+            question_ids = list(answers_by_qid)
+        questions_by_id = {
+            str(q.id): q
+            for q in Question.objects.for_tenant(obj.tenant)
+            .filter(id__in=question_ids)
+            .prefetch_related("options")
+        }
+        points_map = effective_points_map(obj.assessment_id, question_ids)
+        rows = []
+        for qid in question_ids:
+            question = questions_by_id.get(qid)
+            if question is None:
+                continue
+            a = answers_by_qid.get(qid)
+            if a is None:
+                # Never answered: scored 0 once submitted. An unanswered
+                # essay is NOT pending manual grading (blank = 0), so it
+                # must not read as "awaiting grading" here either.
+                rows.append(
+                    {
+                        "question": qid,
+                        "question_text": question.text,
+                        "question_type": question.question_type,
+                        "chosen_option": None,
+                        "chosen_option_text": "",
+                        "correct_option_text": (
+                            _correct_answer_text(question) if show else ""
+                        ),
+                        "text_answer": "",
+                        "is_correct": False if submitted else None,
+                        "awarded_points": "0.00" if submitted else None,
+                        "max_points": f"{Decimal(str(points_map.get(qid, question.points))):.2f}",
+                        "explanation": question.explanation if show else None,
+                    }
+                )
+                continue
+            rows.append(
+                {
+                    "question": str(a.question_id),
+                    "question_text": a.question.text,
+                    "question_type": a.question.question_type,
+                    "chosen_option": (str(a.chosen_option_id) if a.chosen_option_id else None),
+                    "chosen_option_text": (a.chosen_option.text if a.chosen_option_id else ""),
+                    # Only revealed after submit + when policy allows.
+                    "correct_option_text": (
+                        _correct_answer_text(a.question) if show else ""
+                    ),
+                    "text_answer": a.text_answer or "",
+                    "is_correct": a.is_correct if show else None,
+                    "awarded_points": (
+                        str(a.awarded_points) if a.awarded_points is not None else None
+                    ),
+                    "max_points": f"{Decimal(str(points_map.get(qid, a.question.points))):.2f}",
+                    "explanation": a.question.explanation if show else None,
+                }
+            )
+        return rows
 
     # ---- F-21 additions (Milestone 3, Batch 11) ----
 
-    def get_can_retry(self, obj) -> bool:
-        """True iff a fresh attempt is currently allowed for this student.
-
-        Mirrors the eligibility rules in `exam_engine.services.start_attempt`
-        so the UI never offers a Retry button that would 400 on click.
-        """
-        from django.utils import timezone
+    def _retry_block_reason(self, obj) -> str | None:
+        """Why a fresh attempt would be rejected right now, mirroring
+        exam_engine.services.start_attempt. Previously this only checked
+        allow_retakes / starts_at / ends_at / max_attempts, so the Retry
+        button was offered for closed-window, late-entry-expired,
+        unpublished, or already-in-progress exams and then 400'd on
+        click."""
+        from apps.assessments.models import Assessment
+        from apps.assessments.services import resolve_effective_window
 
         assessment = obj.assessment
         tenant = obj.tenant
-
         if not tenant.get_policy("exam_policy").get("allow_retakes", True):
-            return False
-
-        now = timezone.now()
-        if assessment.ends_at and now > assessment.ends_at:
-            return False
-        if assessment.starts_at and now < assessment.starts_at:
-            return False
-
-        from .models import ExamAttempt as _A
-
+            return "المؤسسة لا تسمح بإعادة المحاولة لهذا النوع من الامتحانات."
+        if assessment.status != Assessment.Status.PUBLISHED:
+            return "هذا الامتحان غير متاح حاليًا."
+        in_progress = (
+            ExamAttempt.objects.for_tenant(tenant)
+            .filter(
+                student=obj.student,
+                assessment=assessment,
+                status=ExamAttempt.Status.IN_PROGRESS,
+            )
+            .exclude(id=obj.id)
+            .exists()
+        )
+        if in_progress:
+            return "لديك محاولة قيد التنفيذ على هذا الامتحان."
         consumed = (
-            _A.objects.for_tenant(tenant)
+            ExamAttempt.objects.for_tenant(tenant)
             .filter(
                 student=obj.student,
                 assessment=assessment,
                 status__in=[
-                    _A.Status.SUBMITTED,
-                    _A.Status.GRADED,
-                    _A.Status.EXPIRED,
+                    ExamAttempt.Status.SUBMITTED,
+                    ExamAttempt.Status.GRADED,
+                    ExamAttempt.Status.EXPIRED,
                 ],
             )
             .count()
         )
         if assessment.max_attempts and consumed >= assessment.max_attempts:
-            return False
+            return f"لقد استخدمت كل المحاولات ({assessment.max_attempts})."
+        window = resolve_effective_window(assessment, obj.student)
+        if not window["can_start"]:
+            return window["reason"] or "هذا الامتحان غير متاح حاليًا."
+        return None
 
-        return True
+    def get_can_retry(self, obj) -> bool:
+        return self._retry_block_reason(obj) is None
 
     def get_retry_reason(self, obj) -> str | None:
         """Explains WHY can_retry is False. None when can_retry=True."""
-        from django.utils import timezone
-
-        assessment = obj.assessment
-        tenant = obj.tenant
-        now = timezone.now()
-
-        if not tenant.get_policy("exam_policy").get("allow_retakes", True):
-            return "المؤسسة لا تسمح بإعادة المحاولة لهذا النوع من الامتحانات."
-        if assessment.ends_at and now > assessment.ends_at:
-            return "انتهت فترة الامتحان."
-        if assessment.starts_at and now < assessment.starts_at:
-            return "لم تبدأ فترة الامتحان بعد."
-        if assessment.max_attempts:
-            from .models import ExamAttempt as _A
-
-            consumed = (
-                _A.objects.for_tenant(tenant)
-                .filter(
-                    student=obj.student,
-                    assessment=assessment,
-                    status__in=[
-                        _A.Status.SUBMITTED,
-                        _A.Status.GRADED,
-                        _A.Status.EXPIRED,
-                    ],
-                )
-                .count()
-            )
-            if consumed >= assessment.max_attempts:
-                return f"لقد استخدمت كل المحاولات ({assessment.max_attempts})."
-        return None
+        return self._retry_block_reason(obj)
 
 
 class SaveAnswerSerializer(serializers.Serializer):
@@ -308,9 +394,11 @@ class SaveAnswerSerializer(serializers.Serializer):
 class EssayAnswerForGradingSerializer(serializers.ModelSerializer):
     question_text = serializers.CharField(source="question.text", read_only=True)
     question_type = serializers.CharField(source="question.question_type", read_only=True)
-    max_points = serializers.DecimalField(
-        source="question.points", max_digits=6, decimal_places=2, read_only=True
-    )
+    # Effective max in THIS assessment (points_override honored) — the
+    # grading UI caps its input at this value, and grade_essay_answer
+    # clamps to the override, so showing Question.points here let a
+    # teacher enter 5 for a 4-point essay and silently get 4.
+    max_points = serializers.SerializerMethodField()
 
     class Meta:
         model = AttemptAnswer
@@ -325,6 +413,15 @@ class EssayAnswerForGradingSerializer(serializers.ModelSerializer):
             "graded_at",
         ]
         read_only_fields = fields
+
+    def get_max_points(self, obj):
+        points_map = self.context.get("points_map") or {}
+        value = points_map.get(str(obj.question_id))
+        if value is None:
+            value = effective_points_map(obj.attempt.assessment_id, [obj.question_id]).get(
+                str(obj.question_id), obj.question.points
+            )
+        return f"{Decimal(str(value)):.2f}"
 
 
 class GradeEssayInputSerializer(serializers.Serializer):

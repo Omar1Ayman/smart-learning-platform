@@ -118,7 +118,9 @@ def test_can_retry_false_when_window_closed(api_client):
     client = login_as(api_client, student)
     r = client.get(f"/api/v1/attempts/{attempt.id}/result/")
     assert r.data["can_retry"] is False
-    assert "انتهت" in r.data["retry_reason"]
+    # Reason now mirrors resolve_effective_window (same wording the
+    # start endpoint would return), not a retry-specific paraphrase.
+    assert "فات وقت الدخول" in r.data["retry_reason"]
 
 
 def test_retry_click_actually_starts_new_attempt(api_client):

@@ -211,6 +211,13 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "login_identifier": "10/hour",
     "signup": "3/hour",
     "password_reset": "3/hour",
+    # Confirm is a separate bucket from request: it is also the account
+    # ACTIVATION endpoint (invitation links), and a school activating a
+    # class from one NAT/lab IP hit the shared 3/hour cap after three
+    # students (lived journey 2026-12-17). The token itself is
+    # high-entropy + single-use + 1h expiry, so 30/hour/IP still blocks
+    # brute force while letting a lab activate a class.
+    "password_reset_confirm": "30/hour",
     "password_reset_identifier": "5/hour",
     "refresh": "30/min",
     "demo_request": "5/hour",

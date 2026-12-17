@@ -100,6 +100,9 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
   const pendingPayloadsRef = useRef<
     Map<string, { chosen_option?: string | null; text_answer?: string }>
   >(new Map());
+  // Serializes saves per question so a slow earlier request can never
+  // land after (and overwrite) a newer answer.
+  const saveChainsRef = useRef<Map<string, Promise<void>>>(new Map());
 
   useEffect(() => {
     currentIndexRef.current = currentIndex;
@@ -119,13 +122,19 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
   };
 
   // ---- Timer tick ----
+  // Derived from the server's expires_at on every tick, never a local
+  // decrement chain: setTimeout is throttled in background tabs, so a
+  // "-1 per tick" countdown drifts minutes late while the server has
+  // already expired the attempt and rejects further saves.
   useEffect(() => {
-    if (secondsLeft === null || secondsLeft <= 0) return;
-    const timer = setTimeout(() => {
-      setSecondsLeft((s) => (s === null ? null : Math.max(0, s - 1)));
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [secondsLeft]);
+    if (!attempt?.expires_at) return;
+    const deadline = new Date(attempt.expires_at).getTime();
+    const tick = () =>
+      setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [attempt?.expires_at]);
 
   // ---- A3.2 (Milestone 1, Batch 4): progressive timer warnings ----
   // Fires at T-15, T-5, T-1. Each fires ONCE. The first tick seeds the
@@ -294,7 +303,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
       !submitMutation.isPending &&
       !autoSubmittedRef.current
     ) {
-      submitMutation.mutate();
+      submitWithFlush();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft, attempt?.status]);
@@ -302,29 +311,42 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
   // ---- Save (autosave) ----
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  function enqueueSave(
+    questionId: string,
+    payload: { chosen_option?: string | null; text_answer?: string }
+  ): Promise<void> {
+    const run = async () => {
+      await saveAnswer(attemptId, questionId, payload.chosen_option, payload.text_answer);
+      // A3.4: flash "✓ تم الحفظ" for 1.5s.
+      setRecentlySaved((s) => new Set(s).add(questionId));
+      setTimeout(() => {
+        setRecentlySaved((s) => {
+          const next = new Set(s);
+          next.delete(questionId);
+          return next;
+        });
+      }, 1500);
+    };
+    const prev = saveChainsRef.current.get(questionId) ?? Promise.resolve();
+    const next = prev.then(run, run);
+    saveChainsRef.current.set(questionId, next);
+    return next;
+  }
+
   function queueSave(
     questionId: string,
     payload: { chosen_option?: string | null; text_answer?: string }
   ) {
     if (autoSubmittedRef.current) return;
     if (saveTimers.current[questionId]) clearTimeout(saveTimers.current[questionId]);
-    // Batch 8: register the payload so Save & Exit can flush it.
+    // Register the payload so submit / Save & Exit can flush it.
     pendingPayloadsRef.current.set(questionId, payload);
     setSavingIds((s) => new Set(s).add(questionId));
     setSaveError(null);
     saveTimers.current[questionId] = setTimeout(async () => {
       pendingPayloadsRef.current.delete(questionId);
       try {
-        await saveAnswer(attemptId, questionId, payload.chosen_option, payload.text_answer);
-        // A3.4: flash "✓ تم الحفظ" for 1.5s.
-        setRecentlySaved((s) => new Set(s).add(questionId));
-        setTimeout(() => {
-          setRecentlySaved((s) => {
-            const next = new Set(s);
-            next.delete(questionId);
-            return next;
-          });
-        }, 1500);
+        await enqueueSave(questionId, payload);
       } catch (err) {
         if (autoSubmittedRef.current) return;
         setSaveError(extractErrorMessage(err, "تعذّر حفظ إجابتك."));
@@ -336,6 +358,39 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
         });
       }
     }, 400);
+  }
+
+  /**
+   * Flush every debounced + in-flight save. MUST run before submit:
+   * previously submit fired immediately, so an answer typed <400ms
+   * before pressing تسليم (or before the timer hit zero) was silently
+   * lost and the older/blank answer was graded.
+   */
+  async function flushPendingSaves(): Promise<void> {
+    Object.values(saveTimers.current).forEach(clearTimeout);
+    saveTimers.current = {};
+    const pending = Array.from(pendingPayloadsRef.current.entries());
+    pendingPayloadsRef.current.clear();
+    await Promise.all(pending.map(([qid, payload]) => enqueueSave(qid, payload)));
+    await Promise.all(Array.from(saveChainsRef.current.values()));
+  }
+
+  async function submitWithFlush() {
+    if (submitMutation.isPending) return;
+    try {
+      await flushPendingSaves();
+    } catch (err) {
+      // If time is already up the server auto-grades what it has;
+      // submitting is still the right move. Otherwise abort so the
+      // student can retry instead of losing the last answer.
+      if (secondsLeft !== 0) {
+        setSaveError(
+          extractErrorMessage(err, "تعذّر حفظ بعض الإجابات. حاول التسليم مرة أخرى.")
+        );
+        return;
+      }
+    }
+    submitMutation.mutate();
   }
 
   const handleOptionChange = useCallback(
@@ -438,7 +493,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
 
   function handleExitWarningSubmit() {
     setShowExitWarning(false);
-    submitMutation.mutate();
+    submitWithFlush();
   }
 
   function handleExitWarningReenter() {
@@ -455,34 +510,19 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
     if (savingExit) return;
     setSavingExit(true);
     setSaveError(null);
-
-    Object.values(saveTimers.current).forEach(clearTimeout);
-    saveTimers.current = {};
-
-    const pending = Array.from(pendingPayloadsRef.current.entries());
-    pendingPayloadsRef.current.clear();
-
-    if (pending.length > 0) {
-      try {
-        await Promise.all(
-          pending.map(([qid, payload]) =>
-            saveAnswer(attemptId, qid, payload.chosen_option, payload.text_answer)
-          )
-        );
-      } catch (err) {
-        setSaveError(
-          extractErrorMessage(
-            err,
-            "تعذّر حفظ بعض الإجابات. حاول مرة أخرى قبل المغادرة."
-          )
-        );
-        setSavingExit(false);
-        return;
-      }
+    try {
+      await flushPendingSaves();
+    } catch (err) {
+      setSaveError(
+        extractErrorMessage(
+          err,
+          "تعذّر حفظ بعض الإجابات. حاول مرة أخرى قبل المغادرة."
+        )
+      );
+      setSavingExit(false);
+      return;
     }
-
     suppressExitWarning.current = true;
-
     if (document.fullscreenElement) {
       try {
         await document.exitFullscreen();
@@ -490,8 +530,6 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
         // ignore — most browsers grant this after a user gesture
       }
     }
-
-    // 5. Navigate.
     toastSuccess("تم حفظ إجاباتك. يمكنك الاستئناف من صفحة الامتحانات.");
     router.push("/assessments");
   }
@@ -849,7 +887,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
         confirmLabel={submitMutation.isPending ? "..." : "نعم، سلّم الامتحان"}
         cancelLabel="متابعة الامتحان"
         variant="danger"
-        onConfirm={() => submitMutation.mutate()}
+        onConfirm={() => submitWithFlush()}
         onCancel={() => setShowSubmitConfirm(false)}
         isPending={submitMutation.isPending}
       />

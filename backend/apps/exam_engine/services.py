@@ -253,9 +253,12 @@ def save_answer(attempt, question_id, chosen_option_id=None, text_answer=""):
         Question.QuestionType.SHORT_ANSWER,
         Question.QuestionType.ESSAY,
     ):
+        # Empty text is a legitimate save: the student cleared their
+        # answer. Rejecting it (the old SHORT_ANSWER behavior) left the
+        # previous answer on the server while the UI showed blank, so
+        # the cleared answer was graded anyway (lived journey
+        # 2026-12-17: cleared "Cairo", still scored its 3 points).
         text_answer = (text_answer or "").strip()
-        if not text_answer and question.question_type == Question.QuestionType.SHORT_ANSWER:
-            raise ValidationError("الإجابة النصية مطلوبة.")
         chosen_option = None
 
     answer, _ = AttemptAnswer.objects.update_or_create(
@@ -510,7 +513,12 @@ def _grade_one(answer, points):
                 return (True, points)
         return (False, Decimal("0"))
 
-    # ESSAY — manual grading required.
+    # ESSAY — manual grading required, unless left blank: a blank essay
+    # is a 0, not homework for the teacher. (Never-answered essays have
+    # no answer row and already behave this way; an essay typed then
+    # deleted must not differ.)
+    if not (answer.text_answer or "").strip():
+        return (False, Decimal("0"))
     return (None, Decimal("0"))
 
 
@@ -572,13 +580,22 @@ def recalculate_attempt_score(attempt):
     Does NOT change status — the attempt stays SUBMITTED until the staff
     member explicitly calls `finalize_attempt`. This gives a natural
     "review before locking the result" step.
+
+    BUT if the attempt is already GRADED (teacher re-graded an essay
+    after finalizing, which grade_essay_answer allows), is_passed must
+    be recomputed with the new score — otherwise a 58% attempt keeps
+    displaying "ناجح" from its previous 83% (lived journey 2026-12-17).
     """
     total = Decimal("0")
     for answer in attempt.answers.all():
         if answer.awarded_points is not None:
             total += answer.awarded_points
     attempt.score = total
-    attempt.save(update_fields=["score", "updated_at"])
+    update_fields = ["score", "updated_at"]
+    if attempt.status == ExamAttempt.Status.GRADED:
+        attempt.is_passed = attempt.compute_is_passed()
+        update_fields.append("is_passed")
+    attempt.save(update_fields=update_fields)
     return attempt
 
 
@@ -590,7 +607,10 @@ def finalize_attempt(attempt):
     ):
         raise ValidationError("لا يمكن إنهاء التصحيح لمحاولة ليست في مرحلة التصحيح.")
 
-    pending = attempt.answers.filter(awarded_points__isnull=True).exists()
+    pending = any(
+        (a.text_answer or "").strip()
+        for a in attempt.answers.filter(awarded_points__isnull=True)
+    )
     if pending:
         raise ValidationError("لا يمكن إنهاء التصحيح قبل تصحيح كل الإجابات المقالية.")
 
@@ -864,7 +884,10 @@ def bulk_grade_and_finalize(attempt_id, grades, finalize, graded_by, tenant):
             recalculate_attempt_score(attempt)
 
             if finalize:
-                pending = attempt.answers.filter(awarded_points__isnull=True).exists()
+                pending = any(
+        (a.text_answer or "").strip()
+        for a in attempt.answers.filter(awarded_points__isnull=True)
+    )
                 if not pending:
                     finalize_attempt(attempt)
 

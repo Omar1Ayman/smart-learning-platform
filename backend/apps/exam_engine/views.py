@@ -18,6 +18,7 @@ from apps.tenants.permissions import user_can
 
 from .models import ExamAttempt
 from .serializers import (
+    effective_points_map,
     AttemptDetailSerializer,
     AttemptEventInputSerializer,
     AttemptEventSerializer,
@@ -189,6 +190,12 @@ class AttemptViewSet(TenantScopedViewSet):
     @action(detail=True, methods=["get"])
     def result(self, request, pk=None):
         attempt = self.get_object()
+        if attempt.status == ExamAttempt.Status.IN_PROGRESS and attempt.is_expired():
+            # Same auto-finalize as retrieve(): a student whose timer ran
+            # out (tab closed, frontend auto-submit never fired) must be
+            # able to open their result directly instead of a 400.
+            submit_attempt(attempt, expired_notification=True)
+            attempt.refresh_from_db()
         if attempt.status == ExamAttempt.Status.IN_PROGRESS:
             return Response(
                 {
@@ -263,7 +270,9 @@ class AttemptViewSet(TenantScopedViewSet):
         essay_answers = [
             a for a in all_answers if a.question.question_type == Question.QuestionType.ESSAY
         ]
-        pending_essays = sum(1 for a in essay_answers if a.awarded_points is None)
+        pending_essays = sum(
+            1 for a in essay_answers if a.awarded_points is None and (a.text_answer or '').strip()
+        )
 
         events = AttemptEvent.objects.filter(attempt=attempt)[:200]
         suspicion = compute_suspicion(attempt)
@@ -271,7 +280,13 @@ class AttemptViewSet(TenantScopedViewSet):
         return Response(
             {
                 "attempt": AttemptResultSerializer(attempt).data,
-                "essay_answers": EssayAnswerForGradingSerializer(essay_answers, many=True).data,
+                "essay_answers": EssayAnswerForGradingSerializer(
+                    essay_answers,
+                    many=True,
+                    context={
+                        "points_map": effective_points_map(attempt.assessment_id)
+                    },
+                ).data,
                 "pending_essays": pending_essays,
                 "events": AttemptEventSerializer(events, many=True).data,
                 "suspicion": suspicion,

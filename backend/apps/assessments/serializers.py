@@ -65,6 +65,21 @@ class AssessmentSerializer(TenantScopedModelSerializer):
             "updated_at",
         ]
 
+    def validate_passing_score(self, value):
+        # passing_score is a percentage (see ExamAttempt.compute_is_passed);
+        # >100 can never pass and <0 always passes — both are authoring
+        # mistakes the wizard's min/max hints cannot stop via the API.
+        if value is not None and not (0 <= value <= 100):
+            raise serializers.ValidationError("درجة النجاح يجب أن تكون بين 0 و 100 (%).")
+        return value
+
+    def validate_question_count(self, value):
+        if value is not None and value < 1:
+            raise serializers.ValidationError(
+                "عدد الأسئلة يجب أن يكون 1 على الأقل، أو اتركه فارغًا لكل الأسئلة."
+            )
+        return value
+
     def validate_late_entry_minutes(self, value):
         if value is not None and value < 0:
             raise serializers.ValidationError("يجب أن يكون 0 أو أكثر.")
@@ -221,6 +236,14 @@ class AssessmentQuestionSerializer(TenantScopedModelSerializer):
         model = AssessmentQuestion
         fields = ["id", "assessment", "question", "order", "points_override", "created_at"]
         read_only_fields = ["id", "created_at"]
+
+    def validate_points_override(self, value):
+        # A zero/negative override silently zeroes (or negates) a
+        # question's contribution to max_score; Question.points itself
+        # is DB-constrained > 0, the override must match.
+        if value is not None and value <= 0:
+            raise serializers.ValidationError("نقاط السؤال في هذا الامتحان يجب أن تكون أكبر من صفر.")
+        return value
 
     def validate_question(self, question):
         # Spec #29's review gate still holds once an exam is built from

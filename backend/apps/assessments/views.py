@@ -289,7 +289,10 @@ class AssessmentViewSet(YearAwareViewSet):
         """
         from decimal import Decimal
 
-        from apps.exam_engine.serializers import QuestionForStudentSerializer
+        from apps.exam_engine.serializers import (
+            QuestionForStudentSerializer,
+            effective_points_map,
+        )
 
         assessment = self.get_object()
 
@@ -336,7 +339,11 @@ class AssessmentViewSet(YearAwareViewSet):
         return Response(
             {
                 "assessment": AssessmentSerializer(assessment).data,
-                "questions": QuestionForStudentSerializer(questions, many=True).data,
+                "questions": QuestionForStudentSerializer(
+                    questions,
+                    many=True,
+                    context={"points_map": effective_points_map(assessment.id)},
+                ).data,
                 "max_score": str(max_score),
                 "effective_question_count": effective_count,
                 "total_question_count": len(questions),

@@ -147,6 +147,7 @@ export interface AttemptResultAnswer {
   text_answer: string;
   is_correct: boolean | null;
   awarded_points: string | null;
+  max_points?: string;
   explanation: string | null;
 }
 
