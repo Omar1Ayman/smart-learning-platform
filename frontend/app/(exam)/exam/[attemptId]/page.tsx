@@ -462,12 +462,13 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
       }
 
       // Arrow navigation
+      // RTL: left = forward (next question), right = back (previous).
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        setCurrentIndex((i) => Math.max(0, i - 1));
+        setCurrentIndex((i) => Math.min(attempt!.questions.length - 1, i + 1));
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        setCurrentIndex((i) => Math.min(attempt!.questions.length - 1, i + 1));
+        setCurrentIndex((i) => Math.max(0, i - 1));
       } else if (e.key.toLowerCase() === "f") {
         e.preventDefault();
         toggleFlag(currentQ.id);
@@ -806,7 +807,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
               disabled={isFirst}
               className="flex-1 py-3 sm:py-3.5"
             >
-              ← السابق
+              → السابق
             </Button>
 
             <Button
@@ -822,7 +823,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
                 onClick={() => setCurrentIndex(currentIndex + 1)}
                 className="flex-1 py-3 sm:py-3.5"
               >
-                التالي →
+                التالي ←
               </Button>
             ) : (
               <Button

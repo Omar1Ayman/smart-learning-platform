@@ -169,7 +169,7 @@ export default function CameraScanPage({
           </div>
           <Link href={`/attendance/${sessionId}`}>
             <Button variant="ghost" className="text-xs text-white hover:bg-white/10">
-              ← رجوع
+              → رجوع
             </Button>
           </Link>
         </div>

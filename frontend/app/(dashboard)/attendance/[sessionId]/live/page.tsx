@@ -97,7 +97,7 @@ export default function LiveAttendancePage({
             href={`/attendance/${sessionId}`}
             className="text-xs text-ink-400 hover:text-ink"
           >
-            ← الجلسة
+            → الجلسة
           </Link>
           <h1 className="mt-1 truncate font-display text-xl font-bold text-ink">
             {session.group_name}

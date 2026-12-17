@@ -60,7 +60,7 @@ export default function GradeDetailPage({ params }: { params: Promise<{ id: stri
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div>
         <Link href="/grades" className="text-sm text-ink-400 hover:text-ink">
-          ← الصفوف
+          → الصفوف
         </Link>
         <h1 className="mt-1 font-display text-2xl font-bold text-ink">{data.grade.name}</h1>
         <p className="mt-1 text-sm text-ink-400">

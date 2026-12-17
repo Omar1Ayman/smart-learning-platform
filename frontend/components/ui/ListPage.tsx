@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Search, X } from "./icons";
 import { PageShell } from "./PageShell";
 import { EmptyStateV3 } from "./EmptyStateV3";
+import { CappedOptionsHint } from "./Select";
 
 // ============================================================================
 // Types
@@ -237,8 +238,8 @@ const showClearButton =
 
             {hasFilters &&
               filters.map((filter) => (
+                <span key={filter.key} className="flex flex-col gap-1">
                 <select
-                  key={filter.key}
                   value={filter.value}
                   onChange={(e) => filter.onChange(e.target.value)}
                   className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-ink"
@@ -251,6 +252,8 @@ const showClearButton =
                     </option>
                   ))}
                 </select>
+                <CappedOptionsHint count={filter.options.length} />
+                </span>
               ))}
 
             {showClearButton && (

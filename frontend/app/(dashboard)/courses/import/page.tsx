@@ -79,7 +79,7 @@ export default function ImportCurriculumPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
         <Link href="/courses" className="text-sm text-ink-400 hover:text-ink">
-          ← المواد الدراسية
+          → المواد الدراسية
         </Link>
         <h1 className="mt-1 font-display text-2xl font-bold text-ink">
           استيراد المنهج الدراسي

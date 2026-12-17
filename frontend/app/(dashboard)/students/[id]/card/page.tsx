@@ -59,7 +59,7 @@ export default function StudentCardPage({
       actions={
         <>
           <Link href={`/students/${id}`}>
-            <Button variant="secondary">← بيانات الطالب</Button>
+            <Button variant="secondary">→ بيانات الطالب</Button>
           </Link>
           {data?.student_code && (
             <Button onClick={() => window.print()}>🖨️ طباعة</Button>

@@ -11,11 +11,11 @@ import {
   CheckCircle2, 
   ArrowRight, 
   Users, 
-  Sparkles, 
   Clock, 
   ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Input } from "@/components/ui/Input";
 import { listPublicPlans } from "@/lib/api/billing";
 import { submitDemoRequest } from "@/lib/api/platformAdmin";
@@ -57,16 +57,21 @@ function RequestDemoForm() {
     formState: { errors },
   } = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
-    defaultValues: { plan_key: "", billing_cycle: preselectedCycle },
+    defaultValues: { plan_key: preselectedPlan, billing_cycle: preselectedCycle },
   });
 
   // Arriving from a pricing card (?plan=pro) preselects that plan once
   // the catalog loads, so the chosen plan/price is recorded on the lead.
   useEffect(() => {
-    if (preselectedPlan && plans.some((p) => p.key === preselectedPlan)) {
-      setValue("plan_key", preselectedPlan);
+    // Clear an unknown ?plan= value once the catalog is known.
+    if (
+      preselectedPlan &&
+      plansQuery.isSuccess &&
+      !plans.some((p) => p.key === preselectedPlan)
+    ) {
+      setValue("plan_key", "");
     }
-  }, [preselectedPlan, plans, setValue]);
+  }, [preselectedPlan, plans, plansQuery.isSuccess, setValue]);
 
   const billingCycle = watch("billing_cycle");
   const selectedPlan = plans.find((p) => p.key === watch("plan_key"));
@@ -92,7 +97,7 @@ function RequestDemoForm() {
             تم استلام طلبك بنجاح!
           </h1>
           <p className="text-ink-500 mb-8 leading-relaxed">
-            شكراً لاهتمامك بمنصة التعلم الذكية. سيتواصل فريق المبيعات معك خلال 24-48 ساعة عمل.
+            شكراً لاهتمامك بمنصة التعلم الذكية. سيراجع فريق المنصة طلبك ويتواصل معك بعد اعتماده.
           </p>
           
           <div className="text-start bg-paper-muted p-6 rounded-2xl border border-line mb-8 space-y-4">
@@ -137,16 +142,16 @@ function RequestDemoForm() {
     <main className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Value Prop (Desktop) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-ink p-12 text-paper relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-[#102a43] dark:bg-[#0d1f38] p-12 text-white relative overflow-hidden">
         {/* Background Glow */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-accent/20 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-paper text-ink shadow-sm">
+            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-white text-[#102a43] shadow-sm">
               ت
             </span>
-            <span className="text-xl font-bold font-display text-paper">
+            <span className="text-xl font-bold font-display text-white">
               منصة التعلم الذكية
             </span>
           </Link>
@@ -156,7 +161,7 @@ function RequestDemoForm() {
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
             انضم إلى مستقبل <br /> إدارة التعليم.
           </h2>
-          <p className="text-paper/70 text-lg leading-relaxed mb-10">
+          <p className="text-white/70 text-lg leading-relaxed mb-10">
             احصل على عرض توضيحي مخصص لمؤسستك، واكتشف كيف يمكن للمنصة أن توفر لك ساعات من العمل وتزيد من كفاءة فريقك.
           </p>
           
@@ -166,8 +171,8 @@ function RequestDemoForm() {
               { icon: Users, text: "إعداد وتدريب لفريق العمل عند بدء الاشتراك" },
               { icon: ShieldCheck, text: "أمان وحماية بمستوى المؤسسات" }
             ].map((f, i) => (
-              <div key={i} className="flex items-center gap-3 text-paper/90">
-                <div className="w-8 h-8 rounded-lg bg-paper/10 flex items-center justify-center">
+              <div key={i} className="flex items-center gap-3 text-white/90">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
                   <f.icon className="text-accent" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
@@ -176,17 +181,17 @@ function RequestDemoForm() {
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center gap-2 text-sm text-paper/50">
-          <span>موثوقة من قبل أكثر من 5,000 معلم</span>
-          <div className="flex text-accent">
-            {[1, 2, 3, 4, 5].map((s) => <Sparkles key={s} size={12} fill="currentColor" />)}
-          </div>
+        <div className="relative z-10 text-sm text-white/60">
+          منصة عربية لإدارة الامتحانات والمحتوى التعليمي والطلاب من مكان واحد.
         </div>
       </div>
 
       {/* ============ RIGHT SIDE: Form ============ */}
       <div className="flex flex-col justify-center w-full lg:w-[55%] px-6 sm:px-12 lg:px-20 py-12 relative">
-        
+        <div className="absolute top-6 end-6 z-10 rounded-full border border-line bg-paper-elevated/90 shadow-sm">
+          <ThemeToggle />
+        </div>
+
         <Link 
           href="/" 
           className="absolute top-8 right-8 lg:hidden inline-flex items-center text-sm font-medium text-ink-500 hover:text-ink"
@@ -196,6 +201,13 @@ function RequestDemoForm() {
         </Link>
 
         <div className="w-full max-w-lg mx-auto">
+          {searchParams.get("from") === "signup" && (
+            <div className="mb-6 rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
+              لا يوجد تسجيل ذاتي أو باقة مجانية في المنصة؛ الاشتراك يتم من
+              خلال إدارة المنصة بعد مراجعة طلبك واعتماده. املأ طلب العرض
+              التوضيحي التالي وسنتواصل معك.
+            </div>
+          )}
           <div className="mb-8">
             <h1 className="text-3xl font-bold font-display text-ink">
               اطلب عرضاً توضيحياً
@@ -252,41 +264,50 @@ function RequestDemoForm() {
             />
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-ink-700">
-                الباقة المهتم بها (اختياري)
-              </label>
               <div className="flex gap-2">
-                <select
-                  className="min-w-0 flex-1 rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent"
-                  {...register("plan_key")}
-                >
-                  <option value="">لم أحدد بعد — ساعدوني في الاختيار</option>
-                  {plans.map((p) => {
-                    const price =
-                      billingCycle === "YEARLY" ? p.price_yearly : p.price_monthly;
-                    return (
-                      <option key={p.id} value={p.key}>
-                        {p.name}
-                        {` — ${Number(price).toLocaleString("ar-EG")} ${p.currency}/${billingCycle === "YEARLY" ? "سنة" : "شهر"}`}
-                        {p.limits.max_students
-                          ? ` · حتى ${p.limits.max_students} طالب`
-                          : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-                <select
-                  aria-label="دورة الفوترة"
-                  className="rounded-xl border border-line bg-paper-elevated px-3 py-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent"
-                  {...register("billing_cycle")}
-                >
-                  <option value="MONTHLY">شهري</option>
-                  <option value="YEARLY">سنوي</option>
-                </select>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <label htmlFor="plan_key" className="text-sm font-medium text-ink-700">
+                    الباقة المهتم بها (اختياري)
+                  </label>
+                  <select
+                    id="plan_key"
+                    className="w-full rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent"
+                    {...register("plan_key")}
+                  >
+                    <option value="">لم أحدد بعد — ساعدوني في الاختيار</option>
+                    {plans.map((p) => {
+                      const price =
+                        billingCycle === "YEARLY" ? p.price_yearly : p.price_monthly;
+                      const currency = p.currency === "EGP" ? "ج.م." : p.currency;
+                      return (
+                        <option key={p.id} value={p.key}>
+                          {p.name}
+                          {` — ${Number(price).toLocaleString("ar-EG")} ${currency} ${billingCycle === "YEARLY" ? "سنويًا" : "شهريًا"}`}
+                          {p.limits.max_students
+                            ? ` · حتى ${p.limits.max_students.toLocaleString("ar-EG")} طالب`
+                            : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="billing_cycle" className="text-sm font-medium text-ink-700">
+                    دورة الفوترة
+                  </label>
+                  <select
+                    id="billing_cycle"
+                    className="rounded-xl border border-line bg-paper-elevated px-3 py-3 text-sm text-ink outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent"
+                    {...register("billing_cycle")}
+                  >
+                    <option value="MONTHLY">شهري</option>
+                    <option value="YEARLY">سنوي</option>
+                  </select>
+                </div>
               </div>
               {selectedPlan && (
                 <p className="text-xs text-ink-500">
-                  اخترت باقة {selectedPlan.name} — سيصلنا اختيارك مع الطلب
+                  اخترت باقة{" "}{selectedPlan.name} — سيصلنا اختيارك مع الطلب
                   ونجهز العرض على أساسه.
                 </p>
               )}

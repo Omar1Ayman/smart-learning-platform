@@ -9,6 +9,16 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
+/** Shown when a dropdown was fetched with page_size=200 and hit the cap. */
+export function CappedOptionsHint({ count }: { count: number }) {
+  if (count < 200) return null;
+  return (
+    <p className="text-xs text-ink-400" role="status">
+      يتم عرض أول ٢٠٠ خيار فقط — استخدم البحث أو الفلاتر للوصول لبقية الخيارات.
+    </p>
+  );
+}
+
 interface SelectProps
   extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "children"> {
   label: string;
@@ -76,6 +86,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-400"
           />
         </div>
+        <CappedOptionsHint count={options.length} />
         {error ? (
           <p id={`${inputId}-error`} className="text-xs text-danger" role="alert">
             {error}

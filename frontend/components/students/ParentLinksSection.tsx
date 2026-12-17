@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { CappedOptionsHint, Select } from "@/components/ui/Select";
 import {
   RELATIONSHIP_LABEL,
   createParentLink,
@@ -284,6 +284,7 @@ function AddParentLinkModal({
                   </option>
                 ))}
               </select>
+              <CappedOptionsHint count={(parents?.results ?? []).length} />
               {(parents?.results ?? []).length === 0 && (
                 <p className="text-xs text-ink-400">
                   لا يوجد ولي أمر مسجل. أنشئ حسابًا جديدًا.
@@ -297,7 +298,7 @@ function AddParentLinkModal({
                 type="tel"
                 dir="ltr"
                 autoComplete="tel"
-                placeholder="05xxxxxxxx"
+                placeholder="+20 1xxxxxxxxx"
                 hint="يُستخدم لتسجيل الدخول، وسنرسل رابط التفعيل عبر واتساب"
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}

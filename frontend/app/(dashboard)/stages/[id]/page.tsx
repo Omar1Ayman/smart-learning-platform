@@ -21,7 +21,7 @@ export default function StageDetailPage({ params }: { params: Promise<{ id: stri
     <div className="flex flex-col max-w-5xl gap-6 mx-auto">
       <div>
         <Link href="/stages" className="text-sm text-ink-400 hover:text-ink">
-          ← المراحل
+          → المراحل
         </Link>
         <h1 className="mt-1 text-2xl font-bold font-display text-ink">{data.stage.name}</h1>
         <p className="mt-1 text-sm text-ink-400">

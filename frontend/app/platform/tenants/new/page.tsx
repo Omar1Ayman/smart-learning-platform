@@ -150,7 +150,7 @@ function NewTenantForm() {
             router.push(demoId ? "/platform/demo-requests" : "/platform/tenants")
           }
         >
-          ← رجوع
+          → رجوع
         </Button>
       </div>
 

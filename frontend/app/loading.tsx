@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-paper flex flex-col">
+    <div className="skeleton-delayed min-h-screen bg-paper flex flex-col" aria-busy="true">
       {/* Navbar Skeleton */}
       <div className="h-16 border-b border-line bg-paper-elevated/50 flex items-center px-6">
         <div className="w-32 h-8 bg-paper-muted rounded-lg animate-pulse" />

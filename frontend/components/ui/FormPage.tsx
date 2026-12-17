@@ -48,7 +48,7 @@ export function FormPage({
           href={backHref}
           className="inline-flex w-fit items-center gap-1 text-sm text-ink-400 transition-colors hover:text-ink"
         >
-          ← {backLabel}
+          → {backLabel}
         </Link>
       )}
 

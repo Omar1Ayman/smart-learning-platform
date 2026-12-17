@@ -89,13 +89,21 @@ export function canAccessRoute(user: CurrentUser, pathname: string): boolean {
     return (
       STUDENT_EXACT_ROUTES.has(pathname) ||
       pathname.startsWith("/results/") ||
-      pathname.startsWith("/exam/")
+      pathname.startsWith("/exam/") ||
+      // Lessons and a single course's chapter/lesson list are read-only
+      // for students; the course list/import stay admin-only.
+      /^\/lessons\/[^/]+$/.test(pathname) ||
+      (/^\/courses\/[^/]+$/.test(pathname) && pathname !== "/courses/import")
     );
   }
 
   if (user.role === "TEACHER") {
     // Teachers can open one student's page (progress, timeline) but not the school-wide list or import.
     if (/^\/students\/[^/]+$/.test(pathname) && !pathname.endsWith("/import")) return true;
+    // A single course page (chapters/lessons) is read-only for teachers;
+    // the course list/import stay admin-only. This also makes the lesson
+    // page's back link to its course work for teachers.
+    if (/^\/courses\/[^/]+$/.test(pathname) && pathname !== "/courses/import") return true;
     return TEACHER_ROUTES.some((prefix) => matchesRoute(pathname, prefix));
   }
 

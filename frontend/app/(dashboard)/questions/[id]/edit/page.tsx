@@ -68,7 +68,7 @@ export default function EditQuestionPage({ params }: { params: Promise<{ id: str
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-bold text-ink">تعديل السؤال</h1>
         <Button variant="ghost" onClick={() => router.push("/questions")}>
-          ← رجوع
+          → رجوع
         </Button>
       </div>
       {question.review_status === "APPROVED" && (

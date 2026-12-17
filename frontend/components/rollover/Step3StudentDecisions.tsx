@@ -332,7 +332,7 @@ export function Step3StudentDecisions({
         <p className="text-sm text-ink-400">
           هذه السنة لا تحتوي على تسجيلات نشطة. يمكنك تخطي الترقية.
         </p>
-        <Button onClick={onSkip}>تجاوز → أرشفة</Button>
+        <Button onClick={onSkip}>تجاوز ← أرشفة</Button>
       </div>
     );
   }
@@ -461,7 +461,7 @@ export function Step3StudentDecisions({
 
       <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
         <Button variant="ghost" onClick={onSkip}>
-          تجاوز → أرشفة
+          تجاوز ← أرشفة
         </Button>
         <Button
           onClick={handlePromoteClick}
@@ -469,7 +469,7 @@ export function Step3StudentDecisions({
         >
           {promoteMutation.isPending
             ? "جارٍ الترقية..."
-            : `ترقية ${rows.length} طالب →`}
+            : `ترقية ${rows.length} طالب ←`}
         </Button>
       </div>
     </div>

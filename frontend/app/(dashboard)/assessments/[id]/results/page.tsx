@@ -152,7 +152,7 @@ export default function AssessmentResultsPage({
           </Button>
           <Link href="/assessments">
             <Button variant="ghost" className="text-sm">
-              ← رجوع
+              → رجوع
             </Button>
           </Link>
         </div>

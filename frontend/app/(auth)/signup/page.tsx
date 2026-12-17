@@ -6,5 +6,5 @@ import { redirect } from "next/navigation";
  * demo request; the platform owner reviews it and creates the school.
  */
 export default function SignupPage() {
-  redirect("/request-demo");
+  redirect("/request-demo?from=signup");
 }

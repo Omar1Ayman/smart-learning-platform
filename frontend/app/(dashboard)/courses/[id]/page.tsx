@@ -13,6 +13,7 @@ import { createChapter } from "@/lib/api/chapters";
 import { getCourseDetail } from "@/lib/api/courses";
 import { createLesson } from "@/lib/api/lessons";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { useAuthStore } from "@/lib/auth/store";
 import { useActiveYearStore } from "@/lib/hooks/useActiveYear";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 
@@ -24,6 +25,7 @@ export default function CourseDetailPage({
   const { id } = use(params);
   const queryClient = useQueryClient();
   const canWrite = useCanWrite();
+  const role = useAuthStore((s) => s.user?.role);
   const activeYearId = useActiveYearStore((state) => state.activeYearId);
   const activeYearStatus = useActiveYearStore(
     (state) => state.activeYearStatus,
@@ -77,9 +79,15 @@ export default function CourseDetailPage({
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div>
-        <Link href="/courses" className="text-sm text-ink-400 hover:text-ink">
-          ← المقررات الدراسية
-        </Link>
+        {role === "OWNER" || role === "ADMIN" ? (
+          <Link href="/courses" className="text-sm text-ink-400 hover:text-ink">
+            → المقررات الدراسية
+          </Link>
+        ) : (
+          <Link href="/content" className="text-sm text-ink-400 hover:text-ink">
+            → المكتبة التعليمية
+          </Link>
+        )}
         <h1 className="mt-1 font-display text-2xl font-bold text-ink">
           {course.name}
         </h1>

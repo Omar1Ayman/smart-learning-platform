@@ -163,7 +163,7 @@ export function UserEditForm({
         type="tel"
         dir="ltr"
         autoComplete="tel"
-        placeholder="05xxxxxxxx"
+        placeholder="+20 1xxxxxxxxx"
         hint={
           isStudent
             ? "اختياري للطالب — يمكنه تسجيل الدخول به إضافة إلى كوده"
@@ -200,7 +200,7 @@ export function UserEditForm({
             <Input
               label="رقم جوال ولي الأمر"
               type="tel"
-              placeholder="05xxxxxxxx"
+              placeholder="+20 1xxxxxxxxx"
               hint="اختياري — لإشعارات الغياب والمتابعة"
               error={errors.parent_phone?.message}
               {...register("parent_phone")}

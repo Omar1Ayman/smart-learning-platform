@@ -155,7 +155,7 @@ export default function LoginPage() {
             {[
               "عزل تام لبيانات مؤسستك",
               "تقارير لحظية دقيقة",
-              "دعم فني بالعربية 24/7"
+              "دعم فني بالعربية"
             ].map((feature) => (
               <div key={feature} className="flex items-center gap-3 text-white/90">
                 <CheckCircle2 className="text-accent" size={20} />
@@ -168,7 +168,7 @@ export default function LoginPage() {
         {/* Footer */}
         <div className="relative z-10 flex items-center gap-2 text-sm text-white/50">
           <ShieldCheck size={16} />
-          <span>نظام آمن ومشفر بالكامل (<bdi dir="ltr">256-bit SSL</bdi>)</span>
+          <span>اتصال مشفر عبر HTTPS وصلاحيات حسب الدور</span>
         </div>
       </div>
 
@@ -198,7 +198,7 @@ export default function LoginPage() {
             <Input
               label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
               type="text"
-              placeholder="name@school.com أو 05xxxxxxxx أو كود الطالب"
+              placeholder="name@school.edu.eg أو +20 1xxxxxxxxx أو كود الطالب"
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"

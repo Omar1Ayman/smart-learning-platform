@@ -30,7 +30,7 @@ export default function GlobalError({
           حدث خطأ غير متوقع
         </h1>
         <p className="text-ink-500 leading-relaxed mb-6 max-w-sm mx-auto">
-          نعتذر عن هذا. واجه النظام مشكلة أثناء محاولة تحميل الصفحة. الفريق التقني تم إبلاغه تلقائياً.
+          نعتذر عن هذا. واجه النظام مشكلة أثناء محاولة تحميل الصفحة. حاول مرة أخرى، وإن استمرت المشكلة تواصل معنا.
         </p>
 
         {error.digest && (
@@ -60,7 +60,7 @@ export default function GlobalError({
 
         <p className="mt-10 text-sm text-ink-400">
           استمرت المشكلة؟{" "}
-          <a href="mailto:support@smart-learning.com" className="text-accent font-bold hover:underline">
+          <a href="mailto:oa10003000@gmail.com" className="text-accent font-bold hover:underline">
             تواصل مع الدعم الفني
           </a>
         </p>

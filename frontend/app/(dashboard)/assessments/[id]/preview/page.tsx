@@ -65,7 +65,7 @@ export default function AssessmentPreviewPage({
           </div>
           <Link href={`/assessments/${id}/edit`} className="shrink-0">
             <Button variant="secondary" className="text-xs">
-              ← عودة للتحرير
+              → عودة للتحرير
             </Button>
           </Link>
         </div>
@@ -209,14 +209,14 @@ export default function AssessmentPreviewPage({
               disabled={isFirst}
               className="flex-1 py-3 sm:py-3.5"
             >
-              ← السابق
+              → السابق
             </Button>
             <Button
               onClick={() => setCurrentIndex(currentIndex + 1)}
               disabled={isLast}
               className="flex-1 py-3 sm:py-3.5"
             >
-              التالي →
+              التالي ←
             </Button>
           </div>
         </div>

@@ -78,7 +78,7 @@ export function SetupProgressCard() {
             </div>
             {next.action_url && (
               <Link href={next.action_url}>
-                <Button className="shrink-0 text-sm">ابدأ →</Button>
+                <Button className="shrink-0 text-sm">ابدأ ←</Button>
               </Link>
             )}
           </div>

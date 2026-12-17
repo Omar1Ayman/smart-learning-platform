@@ -107,7 +107,7 @@ export default function NewAttendanceSessionPage() {
           onClick={() => router.push("/attendance")}
           className="text-sm text-ink-400 hover:text-ink"
         >
-          ← الحضور
+          → الحضور
         </button>
         <h1 className="mt-1 text-2xl font-bold font-display text-ink">
           جلسة حضور جديدة

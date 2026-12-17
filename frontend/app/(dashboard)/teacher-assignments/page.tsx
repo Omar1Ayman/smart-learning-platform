@@ -506,7 +506,7 @@ export default function TeacherAssignmentsPage() {
           deleteTarget
             ? `سيتم حذف تكليف "${
                 deleteTarget.teacher_name || deleteTarget.teacher_email || "المعلّم"
-              } → ${deleteTarget.course_name}" نهائيًا. لا يمكن التراجع.`
+              } ← ${deleteTarget.course_name}" نهائيًا. لا يمكن التراجع.`
             : ""
         }
         confirmLabel={busyDelete ? "جارٍ الحذف..." : "حذف نهائي"}

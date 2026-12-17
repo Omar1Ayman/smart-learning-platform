@@ -22,6 +22,7 @@ import { listCourses } from "@/lib/api/courses";
 import { listStaffAssessments } from "@/lib/api/assessments";
 import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
+import { canAccessRoute } from "@/lib/auth/navigation";
 import { useCommandPalette } from "@/lib/hooks/useCommandPalette";
 import { useKeyboardShortcut } from "@/lib/hooks/useKeyboardShortcut";
 import { userContactLabel, userDisplayName } from "@/lib/utils/identity";
@@ -47,30 +48,41 @@ const NAV_ITEMS: Array<{
   icon: React.ReactNode;
   roles: Role[];
 }> = [
-  { href: "/dashboard", label: "لوحة التحكم", icon: <Home size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT"] },
+  { href: "/dashboard", label: "لوحة التحكم", icon: <Home size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
+  { href: "/parent", label: "أبنائي", icon: <Users size={16} />, roles: ["PARENT"] },
   { href: "/assessments", label: "الامتحانات", icon: <ClipboardList size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT"] },
+  { href: "/attendance", label: "الحضور", icon: <ClipboardList size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
+  { href: "/my-attendance", label: "حضوري", icon: <ClipboardList size={16} />, roles: ["STUDENT"] },
+  { href: "/absence-excuses", label: "أعذار الغياب", icon: <ClipboardList size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "PARENT"] },
+  { href: "/timetable", label: "الجدول الدراسي", icon: <Book size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
+  { href: "/messages", label: "الرسائل", icon: <Bell size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
+  { href: "/fees", label: "المصروفات", icon: <Award size={16} />, roles: ["OWNER", "ADMIN", "STUDENT", "PARENT"] },
+  { href: "/gradebook", label: "سجل الدرجات", icon: <BarChart size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
+  { href: "/reports/attendance", label: "تقرير الحضور", icon: <BarChart size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
   { href: "/courses", label: "المواد الدراسية", icon: <Book size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/stages", label: "المراحل", icon: <GraduationCap size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/grades", label: "الصفوف", icon: <GraduationCap size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/groups", label: "المجموعات", icon: <Users size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/subjects", label: "المواد", icon: <Book size={16} />, roles: ["OWNER", "ADMIN"] },
-  { href: "/academic-years", label: "السنوات الدراسية", icon: <Award size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
+  { href: "/academic-years", label: "السنوات الدراسية", icon: <Award size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/terms", label: "الترمات", icon: <Award size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/content", label: "المحتوى", icon: <Book size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT"] },
+  { href: "/banks", label: "بنوك الأسئلة", icon: <ClipboardList size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
   { href: "/questions", label: "الأسئلة", icon: <ClipboardList size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
   { href: "/team", label: "الفريق", icon: <Users size={16} />, roles: ["OWNER", "ADMIN"] },
   { href: "/enrollments", label: "التسجيلات", icon: <User size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT"] },
   { href: "/teacher-assignments", label: "تكليفات المعلمين", icon: <Users size={16} />, roles: ["OWNER", "ADMIN"] },
-  { href: "/notifications", label: "الإشعارات", icon: <Bell size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT"] },
-  { href: "/settings/security", label: "الأمان", icon: <Settings size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT"] },
-  { href: "/settings/tenant", label: "إعدادات المؤسسة", icon: <Settings size={16} />, roles: ["OWNER"] },
-  { href: "/settings/audit", label: "سجل الأحداث", icon: <BarChart size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
+  { href: "/notifications", label: "الإشعارات", icon: <Bell size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
+  { href: "/settings/profile", label: "الملف الشخصي", icon: <User size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
+  { href: "/settings/security", label: "الأمان", icon: <Settings size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
+  { href: "/settings/tenant", label: "إعدادات المؤسسة", icon: <Settings size={16} />, roles: ["OWNER", "ADMIN"] },
+  { href: "/settings/audit", label: "سجل الأحداث", icon: <BarChart size={16} />, roles: ["OWNER", "ADMIN"] },
 ];
 
 export function CommandPalette() {
   const router = useRouter();
-  const role = useAuthStore((s) => s.user?.role);
-  const canViewAuditLog = useAuthStore((s) => s.user?.can_view_audit_log);
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
   const { open, closePalette, togglePalette } = useCommandPalette();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -84,7 +96,7 @@ export function CommandPalette() {
   const { data: users } = useQuery({
     queryKey: ["users"],
     queryFn: () => listUsers(),
-    enabled: open,
+    enabled: open && (role === "OWNER" || role === "ADMIN" || role === "TEACHER"),
   });
   const { data: courses } = useQuery({
     queryKey: ["courses"],
@@ -129,12 +141,8 @@ export function CommandPalette() {
     const q = query.trim().toLowerCase();
 
     // ----- Navigation -----
-    const navItems: CommandItem[] = NAV_ITEMS.filter((n) =>
-      n.href === "/settings/audit"
-        ? canViewAuditLog === true
-        : role
-          ? n.roles.includes(role)
-          : false
+    const navItems: CommandItem[] = NAV_ITEMS.filter(
+      (n) => !!user && !!role && n.roles.includes(role) && canAccessRoute(user, n.href)
     ).map((n) => ({
       id: `nav-${n.href}`,
       label: n.label,
@@ -249,7 +257,7 @@ export function CommandPalette() {
     if (assessmentItems.length > 0) out.push({ heading: "الامتحانات", items: assessmentItems });
 
     return out;
-  }, [query, role, canViewAuditLog, users, courses, assessments, navigate]);
+  }, [query, user, role, users, courses, assessments, navigate]);
 
   const flatItems = useMemo(() => categories.flatMap((c) => c.items), [categories]);
 

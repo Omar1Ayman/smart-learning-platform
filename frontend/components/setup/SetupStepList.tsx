@@ -61,7 +61,7 @@ export function SetupStepList() {
             {data.next_action && data.next_action.action_url && (
               <Link href={data.next_action.action_url}>
                 <Button className="w-full sm:w-auto sm:min-w-[180px]">
-                  ابدأ بـ{data.next_action.label} →
+                  ابدأ بـ{data.next_action.label} ←
                 </Button>
               </Link>
             )}
@@ -158,7 +158,7 @@ function StepRow({ step, index }: { step: SetupStep; index?: number }) {
       {!step.done && !isBlocked && step.action_url && (
         <Link href={step.action_url}>
           <Button variant="secondary" className="text-xs shrink-0">
-            ابدأ →
+            ابدأ ←
           </Button>
         </Link>
       )}

@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Check } from "./icons";
+import { CappedOptionsHint } from "./Select";
 
 export interface GroupedSelectOption {
   value: string;
@@ -132,6 +133,9 @@ export const GroupedSelect = forwardRef<HTMLDivElement, GroupedSelectProps>(
             </div>
           )}
         </div>
+        <CappedOptionsHint
+          count={groups.reduce((n, g) => n + g.options.length, 0)}
+        />
         {error && (
           <p id={errorId} className="text-xs text-danger" role="alert">
             {error}

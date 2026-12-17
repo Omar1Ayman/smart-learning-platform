@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Star } from "lucide-react";
+import { Check } from "lucide-react";
 import { listPublicPlans, type Plan } from "@/lib/api/billing";
 
 type BillingCycle = "monthly" | "yearly";
@@ -31,20 +31,20 @@ function getHighlights(plan: Plan): string[] {
   const highlights: string[] = [];
 
   if (plan.limits.max_students !== null) {
-    highlights.push(`حتى ${plan.limits.max_students} طالب`);
+    highlights.push(`حتى ${new Intl.NumberFormat("ar-EG").format(plan.limits.max_students)} طالب`);
   } else {
     highlights.push("عدد طلاب غير محدود");
   }
 
   if (plan.limits.max_teachers !== null) {
-    highlights.push(`حتى ${plan.limits.max_teachers} معلم`);
+    highlights.push(`حتى ${new Intl.NumberFormat("ar-EG").format(plan.limits.max_teachers)} معلم`);
   } else {
     highlights.push("عدد معلمين غير محدود");
   }
 
   if (plan.limits.max_assessments_per_month !== null) {
     highlights.push(
-      `حتى ${plan.limits.max_assessments_per_month} امتحان شهريًا`
+      `حتى ${new Intl.NumberFormat("ar-EG").format(plan.limits.max_assessments_per_month)} امتحان شهريًا`
     );
   } else {
     highlights.push("امتحانات غير محدودة");
@@ -56,7 +56,7 @@ function getHighlights(plan: Plan): string[] {
         ? `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1 }).format(
             plan.limits.max_storage_mb / 1024
           )} جيجابايت`
-        : `${plan.limits.max_storage_mb} ميجابايت`;
+        : `${new Intl.NumberFormat("ar-EG").format(plan.limits.max_storage_mb)} ميجابايت`;
     highlights.push(`${storage} مساحة تخزين`);
   } else {
     highlights.push("مساحة تخزين غير محدودة");
@@ -175,21 +175,14 @@ export function PricingSection() {
                   key={plan.id}
                   className={`relative flex flex-col rounded-2xl border p-6 transition-all sm:p-7 ${
                     isFeatured
-                      ? "border-ink bg-ink text-paper shadow-xl"
+                      ? "border-[#102a43] bg-[#102a43] text-white shadow-xl dark:border-accent/40 dark:bg-[#16283f]"
                       : "border-line bg-paper-elevated text-ink hover:-translate-y-1 hover:shadow-card-hover"
                   }`}
                 >
-                  {isFeatured && (
-                    <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">
-                      <Star size={12} fill="currentColor" />
-                      الأكثر اختيارًا
-                    </span>
-                  )}
-
                   <h3 className="text-xl font-bold font-display">{plan.name}</h3>
                   <p
                     className={`mt-2 min-h-12 text-sm leading-6 ${
-                      isFeatured ? "text-paper/70" : "text-ink-500"
+                      isFeatured ? "text-white/70" : "text-ink-500"
                     }`}
                   >
                     {plan.description}
@@ -201,19 +194,19 @@ export function PricingSection() {
                     </p>
                     <p
                       className={`mt-1 text-xs ${
-                        isFeatured ? "text-paper/60" : "text-ink-400"
+                        isFeatured ? "text-white/60" : "text-ink-400"
                       }`}
                     >
                       {cycle === "monthly"
                         ? "للمؤسسة شهريًا"
                         : "إجمالي الاشتراك السنوي"}
-                      {discount > 0 && ` · وفر ${discount}%`}
+                      {discount > 0 && ` · وفر ${new Intl.NumberFormat("ar-EG", { style: "percent", maximumFractionDigits: 0 }).format(discount / 100)}`}
                     </p>
                   </div>
 
                   <ul
                     className={`mt-6 flex-1 space-y-3 text-sm ${
-                      isFeatured ? "text-paper/90" : "text-ink-600"
+                      isFeatured ? "text-white/90" : "text-ink-600"
                     }`}
                   >
                     {getHighlights(plan).map((highlight) => (
@@ -234,7 +227,7 @@ export function PricingSection() {
                     href={`/request-demo?plan=${plan.key}&cycle=${cycle}`}
                     className={`mt-8 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
                       isFeatured
-                        ? "bg-accent text-white hover:bg-accent-dark"
+                        ? "bg-accent text-slate-950 hover:bg-accent-light"
                         : "border border-line bg-paper text-ink hover:bg-paper-muted"
                     }`}
                   >

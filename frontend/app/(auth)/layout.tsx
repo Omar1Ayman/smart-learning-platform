@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuthStore } from "@/lib/auth/store";
 import { Spinner } from "@/components/ui/States";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 /**
  * Shared layout for all auth pages.
@@ -41,5 +42,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   if (pathname !== "/reset-password" && (status === "idle" || status === "checking" || status === "authenticated")) {
     return <Spinner />;
   }
-  return <>{children}</>;
+  return (
+    <>
+      <div className="fixed top-4 end-4 z-50 rounded-full border border-line bg-paper-elevated/90 shadow-sm">
+        <ThemeToggle />
+      </div>
+      {children}
+    </>
+  );
 }

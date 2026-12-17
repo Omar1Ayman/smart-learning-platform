@@ -101,7 +101,7 @@ export function Step4Archive({
             </li>
           )}
           <li className="flex items-center gap-2">
-            <span className="text-ink-400">→</span>
+            <span className="text-ink-400" aria-hidden="true">←</span>
             ستُؤرشف <strong>{year.name}</strong> (قراءة فقط)
           </li>
         </ul>

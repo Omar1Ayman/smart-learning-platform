@@ -5,12 +5,14 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.common.maintenance import maintenance
 from apps.common.views import HealthCheckView
 from apps.tenants.urls import tenant_urlpatterns
 
 
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
+    path("maintenance-temp/", maintenance),
 ]
 
 # Django admin has no throttling/2FA here and the platform has its own

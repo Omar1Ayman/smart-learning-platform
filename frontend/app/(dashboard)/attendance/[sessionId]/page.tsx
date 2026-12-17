@@ -99,7 +99,7 @@ export default function SessionDetailPage({
           onClick={() => history.back()}
           className="text-sm text-ink-400 hover:text-ink"
         >
-          ← الحضور
+          → الحضور
         </button>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">

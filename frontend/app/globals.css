@@ -209,7 +209,8 @@
     );
   }
   .title-marker {
-    background-image: linear-gradient(transparent 64%, rgb(var(--c-marker) / 0.5) 64% 92%, transparent 92%);
+    padding-block-end: 0.08em;
+    background-image: linear-gradient(transparent 80%, rgb(var(--c-marker) / 0.55) 80% 98%, transparent 98%);
     padding-inline: 0.2em;
     margin-inline: -0.2em;
   }
@@ -237,6 +238,16 @@
    ============================================================================ */
 
 @layer utilities {
+  /* Anti-flash: loading skeletons only appear if loading actually takes
+     a moment, so fast navigations never flash a placeholder screen. */
+  .skeleton-delayed {
+    opacity: 0;
+    animation: skeleton-in 0.2s ease-out 0.35s forwards;
+  }
+  @keyframes skeleton-in { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-delayed { animation-duration: 0.01s; }
+  }
   .page-enter {
     @apply animate-fade-in;
   }
@@ -250,19 +261,21 @@
 
 @layer utilities {
   /* Scroll reveal (IntersectionObserver adds .lp-in) */
+  /* Visible by default; JS arms only below-viewport elements (.lp-armed)
+     so content is never ghosted if JS/IntersectionObserver is unavailable. */
   .lp-reveal {
-    opacity: 0;
-    transform: translateY(28px);
+    opacity: 1;
+    transform: none;
     transition:
       opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
       transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: var(--lp-delay, 0ms);
-    will-change: opacity, transform;
   }
-  .lp-reveal-start { transform: translateX(36px); }
-  .lp-reveal-end { transform: translateX(-36px); }
-  .lp-reveal-zoom { transform: translateY(16px) scale(0.96); }
-  .lp-reveal.lp-in { opacity: 1; transform: none; }
+  .lp-reveal.lp-armed { opacity: 0; transform: translateY(28px); will-change: opacity, transform; }
+  .lp-reveal-start.lp-armed { transform: translateX(36px); }
+  .lp-reveal-end.lp-armed { transform: translateX(-36px); }
+  .lp-reveal-zoom.lp-armed { transform: translateY(16px) scale(0.98); }
+  .lp-reveal.lp-armed.lp-in { opacity: 1; transform: none; }
 
   /* Hero entrance (plays on load, staggered via --lp-delay) */
   .lp-rise {
@@ -375,7 +388,7 @@
 
   /* Animated marker highlight under hero words */
   .lp-marker {
-    background-image: linear-gradient(transparent 62%, rgb(var(--c-marker) / 0.65) 62% 94%, transparent 94%);
+    background-image: linear-gradient(transparent 80%, rgb(var(--c-marker) / 0.65) 80% 98%, transparent 98%);
     background-repeat: no-repeat;
     background-size: 0% 100%;
     background-position: right center;

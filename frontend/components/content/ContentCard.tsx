@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
 import {
   Book,
@@ -216,6 +218,14 @@ export function ContentCard({
           )}
         </div>
 
+        {item.lesson && (
+          <Link
+            href={`/lessons/${item.lesson}`}
+            className="text-xs font-bold text-accent-dark hover:underline dark:text-accent-light"
+          >
+            فتح صفحة الدرس{item.lesson_name ? `: ${item.lesson_name}` : ""} ←
+          </Link>
+        )}
         <button
           type="button"
           onClick={onOpen}

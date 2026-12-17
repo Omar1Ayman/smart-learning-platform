@@ -50,12 +50,12 @@ export default function ForgotPasswordPage() {
             </h1>
             <p className="text-ink-500 mb-8 leading-relaxed max-w-sm mx-auto">
               إذا كان الحساب مسجلاً لدينا وله بريد إلكتروني، فستصلك رسالة بها رابط لإعادة تعيين كلمة المرور.
-              <br /><span className="text-sm mt-2 block font-medium">الرابط صالح لمدة 3 أيام.</span>
+              <br /><span className="text-sm mt-2 block font-medium">الرابط لمرة واحدة وصالح لمدة ساعة واحدة.</span>
             </p>
             
             <div className="bg-paper-muted p-4 rounded-xl border border-line mb-8 text-sm text-ink-600 flex items-start gap-3 text-start">
               <AlertCircle size={18} className="text-accent shrink-0 mt-0.5" />
-              <p>لم تجد الرسالة؟ تحقق من مجلد البريد العشوائي (Spam). وإن لم يكن لحسابك بريد إلكتروني — كحسابات الطلاب بكود — فاطلب من مسؤول المدرسة رابط إعادة تعيين كلمة المرور وأرسله لك عبر واتساب.</p>
+              <p>لم تجد الرسالة؟ تحقق من مجلد البريد العشوائي (Spam). وإن كنت تدخل برقم الجوال أو كود الطالب وليس لحسابك بريد إلكتروني، فلن تصلك رسالة نصية — اطلب من مسؤول مدرستك رابط إعادة تعيين كلمة المرور ليشاركه معك (مثلًا عبر واتساب).</p>
             </div>
 
             <Link 
@@ -76,15 +76,15 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Branding (Desktop) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-ink p-12 text-paper relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-[#102a43] dark:bg-[#0d1f38] p-12 text-white relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-accent/20 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-paper text-ink shadow-sm">
+            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-white text-[#102a43] shadow-sm">
               ت
             </span>
-            <span className="text-xl font-bold font-display text-paper">
+            <span className="text-xl font-bold font-display text-white">
               منصة التعلم الذكية
             </span>
           </Link>
@@ -94,18 +94,18 @@ export default function ForgotPasswordPage() {
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
             استعد حسابك <br /> بأمان تام.
           </h2>
-          <p className="text-paper/70 text-lg leading-relaxed mb-10">
+          <p className="text-white/70 text-lg leading-relaxed mb-10">
             أمان حسابك هو أولويتنا القصوى. نستخدم بروتوكولات تشفير متقدمة لضمان بقاء بياناتك ومحتواك محمياً.
           </p>
           
           <div className="space-y-5">
             {[
-              { icon: ShieldCheck, text: "تشفير كامل لبياناتك" },
+              { icon: ShieldCheck, text: "اتصال مشفر عبر HTTPS" },
               { icon: KeyRound, text: "رموز استرداد آمنة لمرة واحدة" },
-              { icon: Mail, text: "إشعارات فورية على بريدك" }
+              { icon: Mail, text: "رابط الاستعادة يصل إلى بريدك الإلكتروني" }
             ].map((f, i) => (
-              <div key={i} className="flex items-center gap-3 text-paper/90">
-                <div className="w-8 h-8 rounded-lg bg-paper/10 flex items-center justify-center">
+              <div key={i} className="flex items-center gap-3 text-white/90">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
                   <f.icon className="text-accent" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
@@ -114,8 +114,8 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        <div className="relative z-10 text-sm text-paper/50">
-          <p>© {new Date().getFullYear()} منصة التعلم الذكية. جميع الحقوق محفوظة.</p>
+        <div className="relative z-10 text-sm text-white/50">
+          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية. جميع الحقوق محفوظة.</p>
         </div>
       </div>
 
@@ -134,7 +134,10 @@ export default function ForgotPasswordPage() {
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">نسيت كلمة المرور؟</h1>
             <p className="mt-2 text-ink-500 leading-relaxed">
-              لا تقلق. أدخل البريد الإلكتروني أو رقم الجوال أو كود الطالب، وسنرسل رابط إعادة تعيين كلمة المرور إلى بريدك إن وُجد.
+              إذا كان لحسابك بريد إلكتروني، أدخله وسنرسل إليه رابط إعادة
+              تعيين كلمة المرور. أما إن كنت تدخل برقم الجوال أو كود الطالب
+              وليس لحسابك بريد إلكتروني، فلن تصلك رسالة نصية (SMS) — اطلب
+              رابط إعادة التعيين من مسؤول مدرستك ليشاركه معك.
             </p>
           </div>
 
@@ -150,8 +153,8 @@ export default function ForgotPasswordPage() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              placeholder="name@school.com أو 05xxxxxxxx أو كود الطالب"
-              hint="إن لم يكن لحسابك بريد إلكتروني، اطلب رابط إعادة التعيين من مسؤول المدرسة."
+              placeholder="name@school.edu.eg أو +20 1xxxxxxxxx أو كود الطالب"
+              hint="رابط الاستعادة يصل بالبريد الإلكتروني فقط؛ حسابات الجوال وكود الطالب تستلم الرابط من مسؤول المدرسة."
               error={errors.identifier?.message}
               {...register("identifier")}
             />

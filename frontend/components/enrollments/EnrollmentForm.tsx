@@ -8,6 +8,7 @@ import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { SmartSelect } from "@/components/common/SmartSelect";
 import { FormErrorSummary } from "@/components/ui/FormErrorSummary";
 import { FormFooter } from "@/components/ui/FormFooter";
+import { CappedOptionsHint } from "@/components/ui/Select";
 import { UserForm } from "@/components/users/UserForm";
 import { listGrades } from "@/lib/api/grades";
 import { listGroups, type Group } from "@/lib/api/groups";
@@ -181,6 +182,7 @@ export function EnrollmentForm({
               </select>
             )}
           />
+          <CappedOptionsHint count={(groups?.results ?? []).length} />
           {errors.group && (
             <p className="text-xs text-danger">{errors.group.message}</p>
           )}

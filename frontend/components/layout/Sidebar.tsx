@@ -230,7 +230,7 @@ export function Sidebar() {
 
       <div className="px-4 py-3 border-t border-white/10">
         <p className="text-[10px] text-white/45">
-          © {new Date().getFullYear()} منصة التعلم الذكية
+          <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية
         </p>
       </div>
     </aside>

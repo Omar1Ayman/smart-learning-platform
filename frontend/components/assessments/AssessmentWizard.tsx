@@ -340,7 +340,7 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
             onClick={() => router.push("/assessments")}
             className="text-sm text-ink-400 hover:text-ink"
           >
-            ← الامتحانات
+            → الامتحانات
           </button>
           <h1 className="mt-1 text-2xl font-bold font-display text-ink">
             {assessmentId ? assessment?.title ?? "..." : "امتحان جديد"}
@@ -442,12 +442,12 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
               step === 1 ? router.push("/assessments") : goToStep((step - 1) as WizardStep)
             }
           >
-            {step === 1 ? "إلغاء" : "← السابق"}
+            {step === 1 ? "إلغاء" : "→ السابق"}
           </Button>
 
           {step < 6 && (
             <Button onClick={handleNext} disabled={nextDisabled}>
-              {createMutation.isPending ? "جارٍ الإنشاء..." : "التالي →"}
+              {createMutation.isPending ? "جارٍ الإنشاء..." : "التالي ←"}
             </Button>
           )}
 

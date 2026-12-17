@@ -1235,7 +1235,7 @@ export default function PromotionPage() {
                           {row?.enrollment.student_name ?? "—"}
                         </span>
                         <span className="shrink-0 text-xs text-ink-500">
-                          {fromGroup} →{" "}
+                          {fromGroup} ←{" "}
                           <strong className="text-ink">{toGroup}</strong> (
                           {ACTION_LABEL[res.action]})
                         </span>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { CappedOptionsHint } from "@/components/ui/Select";
 import {
   addAssessmentQuestion,
   addAssessmentTarget,
@@ -176,7 +177,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
           {approvedTotal === 0 && (
             <div className="mt-3">
               <Link href="/questions">
-                <Button variant="secondary">الذهاب لصفحة الأسئلة →</Button>
+                <Button variant="secondary">الذهاب لصفحة الأسئلة ←</Button>
               </Link>
             </div>
           )}
@@ -454,6 +455,7 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
                     </optgroup>
                   ))}
               </select>
+              <CappedOptionsHint count={flatOptions.length} />
             </div>
           )}
 

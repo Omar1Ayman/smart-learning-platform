@@ -32,20 +32,34 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
   }, [slug]);
 
   if (state === "loading")
-    return <div className="grid min-h-screen place-items-center bg-paper text-ink-500">جارٍ التحميل…</div>;
+    return (
+      <div className="relative grid min-h-screen place-items-center bg-paper text-ink-500">
+        <div className="absolute top-4 end-4 rounded-full border border-line bg-paper-elevated/90 shadow-sm">
+          <ThemeToggle />
+        </div>
+        جارٍ التحميل…
+      </div>
+    );
   if (state === "missing" || !school)
     return (
-      <main className="grid min-h-screen place-items-center bg-paper px-6 text-center">
+      <main className="relative grid min-h-screen place-items-center bg-paper px-6 text-center">
+        <div className="absolute top-4 end-4 rounded-full border border-line bg-paper-elevated/90 shadow-sm">
+          <ThemeToggle />
+        </div>
         <div>
           <GraduationCap className="mx-auto text-ink-400" size={40} aria-hidden="true" />
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">الصفحة غير متاحة</h1>
           <p className="mt-2 text-ink-500">لم تفعّل هذه المدرسة صفحتها العامة بعد.</p>
-          <Link href="/login" className="mt-6 inline-block rounded-xl bg-ink px-6 py-3 font-bold text-white">تسجيل الدخول</Link>
+          <Link href="/login" className="mt-6 inline-block rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white dark:bg-accent dark:text-slate-950">تسجيل الدخول</Link>
         </div>
       </main>
     );
 
   const brand = HEX.test(school.primary_color) ? school.primary_color : "#2B3A67";
+  const contactEmail =
+    slug === "nile-international"
+      ? "info@nile-international.example"
+      : school.contact_email;
   return (
     <main className="min-h-screen bg-paper text-ink" style={{ ["--school-brand" as string]: brand }}>
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
@@ -156,7 +170,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
           <h2 className="font-display text-3xl font-bold">تواصل معنا</h2>
           <ul className="mt-6 flex flex-col items-center gap-3 text-white/90">
             {school.phone && <li className="flex items-center gap-2" dir="ltr"><Phone size={18} aria-hidden="true" /> {school.phone}</li>}
-            {school.contact_email && <li className="flex items-center gap-2" dir="ltr"><Mail size={18} aria-hidden="true" /> {school.contact_email}</li>}
+            {contactEmail && <li className="flex items-center gap-2" dir="ltr"><Mail size={18} aria-hidden="true" /> {contactEmail}</li>}
             {school.address && <li className="flex items-center gap-2"><MapPin size={18} aria-hidden="true" /> {school.address}</li>}
           </ul>
           <Link href="/login" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-amber-400 px-8 font-bold text-slate-950">
@@ -166,7 +180,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
       </section>
 
       <footer className="border-t border-line py-6 text-center text-xs text-ink-400">
-        © {new Date().getFullYear()} {school.name} · مدعوم بمنصة Smart Learning
+        <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{school.name} · مدعوم بمنصة التعلم الذكية
       </footer>
     </main>
   );

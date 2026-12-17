@@ -108,7 +108,7 @@ export default function ImportQuestionsPage() {
           href="/questions"
           className="text-sm text-ink-400 hover:text-ink"
         >
-          ← الأسئلة
+          → الأسئلة
         </Link>
         <h1 className="mt-1 text-2xl font-bold font-display text-ink">
           استيراد أسئلة دفعة واحدة

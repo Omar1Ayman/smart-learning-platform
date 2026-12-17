@@ -137,7 +137,7 @@ export function TodaySessionsWidget() {
                     {isOpen ? (
                       <Link href={`/attendance/${s.session_id}`}>
                         <Button variant="secondary" className="text-xs">
-                          مفتوحة →
+                          مفتوحة ←
                         </Button>
                       </Link>
                     ) : isClosed ? (

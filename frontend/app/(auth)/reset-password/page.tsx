@@ -168,7 +168,7 @@ function ResetForm() {
         </div>
 
         <div className="relative z-10 text-sm text-paper/50">
-          <p>© {new Date().getFullYear()} منصة التعلم الذكية. جميع الحقوق محفوظة.</p>
+          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية. جميع الحقوق محفوظة.</p>
         </div>
       </div>
 

@@ -125,7 +125,7 @@ function RolloverWizardSession({
           variant="ghost"
           onClick={() => router.push("/academic-years")}
         >
-          ← العودة إلى السنوات الدراسية
+          → العودة إلى السنوات الدراسية
         </Button>
       </div>
     );
@@ -139,7 +139,7 @@ function RolloverWizardSession({
           variant="ghost"
           onClick={() => router.push("/academic-years")}
         >
-          ← العودة إلى السنوات الدراسية
+          → العودة إلى السنوات الدراسية
         </Button>
       </div>
     );
@@ -158,7 +158,7 @@ function RolloverWizardSession({
           onClick={() => router.push("/academic-years")}
           className="self-start"
         >
-          ← العودة إلى السنوات الدراسية
+          → العودة إلى السنوات الدراسية
         </Button>
       </div>
     );
@@ -189,7 +189,7 @@ function RolloverWizardSession({
           onClick={() => router.push("/academic-years")}
           className="self-start"
         >
-          ← العودة إلى السنوات الدراسية
+          → العودة إلى السنوات الدراسية
         </Button>
       </div>
 

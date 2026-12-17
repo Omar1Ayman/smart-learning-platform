@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/content";
 import { getLessonDetail } from "@/lib/api/lessons";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
+import { useAuthStore } from "@/lib/auth/store";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { ContentFormValues } from "@/lib/validation/schemas";
 
@@ -42,6 +43,7 @@ export default function LessonDetailPage({
   const { id } = use(params);
   const queryClient = useQueryClient();
   const canWrite = useCanWriteContent();
+  const role = useAuthStore((s) => s.user?.role);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ContentItem | null>(null);
@@ -122,12 +124,18 @@ async function handleCreate(
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
-        <Link
-          href={`/courses/${data.course.id}#chapter-${data.chapter.id}`}
-          className="text-sm text-ink-400 hover:text-ink"
-        >
-          ← {data.course.name} · {data.chapter.name}
-        </Link>
+        {role === "STUDENT" ? (
+          <Link href="/content" className="text-sm text-ink-400 hover:text-ink">
+            → المكتبة التعليمية
+          </Link>
+        ) : (
+          <Link
+            href={`/courses/${data.course.id}#chapter-${data.chapter.id}`}
+            className="text-sm text-ink-400 hover:text-ink"
+          >
+            → {data.course.name} · {data.chapter.name}
+          </Link>
+        )}
         <h1 className="mt-1 font-display text-2xl font-bold text-ink">
           {data.lesson.name}
         </h1>
@@ -141,7 +149,7 @@ async function handleCreate(
         {data.nav.prev ? (
           <Link href={`/lessons/${data.nav.prev.id}`}>
             <Button variant="ghost" className="text-xs">
-              ← {data.nav.prev.name}
+              → {data.nav.prev.name}
             </Button>
           </Link>
         ) : (
@@ -150,7 +158,7 @@ async function handleCreate(
         {data.nav.next ? (
           <Link href={`/lessons/${data.nav.next.id}`}>
             <Button variant="ghost" className="text-xs">
-              {data.nav.next.name} →
+              {data.nav.next.name} ←
             </Button>
           </Link>
         ) : (

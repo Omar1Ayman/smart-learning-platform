@@ -227,7 +227,7 @@ export default function GradeAttemptPage({
             href={`/assessments/${assessmentId}/results`}
             className="text-sm text-ink-400 hover:text-ink"
           >
-            ← النتائج
+            → النتائج
           </Link>
           <h1 className="mt-1 text-2xl font-bold font-display text-ink">
             تصحيح: {attempt.student_name}

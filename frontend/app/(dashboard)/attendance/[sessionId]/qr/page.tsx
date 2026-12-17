@@ -78,7 +78,7 @@ export default function SessionQrPage({
           </div>
           <Link href={`/attendance/${sessionId}`}>
             <Button variant="ghost" className="text-white hover:bg-white/10">
-              ← رجوع
+              → رجوع
             </Button>
           </Link>
         </div>

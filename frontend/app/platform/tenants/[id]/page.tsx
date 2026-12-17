@@ -73,7 +73,7 @@ export default function TenantDetailPage({
             href="/platform/tenants"
             className="text-sm text-ink-400 hover:text-ink"
           >
-            ← المؤسسات
+            → المؤسسات
           </Link>
           <h1 className="mt-1 font-display text-2xl font-bold text-ink">
             {tenant.name}

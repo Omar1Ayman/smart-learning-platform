@@ -59,7 +59,7 @@ export default function ParentChildDetailPage({
         href="/parent"
         className="text-sm text-ink-400 hover:text-ink"
       >
-        ← أبنائي
+        → أبنائي
       </Link>
       <ProgressSummaryCard studentId={id} />
 

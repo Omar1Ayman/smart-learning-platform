@@ -14,7 +14,6 @@ import {
   GraduationCap,
   Layers3,
   Pencil,
-  Play,
   Ruler,
   School,
   ShieldCheck,
@@ -263,11 +262,9 @@ export default function LandingPage() {
                 اطلب عرضًا توضيحيًا
                 <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
               </Link>
-              <Link href="/request-demo" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-paper-elevated px-6 py-3 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:bg-paper-muted">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-accent/15 text-accent-dark transition-transform group-hover:scale-110 dark:text-accent-light">
-                  <Play size={12} aria-hidden="true" />
-                </span>
-                اطلب عرضًا توضيحيًا
+              <Link href="#pricing" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-paper-elevated px-6 py-3 text-sm font-semibold text-ink transition-all hover:-translate-y-0.5 hover:bg-paper-muted">
+                شاهد الأسعار والباقات
+                <ChevronDown size={16} className="transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
               </Link>
             </div>
             <p className="lp-rise mt-5 text-sm text-ink-500" style={{ "--lp-delay": "460ms" } as CSSProperties}>
@@ -508,12 +505,11 @@ export default function LandingPage() {
               <p className="mt-5 text-base leading-8 text-slate-300 sm:text-lg">تعرّف على المنصة وناقش احتياجاتك، واكتشف كيف يمكن لأدواتها أن تساعدك في إدارة العمل التعليمي.</p>
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link href="/request-demo" className="group lp-shine inline-flex min-h-14 items-center justify-center gap-3 rounded-xl bg-amber-400 px-8 py-4 font-bold text-slate-950 transition-all hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                  تواصل للاشتراك
+                  اطلب عرضًا توضيحيًا
                   <ArrowLeft size={19} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
                 </Link>
-                <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/30 px-8 py-4 font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                  <Play size={17} aria-hidden="true" />
-                  اطلب عرضًا توضيحيًا
+                <Link href="#features" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/30 px-8 py-4 font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                  استكشف المميزات
                 </Link>
               </div>
             </div>

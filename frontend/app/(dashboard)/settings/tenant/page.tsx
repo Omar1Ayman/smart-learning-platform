@@ -297,7 +297,7 @@ export default function TenantSettingsPage() {
       </div>
       <div>
         <p className="text-sm font-bold text-ink">{branding.name || "اسم المؤسسة"}</p>
-        <p className="text-xs text-ink-400">{branding.contact_email || "oa10003000@gmail.com"}</p>
+        <p className="text-xs text-ink-400">{branding.contact_email || "لم يُضبط بريد تواصل بعد"}</p>
       </div>
     </div>
   </div>

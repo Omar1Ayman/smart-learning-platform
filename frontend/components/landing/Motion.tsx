@@ -33,15 +33,21 @@ export function Reveal({
   as?: "div" | "section" | "article" | "li" | "span";
 }) {
   const ref = useRef<HTMLElement | null>(null);
+  // Content is visible by default (SSR / no-JS / observer failure).
+  // Only elements still below the viewport get "armed" (hidden) after
+  // mount, so a section can never be left ghosted or low-contrast.
+  const [armed, setArmed] = useState(false);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
-      setInView(true);
       return;
     }
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.92) return; // already visible: leave as-is
+    setArmed(true);
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -51,10 +57,15 @@ export function Reveal({
           }
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0, rootMargin: "0px 0px -5% 0px" },
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    // Safety net: never leave armed content hidden.
+    const fallback = window.setTimeout(() => setInView(true), 4000);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallback);
+    };
   }, []);
 
   const variantClass =
@@ -70,7 +81,7 @@ export function Reveal({
     <Tag
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ref={ref as any}
-      className={`lp-reveal ${variantClass} ${inView ? "lp-in" : ""} ${className}`}
+      className={`lp-reveal ${variantClass} ${armed ? "lp-armed" : ""} ${inView ? "lp-in" : ""} ${className}`}
       style={{ "--lp-delay": `${delay}ms` } as CSSProperties}
     >
       {children}
@@ -81,60 +92,18 @@ export function Reveal({
 export function AnimatedCounter({
   value,
   suffix = "",
-  duration = 1600,
   className = "",
 }: {
   value: number;
   suffix?: string;
+  /** Kept for API compatibility; the final value is shown immediately so
+   *  readers never see a false interim number while counting up. */
   duration?: number;
   className?: string;
 }) {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const [display, setDisplay] = useState(0);
-  const started = useRef(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const run = () => {
-      if (started.current) return;
-      started.current = true;
-      if (prefersReducedMotion()) {
-        setDisplay(value);
-        return;
-      }
-      const start = performance.now();
-      const tick = (now: number) => {
-        const progress = Math.min((now - start) / duration, 1);
-        // ease-out cubic
-        const eased = 1 - Math.pow(1 - progress, 3);
-        setDisplay(Math.round(value * eased));
-        if (progress < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    };
-
-    if (typeof IntersectionObserver === "undefined") {
-      run();
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          run();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.4 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [value, duration]);
-
   return (
-    <span ref={ref} className={className}>
-      {new Intl.NumberFormat("ar-EG").format(display)}
+    <span className={className}>
+      {new Intl.NumberFormat("ar-EG").format(value)}
       {suffix}
     </span>
   );

@@ -100,7 +100,7 @@ export function Step1Preflight({ year, onNext }: Step1Props) {
 
       <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
         <Button onClick={onNext} disabled={!preflight.can_close}>
-          التالي →
+          التالي ←
         </Button>
       </div>
     </div>

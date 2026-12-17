@@ -6,7 +6,7 @@ interface SkeletonProps {
 export function Skeleton({ className = "" }: SkeletonProps) {
   return (
     <div
-      className={`relative overflow-hidden rounded-md bg-paper-muted ${className}`}
+      className={`skeleton-delayed relative overflow-hidden rounded-md bg-paper-muted ${className}`}
       aria-hidden="true"
     >
       <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/60 to-transparent dark:via-white/10" />

@@ -1,9 +1,13 @@
 import Link from "next/link";
-import { FileQuestion, Home, LayoutDashboard } from "lucide-react";
+import { FileQuestion, Home, Mail } from "lucide-react";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper px-6 py-24 relative overflow-hidden">
+      <div className="absolute top-4 end-4 z-10 rounded-full border border-line bg-paper-elevated/90 shadow-sm">
+        <ThemeToggle />
+      </div>
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md h-[300px] bg-accent/10 blur-[100px] rounded-full pointer-events-none" />
       
@@ -30,18 +34,18 @@ export default function NotFound() {
             <Home size={18} className="ml-2" />
             العودة للرئيسية
           </Link>
-          <Link 
-            href="/dashboard" 
+          <Link
+            href="/request-demo"
             className="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-line bg-paper-elevated px-6 py-3.5 text-sm font-bold text-ink transition-all hover:bg-paper-muted hover:-translate-y-0.5"
           >
-            <LayoutDashboard size={18} className="ml-2" />
-            لوحة التحكم
+            <Mail size={18} className="ml-2" />
+            اطلب عرضًا توضيحيًا
           </Link>
         </div>
 
         <p className="mt-10 text-sm text-ink-400">
           تحتاج مساعدة؟{" "}
-          <a href="mailto:support@smart-learning.com" className="text-accent font-bold hover:underline">
+          <a href="mailto:oa10003000@gmail.com" className="text-accent font-bold hover:underline">
             تواصل مع الدعم الفني
           </a>
         </p>

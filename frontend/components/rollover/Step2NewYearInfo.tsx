@@ -175,10 +175,10 @@ export function Step2NewYearInfo({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onBack}>
-            ← السابق
+            → السابق
           </Button>
           <Button variant="ghost" onClick={onSkip}>
-            تجاوز الإنشاء → أرشفة فقط
+            تجاوز الإنشاء ← أرشفة فقط
           </Button>
         </div>
         <Button
@@ -191,7 +191,7 @@ export function Step2NewYearInfo({
             !!endDateError
           }
         >
-          {mutation.isPending ? "جارٍ الإنشاء..." : "إنشاء ومتابعة →"}
+          {mutation.isPending ? "جارٍ الإنشاء..." : "إنشاء ومتابعة ←"}
         </Button>
       </div>
     </div>

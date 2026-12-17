@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Button } from "@/components/ui/Button";
+import { CappedOptionsHint } from "@/components/ui/Select";
 
 export interface SmartSelectOption {
   value: string;
@@ -90,6 +91,7 @@ export function SmartSelect({
           </Button>
         )}
       </div>
+      <CappedOptionsHint count={options.length} />
       {isEmpty && emptyMessage && (
         <p id={emptyMessageId} className="text-xs text-ink-400" role="status">
           {emptyMessage}

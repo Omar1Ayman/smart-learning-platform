@@ -101,11 +101,11 @@ export default function LoginTwoFactorPage() {
             }}
             className="text-xs text-ink-400 hover:text-ink"
           >
-            {useRecovery ? "← استخدام رمز التطبيق" : "استخدام رمز استرداد بدلًا من ذلك"}
+            {useRecovery ? "→ استخدام رمز التطبيق" : "استخدام رمز استرداد بدلًا من ذلك"}
           </button>
 
           <Link href="/login" className="text-center text-xs text-ink-400 hover:text-ink">
-            ← العودة لتسجيل الدخول
+            → العودة لتسجيل الدخول
           </Link>
         </form>
       </div>

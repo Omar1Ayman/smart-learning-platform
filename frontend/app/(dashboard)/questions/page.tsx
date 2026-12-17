@@ -585,7 +585,7 @@ export default function QuestionsPage() {
                 href="/banks"
                 className="text-xs font-medium text-accent-dark hover:underline"
               >
-                ← كل البنوك
+                → كل البنوك
               </Link>
             </div>
           </div>

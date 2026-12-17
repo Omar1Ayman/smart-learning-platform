@@ -226,7 +226,7 @@ export function UserForm({
                 type="tel"
                 dir="ltr"
                 autoComplete="tel"
-                placeholder="05xxxxxxxx"
+                placeholder="+20 1xxxxxxxxx"
                 error={errors.parent_phone?.message}
                 {...register("parent_phone")}
               />
@@ -246,7 +246,7 @@ export function UserForm({
                 label="رقم جوال الطالب (اختياري)"
                 type="tel"
                 dir="ltr"
-                placeholder="05xxxxxxxx"
+                placeholder="+20 1xxxxxxxxx"
                 hint="إن أُدخل، يمكن للطالب تسجيل الدخول به أيضًا"
                 error={errors.phone?.message}
                 {...register("phone")}
@@ -280,7 +280,7 @@ export function UserForm({
             type="tel"
             dir="ltr"
             autoComplete="tel"
-            placeholder="05xxxxxxxx"
+            placeholder="+20 1xxxxxxxxx"
             hint="يُستخدم لتسجيل الدخول، وسنرسل رابط التفعيل عبر واتساب"
             error={errors.phone?.message}
             {...register("phone")}
