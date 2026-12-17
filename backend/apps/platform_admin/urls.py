@@ -1,7 +1,6 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .bootstrap import bootstrap_platform_admin
 from .views import (
     PlatformAuditLogViewSet,
     PlatformBillingTenantViewSet,
@@ -28,5 +27,4 @@ router.register(
 urlpatterns = [
     path("platform/metrics/", PlatformMetricsView.as_view(), name="platform-metrics"),
     path("demo-requests/", PublicDemoRequestView.as_view(), name="public-demo-request"),
-    path("platform/bootstrap-admin/", bootstrap_platform_admin, name="bootstrap-admin"),
 ] + router.urls
