@@ -46,30 +46,3 @@ urlpatterns += [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-# TEMPORARY maintenance endpoint (identity deploy): token-guarded migrate.
-# Removed immediately after the production migration runs.
-import hmac as _hmac
-import io as _io
-
-from django.core.management import call_command as _call_command
-from django.http import Http404 as _Http404, JsonResponse as _JsonResponse
-from django.views.decorators.csrf import csrf_exempt as _csrf_exempt
-from django.views.decorators.http import require_POST as _require_POST
-
-
-@_csrf_exempt
-@_require_POST
-def _temp_migrate_view(request):
-    expected = os.environ.get("MAINTENANCE_MIGRATE_TOKEN", "")
-    provided = request.headers.get("X-Maintenance-Token", "")
-    if not expected or not _hmac.compare_digest(provided, expected):
-        raise _Http404
-    out = _io.StringIO()
-    _call_command("migrate", interactive=False, stdout=out, verbosity=1)
-    return _JsonResponse({"ok": True, "output": out.getvalue()[-4000:]})
-
-
-urlpatterns = [
-    path("api/v1/maintenance/migrate/", _temp_migrate_view, name="temp-migrate"),
-] + urlpatterns
