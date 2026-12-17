@@ -15,6 +15,7 @@ from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import IsTenantMember
 from apps.tenants.permissions import CanViewBilling
 
+from .default_plans import ensure_default_plans
 from .models import Plan
 from .serializers import (
     FeatureStatusSerializer,
@@ -35,6 +36,7 @@ class PublicPlansListView(APIView):
     authentication_classes = []
 
     def get(self, request):
+        ensure_default_plans()
         plans = Plan.objects.filter(is_active=True, is_public=True).order_by(
             "display_order", "price_monthly"
         )

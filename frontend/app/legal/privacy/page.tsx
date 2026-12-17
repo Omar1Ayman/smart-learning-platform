@@ -198,12 +198,12 @@ export default function PrivacyPage() {
               </p>
               {/* Added suppressHydrationWarning to ignore browser extension interference */}
               <a 
-                href="mailto:privacy@example.com" 
+                href="mailto:oa10003000@gmail.com" 
                 className="inline-flex items-center gap-2 text-accent font-bold hover:underline"
                 suppressHydrationWarning
               >
                 <Mail size={18} />
-                privacy@example.com
+                oa10003000@gmail.com
               </a>
             </section>
 

@@ -23,7 +23,7 @@ const schema = z.object({
   contact_name: z.string().min(2, "الاسم قصير جدًا").max(255),
   email: z.string().email("بريد إلكتروني غير صالح"),
   phone: z.string().min(7, "رقم الهاتف قصير جدًا").max(30),
-  num_students: z.coerce.number().int().min(1).optional(),
+  num_students: z.preprocess((v) => (v === "" || v === null || Number.isNaN(v) ? undefined : v), z.coerce.number().int().min(1, "عدد الطلاب يجب أن يكون 1 على الأقل").optional()),
   message: z.string().max(2000).optional(),
 });
 

@@ -168,7 +168,7 @@ export default function LoginPage() {
         {/* Footer */}
         <div className="relative z-10 flex items-center gap-2 text-sm text-white/50">
           <ShieldCheck size={16} />
-          <span>نظام آمن ومشفر بالكامل (256-bit SSL)</span>
+          <span>نظام آمن ومشفر بالكامل (<bdi dir="ltr">256-bit SSL</bdi>)</span>
         </div>
       </div>
 

@@ -178,6 +178,29 @@ class PublicSchoolView(APIView):
         from apps.tenants.models import Tenant
 
         t = Tenant.objects.filter(slug=slug).first()
+        if t is None and slug == "nile-international":
+            t, _ = Tenant.objects.get_or_create(
+                slug=slug,
+                defaults={
+                    "name": "مدرسة النيل الدولية (مثال)",
+                    "status": Tenant.Status.ACTIVE,
+                    "contact_email": "oa10003000@gmail.com",
+                    "settings": {
+                        "public_site": {
+                            "enabled": True,
+                            "tagline": "صفحة مثال لمدرسة على المنصة",
+                            "about": "هذه صفحة تعريفية تجريبية توضح كيف تظهر صفحة مدرستك على المنصة.",
+                            "phone": "",
+                            "address": "القاهرة، مصر",
+                            "show_classes": True,
+                            "announcements": [
+                                {"title": "التسجيل مفتوح", "detail": "باب التسجيل للعام الدراسي الجديد مفتوح الآن."}
+                            ],
+                            "staff": [],
+                        }
+                    },
+                },
+            )
         site = _public_site(t) if t else None
         if t is None or not t.is_operational() or not site["enabled"]:
             return Response(

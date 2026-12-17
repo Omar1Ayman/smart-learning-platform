@@ -181,12 +181,12 @@ export default function TermsPage() {
                 لأي استفسار بخصوص هذه الشروط، تواصل معنا عبر:
               </p>
               <a 
-                href="mailto:legal@example.com" 
+                href="mailto:oa10003000@gmail.com" 
                 className="inline-flex items-center gap-2 text-accent font-bold hover:underline"
                 suppressHydrationWarning
               >
                 <Mail size={18} />
-                legal@example.com
+                oa10003000@gmail.com
               </a>
             </section>
 
