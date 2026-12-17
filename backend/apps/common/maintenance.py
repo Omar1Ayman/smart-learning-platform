@@ -60,8 +60,8 @@ class MaintenanceView(APIView):
                 ).select_related("tenant")
             ]
             tenants = list(
-                Tenant.objects.annotate(users=Count("users"))
-                .values("slug", "name", "users")
+                Tenant.objects.annotate(user_count=Count("users"))
+                .values("slug", "name", "user_count")
                 .order_by("slug")
             )
             return Response(
