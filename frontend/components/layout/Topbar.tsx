@@ -52,11 +52,11 @@ export function Topbar() {
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-paper-elevated/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur sm:gap-3 sm:px-6">
       <button
         onClick={openPalette}
-        className="flex shrink-0 items-center gap-2 rounded-lg border border-line bg-paper-muted px-2.5 py-2 text-sm text-ink-400 transition-colors hover:border-line-strong hover:bg-paper-elevated hover:text-ink sm:px-3 sm:py-1.5"
+        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-paper-muted px-2.5 py-2 text-sm font-medium text-ink-600 transition-colors hover:border-line-strong hover:bg-paper-elevated hover:text-ink sm:px-3 sm:py-1.5"
         aria-label="فتح البحث السريع"
       >
         <Search size={16} />
-        <span className="hidden sm:inline">ابحث...</span>
+        <span>بحث</span><span className="hidden sm:inline">سريع...</span>
         <kbd className="hidden items-center gap-0.5 rounded border border-line bg-paper-elevated px-1.5 py-0.5 text-[10px] font-mono text-ink-400 sm:flex">
           <Command size={10} />K
         </kbd>

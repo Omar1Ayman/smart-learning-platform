@@ -48,7 +48,7 @@ export default function ParentHomePage() {
         emptyTitle="لم يتم ربط أي طالب بحسابك بعد"
         emptyDescription="تواصل مع إدارة المدرسة لربط حسابك بأبنائك."
       >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {children.map((c) => (
             <ChildCard key={c.id} child={c} />
           ))}
@@ -97,7 +97,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
     <Link
       href={`/parent/children/${child.id}`}
       aria-label={`عرض تفاصيل ${fullName}`}
-      className="card flex flex-col gap-4 p-5 transition-shadow hover:shadow-card-hover"
+      className="card flex min-w-0 flex-col gap-4 p-5 transition-shadow hover:shadow-card-hover sm:p-6"
     >
       <div className="flex items-start gap-3">
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-white">

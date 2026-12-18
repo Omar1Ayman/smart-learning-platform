@@ -79,7 +79,19 @@ export default function LoginPage() {
       const detail = axiosErr?.response?.data?.error?.detail;
 
       if (status === 429) {
-        setServerError("محاولات تسجيل دخول كثيرة. انتظر دقيقة وحاول مرة أخرى.");
+        const retryAfter = Number(
+          axiosErr?.response?.headers?.["retry-after"] ??
+            (typeof detail === "string" ? detail.match(/(\d+)\s*second/)?.[1] : undefined),
+        );
+        const wait =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? retryAfter >= 90
+              ? `حوالي ${Math.ceil(retryAfter / 60)} دقيقة`
+              : `${Math.ceil(retryAfter)} ثانية`
+            : "بضع دقائق";
+        setServerError(
+          `محاولات تسجيل دخول فاشلة كثيرة. انتظر ${wait} ثم حاول مرة أخرى، أو اطلب رابط إعادة تعيين من إدارة المدرسة.`,
+        );
       } else if (status === 401) {
         setServerError("بيانات الدخول غير صحيحة. تأكد من البريد أو رقم الجوال أو كود الطالب وكلمة المرور.");
       } else if (status === 403) {
@@ -106,7 +118,7 @@ export default function LoginPage() {
     <main id="main-content" tabIndex={-1} className="flex min-h-screen bg-paper">
 
       {/* ============ LEFT SIDE: Branding Panel (Desktop Only) ============ */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden p-12 text-white lg:flex" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
+      <div className="relative hidden max-h-screen w-1/2 flex-col justify-between gap-6 overflow-y-auto p-8 text-white lg:flex xl:p-12" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
         {/* Abstract Background Glow */}
         <div className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-white/10 blur-[120px]" />
 
@@ -122,13 +134,13 @@ export default function LoginPage() {
 
         {/* Value Proposition */}
         <div className="relative z-10 max-w-md">
-          <h2 className="text-4xl font-bold font-display leading-tight mb-4">
+          <h2 className="mb-4 font-display text-3xl font-bold leading-snug xl:text-4xl">
             مرحبًا بعودتك إلى مدرستك المنظمة.
           </h2>
           <p className="text-white/80 text-lg leading-relaxed mb-8">
             الجدول والحضور والامتحانات والرسوم والإعلانات — من لوحة واحدة لكل دور.
           </p>
-          <div className="mb-8 max-w-sm">
+          <div className="mb-6 max-w-xs xl:max-w-sm">
             <ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
           </div>
 
@@ -146,7 +158,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-10 block h-32 w-full" />
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-4 hidden h-24 w-full xl:block" />
         {/* Footer */}
         <div className="relative z-10 flex items-center gap-2 text-sm text-white/70">
           <ShieldCheck size={16} />

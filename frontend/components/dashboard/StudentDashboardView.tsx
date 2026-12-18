@@ -13,6 +13,7 @@ import {
   type DashboardRange,
 } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
+import { AlarmClock, PlayCircle, RotateCcw } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
 import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
@@ -108,7 +109,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Greeting */}
-      <div className="school-hero flex flex-wrap items-start justify-between gap-4">
+      <div className="school-hero flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold font-display text-white">
             مرحبًا{name ? `، ${name}` : ""}
@@ -128,7 +129,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
             </Link>
           )}
           <div className="flex flex-col items-end gap-1">
-            <span className="text-[10px] text-ink-400">نطاق المحاولات والنتائج</span>
+            <span className="text-[11px] font-semibold text-white/80">نطاق المحاولات والنتائج</span>
             <DateRangeSelector value={days} onChange={(v) => setRangeRaw(String(v))} />
           </div>
         </div>
@@ -405,7 +406,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
           return {
             borderClass: "border-info/40 ring-2 ring-info/20",
             bgClass: "bg-info/5",
-            icon: "🔄",
+            icon: RotateCcw,
             headline: "لديك محاولة قيد التنفيذ",
             subtext: `استأنف "${exam.title}" من حيث توقفت — الوقت يمشي.`,
             buttonLabel: "استئناف الآن",
@@ -415,7 +416,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
           return {
             borderClass: "border-success/40 ring-2 ring-success/20",
             bgClass: "bg-success/5",
-            icon: "🟢",
+            icon: PlayCircle,
             headline: "امتحان مفتوح الآن",
             subtext: `${exam.title} — يمكنك البدء الآن${exam.duration_minutes ? ` (مدة: ${exam.duration_minutes} دقيقة)` : ""}.`,
             buttonLabel: startMutation.isPending ? "جارٍ البدء..." : "ابدأ الآن",
@@ -425,7 +426,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
           return {
             borderClass: "border-accent/40",
             bgClass: "bg-accent/5",
-            icon: "⏰",
+            icon: AlarmClock,
             headline: `يفتح ${exam.starts_at ? new Date(exam.starts_at).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "قريبًا"}`,
             subtext: `${exam.title} — استعد قبل الموعد.`,
             buttonLabel: "لم يفتح بعد",
@@ -440,7 +441,10 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1 min-w-0">
-          <p className="text-3xl font-display">{icon}</p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-elevated px-3 py-1.5 text-xs font-bold text-ink-700">
+            {(() => { const Icon = icon; return <Icon size={16} aria-hidden="true" />; })()}
+            {headline}
+          </span>
           <h2 className="mt-2 text-xl font-bold font-display text-ink">
             {headline}
           </h2>

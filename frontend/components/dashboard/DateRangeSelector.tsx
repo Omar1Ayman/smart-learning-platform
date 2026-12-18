@@ -24,7 +24,7 @@ export function DateRangeSelector({ value, onChange }: DateRangeSelectorProps) {
     <div
       role="group"
       aria-label="الفترة الزمنية"
-      className="flex items-center gap-1 rounded-lg border border-line bg-paper-elevated p-0.5"
+      className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-paper-elevated p-0.5"
     >
       {RANGES.map((r) => {
         const active = value === r.value;
@@ -33,7 +33,7 @@ export function DateRangeSelector({ value, onChange }: DateRangeSelectorProps) {
             key={r.value}
             type="button"
             onClick={() => onChange(r.value)}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:px-2.5 ${
               active
                 ? "bg-ink text-white dark:bg-accent dark:text-[#111827]"
                 : "text-ink-400 hover:bg-paper-muted hover:text-ink"

@@ -81,7 +81,7 @@ export function ProductTour({ primaryColor }: { primaryColor: string }) {
         role="tablist"
         aria-label="جولة حسب الدور"
         onKeyDown={onKeyDown}
-        className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] sm:justify-center"
+        className="grid grid-cols-2 gap-2 pb-1 sm:flex sm:flex-wrap sm:justify-center"
       >
         {TOURS.map((t, i) => (
           <button
@@ -95,7 +95,7 @@ export function ProductTour({ primaryColor }: { primaryColor: string }) {
             aria-controls={`tour-panel-${t.id}`}
             tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
-            className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-5 font-bold transition active:scale-[.98] ${
+            className={`inline-flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-bold transition active:scale-[.98] sm:gap-2 sm:px-5 sm:text-base ${
               i === active
                 ? "border-transparent text-white shadow-lg"
                 : "border-line bg-paper-elevated text-ink-600 hover:text-ink"
@@ -115,7 +115,7 @@ export function ProductTour({ primaryColor }: { primaryColor: string }) {
         className="mt-4 overflow-hidden rounded-[1.75rem] border border-line bg-paper-elevated shadow-card"
       >
         <div
-          className="flex items-center justify-between gap-3 px-6 py-4 text-white"
+          className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-white sm:px-6"
           style={{ background: `linear-gradient(135deg, ${primaryColor}, #0d263f)` }}
         >
           <h3 className="font-display text-lg font-bold">{tour.title}</h3>

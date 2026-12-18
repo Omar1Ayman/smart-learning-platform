@@ -134,6 +134,7 @@ class TenantTokenObtainPairView(TokenObtainPairView):
                     "ip": request.META.get("REMOTE_ADDR", ""),
                 },
             )
+            LoginIdentifierThrottle.record_failure(request)
             raise
         # Resolved by the serializer from whatever identifier was used —
         # never re-fetch by email here (the user may not have one).

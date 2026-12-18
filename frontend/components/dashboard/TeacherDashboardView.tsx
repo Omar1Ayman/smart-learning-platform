@@ -72,7 +72,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* ============ Greeting ============ */}
-      <div className="school-hero flex flex-wrap items-start justify-between gap-4">
+      <div className="school-hero flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold font-display text-white">
             مرحبًا{name ? `، ${name}` : ""}
@@ -81,7 +81,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-col items-end gap-1">
-            <span className="text-[10px] text-ink-400">فترة المحاولات والنتائج</span>
+            <span className="text-[11px] font-semibold text-white/80">فترة المحاولات والنتائج</span>
             <DateRangeSelector value={days} onChange={(v) => setRangeRaw(String(v))} />
           </div>
         </div>

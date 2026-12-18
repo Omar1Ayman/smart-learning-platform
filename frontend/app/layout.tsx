@@ -67,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-paper-elevated focus:px-4 focus:py-3 focus:font-bold focus:text-ink focus:shadow-xl"
+          className="sr-only focus:not-sr-only focus:fixed focus:inset-x-4 focus:top-20 focus:z-[100] focus:mx-auto focus:w-fit focus:rounded-full focus:bg-paper-elevated focus:px-5 focus:py-3 focus:font-bold focus:text-ink focus:shadow-xl focus:outline-none focus:ring-2 focus:ring-accent"
         >
           تخطَّ إلى المحتوى الرئيسي
         </a>

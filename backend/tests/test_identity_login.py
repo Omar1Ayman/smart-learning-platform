@@ -545,6 +545,22 @@ def test_login_identifier_throttle_across_ips(api_client):
         HTTP_X_FORWARDED_FOR="203.0.113.99",
     )
     assert resp.status_code == 429
+    # Retry-After must be present so the UI can state the real wait.
+    assert int(resp.headers.get("Retry-After", "0")) > 60
+
+
+def test_successful_logins_do_not_consume_identifier_throttle(api_client):
+    user = UserFactory(email="regular@example.test", role="TEACHER")
+    from .factories import DEFAULT_TEST_PASSWORD
+
+    cache.clear()
+    for _ in range(12):
+        resp = APIClient().post(
+            "/api/v1/auth/login/",
+            {"identifier": user.email, "password": DEFAULT_TEST_PASSWORD},
+            format="json",
+        )
+        assert resp.status_code == 200, resp.data
 
 
 def test_login_ip_throttle_applies_to_identifier_login(api_client):

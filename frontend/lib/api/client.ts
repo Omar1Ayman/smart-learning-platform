@@ -6,6 +6,9 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true, // required so the httpOnly refresh cookie is sent
+  // A cold/slow backend must surface an error state, never an endless
+  // skeleton (reload hang 30-96s in click audit 2026-12-18).
+  timeout: 15_000,
 });
 
 apiClient.interceptors.request.use((config) => {
@@ -28,7 +31,7 @@ async function refreshAccessToken(): Promise<RefreshResult | null> {
     const { data } = await axios.post<{ access: string; session_id?: string }>(
       `${API_BASE_URL}/auth/refresh/`,
       {},
-      { withCredentials: true }
+      { withCredentials: true, timeout: 10_000 }
     );
     return { access: data.access, sessionId: data.session_id ?? null };
   } catch (err) {
