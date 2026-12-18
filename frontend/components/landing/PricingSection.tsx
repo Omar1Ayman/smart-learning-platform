@@ -88,14 +88,14 @@ export function PricingSection() {
     >
       <div className="mx-auto max-w-7xl px-3 sm:px-5">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold text-brand-violet dark:text-teal-300">الأسعار</p>
+          <p className="text-sm font-semibold text-brand-violet dark:text-cyan-300">الأسعار</p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
             {branding.pricing_title}
           </h2>
           <p className="mt-4 text-sm leading-7 text-ink-500 sm:text-base">
             {branding.pricing_subtitle}
           </p>
-          {branding.pricing_note && <p className="mt-3 text-xs font-bold text-violet-700">{branding.pricing_note}</p>}
+          {branding.pricing_note && <p className="mt-3 text-xs font-bold text-violet-700 dark:text-violet-300">{branding.pricing_note}</p>}
           <div
             className="mt-6 inline-flex rounded-xl border border-line bg-paper-elevated p-1"
             aria-label="دورة الفوترة"
@@ -176,7 +176,7 @@ export function PricingSection() {
                   key={plan.id}
                   className={`relative flex flex-col rounded-2xl border p-6 transition-all sm:p-7 ${
                     isFeatured
-                      ? "border-[#102a43] bg-[#102a43] text-white shadow-xl dark:border-teal-400/40 dark:bg-[#16283f]"
+                      ? "border-[#102a43] bg-[#102a43] text-white shadow-xl dark:border-violet-400/40 dark:bg-gradient-to-b dark:from-[#172554] dark:to-[#2e1065]"
                       : "border-line bg-paper-elevated text-ink hover:-translate-y-1 hover:shadow-card-hover"
                   }`}
                 >
@@ -215,7 +215,7 @@ export function PricingSection() {
                         <Check
                           size={17}
                           className={`mt-0.5 shrink-0 ${
-                            isFeatured ? "text-teal-300" : "text-brand-violet dark:text-teal-300"
+                            isFeatured ? "text-cyan-300" : "text-brand-violet dark:text-cyan-300"
                           }`}
                           aria-hidden="true"
                         />
@@ -228,7 +228,7 @@ export function PricingSection() {
                     href={`/request-demo?plan=${plan.key}&cycle=${cycle}`}
                     className={`mt-8 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
                       isFeatured
-                        ? "bg-white text-[#0a636c] hover:bg-teal-50"
+                        ? "bg-white text-[#0a636c] hover:bg-violet-50"
                         : "border border-line bg-paper text-ink hover:bg-paper-muted"
                     }`}
                   >

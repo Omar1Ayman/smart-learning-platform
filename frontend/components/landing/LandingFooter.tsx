@@ -17,7 +17,7 @@ const PLATFORM_LINKS = [
 export function LandingFooter() {
   const { branding } = usePlatformBranding();
   return (
-    <footer className="bg-[#11184d] text-white dark:bg-[#0a1a2e]">
+    <footer className="bg-[#11184d] text-white dark:bg-[#050b1d]">
       <div className="mx-auto grid max-w-7xl gap-10 px-3 sm:px-5 py-14 md:grid-cols-4 lg:gap-8">
         {/* Brand */}
         <div className="md:col-span-2">

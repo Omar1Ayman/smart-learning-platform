@@ -268,3 +268,12 @@ body { overscroll-behavior-y: none; touch-action: manipulation; }
 
 @keyframes wow-spin-slow { to { transform: rotate(360deg); } }
 .wow-spin-slow { animation: wow-spin-slow 46s linear infinite; }
+
+/* Landing surfaces: explicit light/dark identities (no fixed pale page). */
+.landing-hero{background:radial-gradient(900px 520px at 85% -10%,rgba(124,58,237,.22),transparent 60%),radial-gradient(800px 600px at 0% 110%,rgba(37,99,235,.20),transparent 55%),linear-gradient(160deg,#eff6ff,#f5f3ff 52%,#ecfeff)}
+.landing-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(37,99,235,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,.055) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,black,transparent 82%)}
+.landing-hero>*{position:relative;z-index:1}
+.dark .landing-hero{background:radial-gradient(900px 560px at 85% -12%,rgba(124,58,237,.48),transparent 62%),radial-gradient(820px 620px at 0% 112%,rgba(6,182,212,.28),transparent 56%),linear-gradient(155deg,#050b1d,#0b1230 52%,#11103a)}
+.dark .landing-hero::before{background-image:linear-gradient(rgba(148,197,255,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(148,197,255,.075) 1px,transparent 1px)}
+.landing-section-alt{background:linear-gradient(180deg,#fff,#f8faff)}
+.dark .landing-section-alt{background:linear-gradient(180deg,#0a1428,#070f22)}
