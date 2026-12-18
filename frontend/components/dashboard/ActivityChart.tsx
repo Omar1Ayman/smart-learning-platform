@@ -22,7 +22,7 @@ export function ActivityChart({ data }: { data: TimeSeriesPoint[] }) {
 
   return (
     <div className="card p-5">
-      <h2 className="mb-4 font-display text-base font-bold text-ink">النشاط اليومي</h2>
+      <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-base font-bold text-ink">أداء الطلاب والنشاط</h2><span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-blue-700">بيانات حقيقية من مدرستك</span></div>
       <div style={{ width: "100%", height: 240 }}>
         <ResponsiveContainer>
           <LineChart data={formatted} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
@@ -41,7 +41,7 @@ export function ActivityChart({ data }: { data: TimeSeriesPoint[] }) {
               type="monotone"
               dataKey="attempts"
               name="المحاولات"
-              stroke="#2B3A67"
+              stroke="#2563EB"
               strokeWidth={2}
               dot={{ r: 3 }}
             />
@@ -49,7 +49,7 @@ export function ActivityChart({ data }: { data: TimeSeriesPoint[] }) {
               type="monotone"
               dataKey="avg_percentage"
               name="متوسط النسبة %"
-              stroke="#F59E0B"
+              stroke="#7C3AED"
               strokeWidth={2}
               dot={{ r: 3 }}
             />

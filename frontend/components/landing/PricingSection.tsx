@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { listPublicPlans, type Plan } from "@/lib/api/billing";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 type BillingCycle = "monthly" | "yearly";
 
@@ -72,6 +73,7 @@ function getHighlights(plan: Plan): string[] {
 }
 
 export function PricingSection() {
+  const { branding } = usePlatformBranding();
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const plansQuery = useQuery({
     queryKey: ["billing", "public-plans"],
@@ -88,13 +90,12 @@ export function PricingSection() {
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <p className="text-sm font-semibold text-brand-teal dark:text-teal-300">الأسعار</p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
-            أسعار واضحة، بدون مفاجآت
+            {branding.pricing_title}
           </h2>
           <p className="mt-4 text-sm leading-7 text-ink-500 sm:text-base">
-            باقات مدفوعة للمؤسسات التعليمية — لا توجد باقة مجانية أو تسجيل
-            ذاتي. اختر الباقة واطلب عرضًا توضيحيًا، وسيراجع فريق المنصة
-            طلبك ويناقش معك إمكانية فترة تجريبية بعد الاعتماد.
+            {branding.pricing_subtitle}
           </p>
+          {branding.pricing_note && <p className="mt-3 text-xs font-bold text-violet-700">{branding.pricing_note}</p>}
           <div
             className="mt-6 inline-flex rounded-xl border border-line bg-paper-elevated p-1"
             aria-label="دورة الفوترة"

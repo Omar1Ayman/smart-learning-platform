@@ -722,15 +722,8 @@ class PlatformBrandingView(APIView):
     def get(self, request):
         from .models import PlatformBranding
         b = PlatformBranding.load()
-        return Response({
-            "platform_name": b.platform_name, "logo_url": b.logo_url,
-            "primary_color": b.primary_color, "accent_color": b.accent_color,
-            "hero_eyebrow": b.hero_eyebrow, "hero_title": b.hero_title,
-            "hero_subtitle": b.hero_subtitle, "contact_email": b.contact_email,
-            "contact_phone": b.contact_phone, "announcements": b.announcements,
-            "about_title": b.about_title, "about_intro": b.about_intro,
-            "about_sections": b.about_sections,
-        })
+        fields = ["platform_name","logo_url","primary_color","accent_color","secondary_color","hero_image_url","hero_eyebrow","hero_title","hero_subtitle","hero_cta_label","hero_secondary_label","dashboard_welcome","dashboard_subtitle","institution_title","institution_subtitle","institution_cards","benefits","final_cta_title","final_cta_subtitle","final_cta_label","footer_text","social_links","pricing_title","pricing_subtitle","pricing_note","contact_email","contact_phone","announcements","about_title","about_intro","about_sections"]
+        return Response({f: getattr(b, f) for f in fields})
 
     def patch(self, request):
         from .models import PlatformBranding

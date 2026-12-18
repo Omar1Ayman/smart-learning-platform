@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { ClipboardCheck, GraduationCap, TrendingUp, Users } from "lucide-react";
 import { ErrorState } from "@/components/ui/States";
 import {
   getAdminDashboard,
@@ -22,6 +23,7 @@ import { AnomaliesCard } from "./AnomaliesCard";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
 import { MetricCard } from "./MetricCard";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { SetupProgressCard } from "@/components/setup/SetupProgressCard";
 
 const ALLOWED_RANGES: DashboardRange[] = [7, 14, 30, 90];
@@ -48,6 +50,7 @@ function parseRange(raw: string, fallback: DashboardRange = 7): DashboardRange {
 }
 
 export function AdminDashboardView({ name }: { name?: string }) {
+  const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "7");
   const days = parseRange(rangeRaw, 7);
 
@@ -82,9 +85,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
       <div className="school-hero flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">
-            مرحبًا{name ? `، ${name}` : ""}
-          </h1>
-          <p className="mt-1 text-sm text-white/75">نظرة سريعة على مؤسستك</p>
+            {branding.dashboard_welcome}{name ? `، ${name}` : ""}</h1><p className="mt-1 text-sm text-white/85">{branding.dashboard_subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DateRangeSelector
@@ -117,12 +118,12 @@ export function AdminDashboardView({ name }: { name?: string }) {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard label="إجمالي الطلاب" value={data.metrics.total_students} />
-        <MetricCard label="المعلمون" value={data.metrics.total_teachers} />
+        <MetricCard label="إجمالي الطلاب" value={data.metrics.total_students} icon={Users} accent="violet" spark={data.chart.map(x=>x.attempts)} />
+        <MetricCard label="إجمالي المعلمين" value={data.metrics.total_teachers} icon={GraduationCap} accent="success" spark={data.chart.map(x=>x.attempts)} />
         <MetricCard
           label="امتحانات نشطة"
           value={data.metrics.active_assessments}
-          accent="success"
+          accent="blue" icon={ClipboardCheck} spark={data.chart.map(x=>x.attempts)}
         />
         <MetricCard
           label="متوسط الأداء"
@@ -132,7 +133,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
               : "—"
           }
           hint={`${arabicPlural(data.metrics.attempts_in_range, ATTEMPT_FORMS)} في آخر ${arabicPlural(days, DAY_FORMS)}`}
-          accent="warning"
+          accent="warning" icon={TrendingUp} spark={data.chart.map(x=>x.avg_percentage ?? 0)}
         />
       </div>
 

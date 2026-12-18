@@ -25,15 +25,15 @@ export function WhiteLabelEditor() {
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: form.primary_color }}><Palette size={21} /></span>
         <div>
           <h2 id="white-label" className="font-display text-lg font-bold text-ink">هوية المنصة والصفحة الرئيسية</h2>
-          <p className="mt-1 text-sm leading-6 text-ink-500">White Label كامل لصاحب المنصة فقط: الاسم والشعار والألوان ونص الواجهة وصفحة «عن المنصة» ولوحة الإعلانات وبيانات التواصل. التغيير يظهر فورًا للزوار.</p>
+          <p className="mt-1 text-sm leading-6 text-ink-500">White Label كامل لصاحب المنصة فقط: الاسم والشعار والألوان وصورة ونصوص الواجهة ولوحة التحكم والمؤسسات والمزايا والدعوة والأسعار والفوتر والتواصل الاجتماعي وصفحة «عن المنصة» والإعلانات. التغيير يظهر فورًا للزوار.</p>
         </div>
       </div>
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
         <Input label="اسم المنصة" value={form.platform_name} onChange={(e) => set({ platform_name: e.target.value })} />
         <Input label="رابط الشعار https (اختياري)" dir="ltr" value={form.logo_url} onChange={(e) => set({ logo_url: e.target.value })} placeholder="https://example.com/logo.png" />
-        {(["primary_color", "accent_color"] as const).map((key) => (
+        {(["primary_color", "accent_color", "secondary_color"] as const).map((key) => (
           <label key={key} className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">
-            {key === "primary_color" ? "اللون الأساسي" : "لون التمييز"}
+            {key === "primary_color" ? "اللون الأساسي (أزرق)" : key === "accent_color" ? "لون التمييز (بنفسجي)" : "اللون الثانوي"}
             <span className="flex items-center gap-2">
               <input type="color" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-paper-elevated p-1" />
               <input dir="ltr" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 flex-1 rounded-lg border border-line bg-paper-elevated px-3 text-left" />
@@ -45,9 +45,38 @@ export function WhiteLabelEditor() {
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700 lg:col-span-2">وصف الواجهة
           <textarea value={form.hero_subtitle} onChange={(e) => set({ hero_subtitle: e.target.value })} rows={3} className="rounded-lg border border-line bg-paper-elevated px-3 py-2" />
         </label>
+        
+        <Input label="رابط صورة الواجهة https (اختياري — يخفي الرسم الافتراضي)" dir="ltr" value={form.hero_image_url} onChange={(e) => set({ hero_image_url: e.target.value })} placeholder="https://example.com/hero.jpg" />
+        <Input label="نص زر الواجهة الرئيسي" value={form.hero_cta_label} onChange={(e) => set({ hero_cta_label: e.target.value })} />
+        <Input label="نص زر الجولة" value={form.hero_secondary_label} onChange={(e) => set({ hero_secondary_label: e.target.value })} />
+        <Input label="ترحيب لوحة التحكم" value={form.dashboard_welcome} onChange={(e) => set({ dashboard_welcome: e.target.value })} />
+        <Input label="وصف لوحة التحكم" value={form.dashboard_subtitle} onChange={(e) => set({ dashboard_subtitle: e.target.value })} />
+        <Input label="عنوان قسم المؤسسات" value={form.institution_title} onChange={(e) => set({ institution_title: e.target.value })} />
+        <Input label="وصف قسم المؤسسات" value={form.institution_subtitle} onChange={(e) => set({ institution_subtitle: e.target.value })} />
+        <Input label="عنوان الدعوة الأخيرة" value={form.final_cta_title} onChange={(e) => set({ final_cta_title: e.target.value })} />
+        <Input label="وصف الدعوة الأخيرة" value={form.final_cta_subtitle} onChange={(e) => set({ final_cta_subtitle: e.target.value })} />
+        <Input label="نص زر الدعوة الأخيرة" value={form.final_cta_label} onChange={(e) => set({ final_cta_label: e.target.value })} />
+        <Input label="عنوان الأسعار" value={form.pricing_title} onChange={(e) => set({ pricing_title: e.target.value })} />
+        <Input label="وصف الأسعار" value={form.pricing_subtitle} onChange={(e) => set({ pricing_subtitle: e.target.value })} />
+        <Input label="ملحوظة الأسعار (اختياري)" value={form.pricing_note} onChange={(e) => set({ pricing_note: e.target.value })} />
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700 lg:col-span-2">نص الفوتر
+          <textarea value={form.footer_text} onChange={(e) => set({ footer_text: e.target.value })} rows={2} className="rounded-lg border border-line bg-paper-elevated px-3 py-2" />
+        </label>
         <Input label="بريد التواصل" dir="ltr" value={form.contact_email} onChange={(e) => set({ contact_email: e.target.value })} />
         <Input label="هاتف التواصل (اختياري)" dir="ltr" value={form.contact_phone} onChange={(e) => set({ contact_phone: e.target.value })} />
       </div>
+
+      {([["institution_cards","بطاقات المؤسسات","العنوان","الوصف"],["benefits","المزايا","العنوان","الوصف"],["social_links","روابط التواصل الاجتماعي","الاسم (مثال: X)","رابط https://"]] as const).map(([key,title,ph1,ph2])=>(
+        <div key={key} className="border-t border-line p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-ink">{title}</h3>
+          {form[key].length<8 && <Button variant="ghost" onClick={()=>set({[key]:[...form[key],{title:"",detail:""}]} as Partial<PlatformBranding>)}><Plus size={16}/> إضافة</Button>}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{form[key].map((n,i)=>(
+            <div key={i} className="rounded-xl border border-line bg-paper-muted/50 p-3"><div className="flex gap-2">
+              <input aria-label={ph1} value={n.title} onChange={(e)=>set({[key]:form[key].map((x,j)=>j===i?{...x,title:e.target.value}:x)} as Partial<PlatformBranding>)} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper-elevated px-3" placeholder={ph1}/>
+              <button aria-label="حذف" onClick={()=>set({[key]:form[key].filter((_,j)=>j!==i)} as Partial<PlatformBranding>)} className="grid h-11 w-11 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={17}/></button></div>
+              <input aria-label={ph2} dir={key==="social_links"?"ltr":"rtl"} value={n.detail} onChange={(e)=>set({[key]:form[key].map((x,j)=>j===i?{...x,detail:e.target.value}:x)} as Partial<PlatformBranding>)} className="mt-2 min-h-11 w-full rounded-lg border border-line bg-paper-elevated px-3" placeholder={ph2}/></div>))}
+          </div>
+        </div>))}
       <div className="border-t border-line p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>

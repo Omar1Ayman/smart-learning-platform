@@ -177,14 +177,14 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-brand-navy text-[rgb(var(--c-side-text))]">
+    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col text-[rgb(var(--c-side-text))]" style={{background:"linear-gradient(180deg,#11184d 0%,#172554 55%,#2e1065 100%)"}}>
       <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-3">
           {tenant?.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={tenant.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-xl object-contain" />
           ) : (
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-md" style={{ background: tenant ? tenant.primary_color : "#0E7C86" }} aria-hidden="true">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-md" style={{ background: tenant ? tenant.primary_color : "#2563EB" }} aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2 9l10-5 10 5-10 5-10-5z" />
               <path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" />
@@ -221,7 +221,7 @@ export function Sidebar() {
                     aria-current={active ? "page" : undefined}
                     className={`relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
                       active
-                        ? "bg-[#0E7C86] font-bold text-white shadow-sm"
+                        ? "bg-gradient-to-l from-blue-600 to-violet-600 font-bold text-white shadow-[0_12px_25px_-12px_rgba(124,58,237,.9)]"
                         : "text-white/75 hover:bg-white/10 hover:text-white"
                     }`}
                   >

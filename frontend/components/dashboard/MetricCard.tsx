@@ -1,34 +1,9 @@
 "use client";
-
-interface MetricCardProps {
-  label: string;
-  value: string | number | null;
-  hint?: string;
-  accent?: "default" | "success" | "warning" | "danger";
-}
-
-const ACCENT_STYLE: Record<NonNullable<MetricCardProps["accent"]>, string> = {
-  default: "text-ink",
-  success: "text-success",
-  warning: "text-accent-dark",
-  danger: "text-danger",
-};
-
-const TAB: Record<NonNullable<MetricCardProps["accent"]>, string> = {
-  default: "border-t-brand-blue",
-  success: "border-t-success",
-  warning: "border-t-accent",
-  danger: "border-t-danger",
-};
-
-export function MetricCard({ label, value, hint, accent = "default" }: MetricCardProps) {
-  return (
-    <div className={`card border-t-4 p-5 ${TAB[accent]}`}>
-      <p className="text-xs text-ink-400">{label}</p>
-      <p className={`mt-2 font-display text-3xl font-bold ${ACCENT_STYLE[accent]}`}>
-        {value ?? "—"}
-      </p>
-      {hint && <p className="mt-1 text-xs text-ink-400">{hint}</p>}
-    </div>
-  );
+import type { LucideIcon } from "lucide-react";
+interface MetricCardProps { label:string; value:string|number|null; hint?:string; accent?:"default"|"success"|"warning"|"danger"|"violet"|"blue"; icon?:LucideIcon; spark?:number[]; }
+const STYLE:Record<NonNullable<MetricCardProps["accent"]>,{icon:string;color:string}>={default:{icon:"bg-violet-100 text-violet-600",color:"#7c3aed"},blue:{icon:"bg-blue-100 text-blue-600",color:"#2563eb"},success:{icon:"bg-emerald-100 text-emerald-600",color:"#059669"},warning:{icon:"bg-amber-100 text-amber-600",color:"#d97706"},danger:{icon:"bg-rose-100 text-rose-600",color:"#e11d48"},violet:{icon:"bg-fuchsia-100 text-fuchsia-600",color:"#c026d3"}};
+export function MetricCard({label,value,hint,accent="default",icon:Icon,spark}:MetricCardProps){
+ const s=STYLE[accent];
+ const pts=spark&&spark.length>1?spark.map((v,i)=>{const max=Math.max(...spark,1),min=Math.min(...spark,0);return `${((i/(spark.length-1))*100).toFixed(1)},${(24-((v-min)/Math.max(max-min,1))*19).toFixed(1)}`;}).join(" "):null;
+ return <div className="card overflow-hidden p-4 transition hover:-translate-y-0.5 sm:p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-xs font-bold text-ink-500">{label}</p><p className="mt-1.5 font-display text-3xl font-extrabold tabular-nums text-ink">{value??"—"}</p>{hint&&<p className="mt-1 text-[11px] leading-4 text-ink-500">{hint}</p>}</div>{Icon&&<span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${s.icon}`}><Icon size={21}/></span>}</div>{pts&&<svg viewBox="0 0 100 28" className="mt-3 h-7 w-full" aria-hidden="true" preserveAspectRatio="none"><polyline points={`${pts} 100,28 0,28`} fill={s.color} opacity=".12" stroke="none"/><polyline points={pts} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/></svg>}</div>;
 }

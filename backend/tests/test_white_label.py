@@ -64,3 +64,25 @@ def test_school_branding_requires_pro(api_client):
     enable_pro_features(tenant)
     r = c.patch("/api/v1/tenant/branding/", {"accent_color": "#112233"}, format="json")
     assert r.status_code == 200 and r.data["accent_color"] == "#112233"
+
+def test_expanded_white_label_fields_and_validation(api_client):
+    anon = APIClient()
+    admin = UserFactory(tenant=None, role="OWNER", is_platform_admin=True)
+    c = login_as(APIClient(), admin)
+    r = c.patch("/api/v1/platform/branding/", {
+        "secondary_color": "#06b6d4", "hero_image_url": "https://cdn.example.com/hero.jpg",
+        "hero_cta_label": "ابدأ الآن", "dashboard_welcome": "أهلًا بمديرنا",
+        "institution_cards": [{"title": "مدارس", "detail": "إدارة كاملة"}],
+        "benefits": [{"title": "سرعة", "detail": "على الجوال"}],
+        "social_links": [{"title": "X", "detail": "https://x.com/example"}],
+        "pricing_title": "باقاتنا", "footer_text": "نص فوتر مخصص",
+    }, format="json")
+    assert r.status_code == 200, r.data
+    data = anon.get("/api/v1/platform/branding/").data
+    assert data["secondary_color"] == "#06B6D4"
+    assert data["dashboard_welcome"] == "أهلًا بمديرنا"
+    assert data["institution_cards"][0]["title"] == "مدارس"
+    assert data["social_links"][0]["detail"].startswith("https://")
+    assert c.patch("/api/v1/platform/branding/", {"hero_image_url": "http://x.test/a.jpg"}, format="json").status_code == 400
+    assert c.patch("/api/v1/platform/branding/", {"social_links": [{"title": "X", "detail": "javascript:alert(1)"}]}, format="json").status_code == 400
+    assert c.patch("/api/v1/platform/branding/", {"secondary_color": "blue"}, format="json").status_code == 400

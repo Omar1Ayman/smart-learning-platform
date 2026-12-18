@@ -1,7 +1,7 @@
 "use client";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardList, GraduationCap, Megaphone, QrCode, ShieldCheck, Sparkles, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BarChart3, BellRing, BookOpen, Building2, Check, CheckCircle2, ChevronDown, ClipboardList, GraduationCap, Headset, Megaphone, MonitorSmartphone, QrCode, School, ShieldCheck, Sparkles, Users, Wallet, Zap } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { BulletinBoard, TimetablePreview } from "@/components/landing/SchoolScenes";
@@ -64,36 +64,36 @@ export default function LandingPage() {
       <LandingNavbar />
 
       {/* HERO — premium international-school campus */}
-      <section className="relative isolate overflow-hidden text-white" style={{background:"radial-gradient(900px 520px at 85% -10%, rgba(245,184,61,.28), transparent 60%), radial-gradient(800px 600px at 0% 110%, rgba(14,124,134,.5), transparent 55%), linear-gradient(160deg,#04101f 0%,#08263f 52%,#0a3d4a 100%)"}}>
-        <div className="pointer-events-none absolute inset-0 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)",backgroundSize:"72px 72px",maskImage:"radial-gradient(ellipse at center,black,transparent 75%)"}} aria-hidden="true"/>
+      <section className="relative isolate overflow-hidden text-slate-950" style={{background:"radial-gradient(900px 520px at 85% -10%, rgba(124,58,237,.22), transparent 60%), radial-gradient(800px 600px at 0% 110%, rgba(37,99,235,.20), transparent 55%), linear-gradient(160deg,#eff6ff 0%,#f5f3ff 52%,#ecfeff 100%)"}}>
+        <div className="pointer-events-none absolute inset-0 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(37,99,235,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.35) 1px,transparent 1px)",backgroundSize:"72px 72px",maskImage:"radial-gradient(ellipse at center,black,transparent 75%)"}} aria-hidden="true"/>
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.02fr_.98fr] lg:pb-28 lg:pt-20">
           <div className="wow-rise text-center lg:text-start">
-            <span className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-extrabold tracking-wide text-amber-200 backdrop-blur sm:text-sm">
-              <span className="h-2 w-2 shrink-0 rotate-45 bg-amber-400"/>{branding.hero_eyebrow}
+            <span className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-blue-200 bg-white/80 px-4 py-2 text-xs font-extrabold tracking-wide text-blue-700 shadow-sm backdrop-blur sm:text-sm">
+              <span className="h-2 w-2 shrink-0 rotate-45 bg-violet-500"/>{branding.hero_eyebrow}
             </span>
             <h1 className="mx-auto mt-7 max-w-[12ch] font-display text-[2.75rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.4rem] lg:leading-[1.15]">
               {branding.hero_title.split(" ").slice(0,-2).join(" ")}{" "}
-              <span className="bg-gradient-to-l from-amber-200 via-amber-400 to-teal-300 bg-clip-text text-transparent">{branding.hero_title.split(" ").slice(-2).join(" ")}</span>
+              <span className="bg-gradient-to-l from-blue-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">{branding.hero_title.split(" ").slice(-2).join(" ")}</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-white/75 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-slate-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
-              <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-amber-300 to-amber-500 px-8 font-extrabold text-[#231600] shadow-[0_18px_40px_-14px_rgba(245,184,61,.8)] transition hover:-translate-y-0.5 active:scale-[.98]">
-                اطلب عرضًا توضيحيًا <ArrowLeft size={19}/>
+              <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-extrabold text-white shadow-[0_18px_40px_-14px_rgba(124,58,237,.75)] transition hover:-translate-y-0.5 active:scale-[.98]">
+                {branding.hero_cta_label} <ArrowLeft size={19}/>
               </Link>
-              <Link href="#tour" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-8 font-extrabold text-white backdrop-blur transition hover:bg-white/15 active:scale-[.98]">
-                جولة داخل المنصة
+              <Link href="#tour" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-blue-200 bg-white/85 px-8 font-extrabold text-blue-800 shadow-sm backdrop-blur transition hover:bg-white active:scale-[.98]">
+                {branding.hero_secondary_label}
               </Link>
             </div>
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55 lg:mx-0">بعد طلب العرض نراجع بيانات مؤسستك ونتواصل معك للتفعيل — لا يُنشأ حساب تلقائيًا.</p>
-            <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-white/85 lg:justify-start">
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-500 lg:mx-0">بعد طلب العرض نراجع بيانات مؤسستك ونتواصل معك للتفعيل — لا يُنشأ حساب تلقائيًا.</p>
+            <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-slate-700 lg:justify-start">
               {["الطالب يدخل بكود","المعلم وولي الأمر بالجوال","عربي RTL بالكامل"].map(x=>(
-                <li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-teal-300"/>{x}</li>
+                <li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-violet-600"/>{x}</li>
               ))}
             </ul>
             <div className="mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
           </div>
           <div className="wow-rise wow-rise-1 relative px-1 pt-4 sm:px-4">
-            <PremiumHeroVisual primaryColor={branding.primary_color}/>
+            {branding.hero_image_url ? <div className="overflow-hidden rounded-[2rem] border border-white/70 shadow-[0_35px_80px_-30px_rgba(37,64,175,.45)]"><img src={branding.hero_image_url} alt="" className="aspect-[4/3] w-full object-cover" /></div> : <PremiumHeroVisual primaryColor={branding.primary_color}/>}
           </div>
         </div>
         <SubjectTicker primaryColor={branding.primary_color}/>
@@ -105,6 +105,25 @@ export default function LandingPage() {
           {[["٥ أدوار", "مالك · إدارة · معلم · طالب · ولي أمر"], ["٤ أنواع أسئلة", "حتى المقالي بتصحيح المعلم"], ["دخول بلا بريد", "كود طالب ورقم جوال"], ["هوية خاصة", "اسم وشعار وألوان مدرستك"]].map(([a, b]) => (
             <div key={a} className="px-3 py-2"><p className="font-display text-xl font-extrabold sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>
           ))}
+        </div>
+      </section>
+
+
+      {/* INSTITUTIONS + BENEFITS (ChatGPT mock language, honest claims) */}
+      <section className="py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <Heading eyebrow="مناسبة لمؤسستك" title={branding.institution_title} text={branding.institution_subtitle} />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {branding.institution_cards.map((card,i)=>{const icons=[School,Building2,BookOpen,GraduationCap];const grads=["from-blue-500 to-blue-700","from-violet-500 to-fuchsia-600","from-cyan-500 to-blue-600","from-indigo-500 to-violet-700"];const x={icon:icons[i%4],t:card.title,d:card.detail,c:grads[i%4]};return (
+              <article key={x.t} className="rounded-[1.6rem] border border-blue-100 bg-white p-5 text-center shadow-[0_18px_40px_-28px_rgba(37,64,175,.55)] transition hover:-translate-y-1">
+                <span className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-bl text-white shadow-lg ${x.c}`}><x.icon size={26}/></span>
+                <h3 className="mt-4 font-display text-base font-extrabold sm:text-lg">{x.t}</h3><p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">{x.d}</p>
+              </article>)})}
+          </div>
+          <div className="mt-6 grid gap-3 rounded-[1.8rem] border border-violet-100 bg-gradient-to-l from-blue-50 via-white to-violet-50 p-5 sm:grid-cols-2 lg:grid-cols-4">
+            {branding.benefits.map((card,i)=>{const icons=[Zap,MonitorSmartphone,ShieldCheck,Headset];const x={icon:icons[i%4],t:card.title,d:card.detail};return (
+              <div key={x.t} className="flex items-center gap-3 rounded-2xl bg-white/80 p-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600"><x.icon size={20}/></span><span><b className="block text-sm">{x.t}</b><span className="text-xs text-slate-500">{x.d}</span></span></div>)})}
+          </div>
         </div>
       </section>
 
@@ -213,9 +232,9 @@ export default function LandingPage() {
       <section className="px-5 pb-16 sm:px-8 sm:pb-24">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white sm:px-12" style={{ background: `linear-gradient(135deg, ${branding.primary_color}, #0d263f)` }}>
           <GraduationCap className="mx-auto" size={42} />
-          <h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">جاهز ترى مدرستك منظمة؟</h2>
-          <p className="mx-auto mt-4 max-w-xl leading-8 text-white/80">اطلب عرضًا توضيحيًا وسنراجع احتياج مؤسستك والباقة المناسبة معك.</p>
-          <Link href="/request-demo" className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 font-bold text-slate-950 shadow-xl transition hover:-translate-y-0.5 active:scale-[.98]">اطلب عرضًا توضيحيًا <ArrowLeft size={18} /></Link>
+          <h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{branding.final_cta_title}</h2>
+          <p className="mx-auto mt-4 max-w-xl leading-8 text-white/80">{branding.final_cta_subtitle}</p>
+          <Link href="/request-demo" className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 font-bold text-slate-950 shadow-xl transition hover:-translate-y-0.5 active:scale-[.98]">{branding.final_cta_label} <ArrowLeft size={18} /></Link>
           <CampusSkyline primaryColor={branding.primary_color} className="mx-auto mt-10 block h-28 w-full max-w-3xl sm:h-36" />
         </div>
       </section>

@@ -711,6 +711,24 @@ class PlatformBrandingSerializer(serializers.Serializer):
     logo_url = serializers.URLField(required=False, allow_blank=True)
     primary_color = serializers.CharField(max_length=7, required=False)
     accent_color = serializers.CharField(max_length=7, required=False)
+    secondary_color = serializers.CharField(max_length=7, required=False)
+    hero_image_url = serializers.URLField(required=False, allow_blank=True)
+    hero_cta_label = serializers.CharField(max_length=60, required=False)
+    hero_secondary_label = serializers.CharField(max_length=60, required=False)
+    dashboard_welcome = serializers.CharField(max_length=120, required=False)
+    dashboard_subtitle = serializers.CharField(max_length=240, required=False, allow_blank=True)
+    institution_title = serializers.CharField(max_length=140, required=False)
+    institution_subtitle = serializers.CharField(max_length=320, required=False, allow_blank=True)
+    institution_cards = _PlatformAnnouncementSerializer(many=True, required=False, max_length=8)
+    benefits = _PlatformAnnouncementSerializer(many=True, required=False, max_length=8)
+    final_cta_title = serializers.CharField(max_length=140, required=False)
+    final_cta_subtitle = serializers.CharField(max_length=320, required=False, allow_blank=True)
+    final_cta_label = serializers.CharField(max_length=60, required=False)
+    footer_text = serializers.CharField(max_length=320, required=False, allow_blank=True)
+    social_links = _PlatformAnnouncementSerializer(many=True, required=False, max_length=8)
+    pricing_title = serializers.CharField(max_length=140, required=False)
+    pricing_subtitle = serializers.CharField(max_length=400, required=False, allow_blank=True)
+    pricing_note = serializers.CharField(max_length=240, required=False, allow_blank=True)
     hero_eyebrow = serializers.CharField(max_length=80, required=False, allow_blank=True)
     hero_title = serializers.CharField(max_length=140, required=False)
     hero_subtitle = serializers.CharField(max_length=320, required=False, allow_blank=True)
@@ -747,12 +765,34 @@ class PlatformBrandingSerializer(serializers.Serializer):
 
     validate_primary_color = _color
     validate_accent_color = _color
+    validate_secondary_color = _color
 
-    def validate_logo_url(self, value):
+    def _https(self, value, label="الرابط"):
         value = (value or "").strip()
         if value and not value.lower().startswith("https://"):
-            raise serializers.ValidationError("رابط الشعار يجب أن يبدأ بـ https://")
+            raise serializers.ValidationError(f"{label} يجب أن يبدأ بـ https://")
         return value
+
+    def validate_logo_url(self, value):
+        return self._https(value, "رابط الشعار")
+
+    def validate_hero_image_url(self, value):
+        return self._https(value, "رابط صورة الواجهة")
+
+    def validate_social_links(self, value):
+        links=[]
+        for item in value:
+            title=(item.get("title") or "").strip(); url=(item.get("detail") or "").strip()
+            if not title and not url: continue
+            if not title or not url.lower().startswith("https://"):
+                raise serializers.ValidationError("كل رابط اجتماعي يحتاج اسمًا ورابط https://")
+            links.append({"title":title,"detail":url})
+        return links
+
+    def _clean_cards(self, value):
+        return [{"title":(i.get("title") or "").strip(),"detail":(i.get("detail") or "").strip()} for i in value if (i.get("title") or "").strip()]
+    validate_institution_cards = _clean_cards
+    validate_benefits = _clean_cards
 
     def validate_platform_name(self, value):
         value = value.strip()

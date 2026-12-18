@@ -18,7 +18,7 @@ export function LandingFooter() {
   const { branding: raw } = usePlatformBranding();
   const branding = { ...raw, contact_email: /@gmail\.com$/i.test(raw.contact_email || "") ? "" : raw.contact_email };
   return (
-    <footer className="bg-[#0d263f] text-white dark:bg-[#0a1a2e]">
+    <footer className="bg-[#11184d] text-white dark:bg-[#0a1a2e]">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4 lg:gap-8">
         {/* Brand */}
         <div className="md:col-span-2">
@@ -27,9 +27,7 @@ export function LandingFooter() {
             <span className="font-display text-xl font-bold">{branding.platform_name}</span>
           </Link>
           <p className="mt-5 max-w-md text-sm leading-7 text-white/70">
-            منصة عربية لإدارة المدارس والمراكز التعليمية: الطلاب والمعلمون
-            والجدول والحضور والامتحانات والرسوم والإعلانات — منظمة لكل دور،
-            من صاحب المدرسة إلى ولي الأمر.
+{branding.footer_text}
           </p>
           {(branding.contact_email || branding.contact_phone) && (
           <ul className="mt-5 space-y-2 text-sm text-white/70">
@@ -57,6 +55,7 @@ export function LandingFooter() {
             )}
           </ul>
           )}
+          {branding.social_links.length>0 && <ul className="mt-4 flex flex-wrap gap-2">{branding.social_links.map(l=><li key={l.detail}><a href={l.detail} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-bold hover:bg-white/10">{l.title}</a></li>)}</ul>}
         </div>
 
         {/* Platform links */}

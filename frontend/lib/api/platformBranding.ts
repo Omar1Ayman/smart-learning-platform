@@ -3,7 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "./client";
 
 export interface PlatformBranding {
-  platform_name: string; logo_url: string; primary_color: string; accent_color: string;
+  platform_name: string; logo_url: string; primary_color: string; accent_color: string; secondary_color: string;
+  hero_image_url: string; hero_cta_label: string; hero_secondary_label: string;
+  dashboard_welcome: string; dashboard_subtitle: string;
+  institution_title: string; institution_subtitle: string;
+  institution_cards: { title: string; detail: string }[]; benefits: { title: string; detail: string }[];
+  final_cta_title: string; final_cta_subtitle: string; final_cta_label: string;
+  footer_text: string; social_links: { title: string; detail: string }[];
+  pricing_title: string; pricing_subtitle: string; pricing_note: string;
   hero_eyebrow: string; hero_title: string; hero_subtitle: string;
   contact_email: string; contact_phone: string;
   announcements: { title: string; detail: string }[];
@@ -11,7 +18,15 @@ export interface PlatformBranding {
   about_sections: { title: string; body: string }[];
 }
 export const DEFAULT_BRANDING: PlatformBranding = {
-  platform_name: "منصة التعلم الذكية", logo_url: "", primary_color: "#0E7C86", accent_color: "#F59E0B",
+  platform_name: "منصة التعلم الذكية", logo_url: "", primary_color: "#2563EB", accent_color: "#7C3AED", secondary_color: "#06B6D4",
+  hero_image_url: "", hero_cta_label: "اطلب عرضًا توضيحيًا", hero_secondary_label: "جولة داخل المنصة",
+  dashboard_welcome: "مرحبًا بك في لوحة التحكم", dashboard_subtitle: "إدارة مدرستك أصبحت أسهل وأذكى — كل ما تحتاجه في مكان واحد.",
+  institution_title: "مناسبة لجميع أنواع المؤسسات التعليمية", institution_subtitle: "نفس النظام المنظم، بهوية وصلاحيات تناسب حجمك وطريقة عملك دون ادعاءات أو أرقام مخترعة.",
+  institution_cards: [{title:"المدارس",detail:"إدارة متكاملة لمدرستك"},{title:"المراكز التعليمية",detail:"متابعة دقيقة لمركزك"},{title:"معاهد التدريب",detail:"جداول وحضور ونتائج"},{title:"الأكاديميات",detail:"تجربة طالب وولي أمر واضحة"}],
+  benefits: [{title:"أداء سريع",detail:"واجهة خفيفة على الجوال"},{title:"من أي جهاز",detail:"متصفح أو تطبيق مثبت"},{title:"أمان وصلاحيات",detail:"عزل كل مدرسة عن غيرها"},{title:"بدء منظم",detail:"مراجعة وتفعيل بمتابعة"}],
+  final_cta_title: "جاهز ترى مدرستك منظمة؟", final_cta_subtitle: "اطلب عرضًا توضيحيًا وسنراجع احتياج مؤسستك والباقة المناسبة معك.", final_cta_label: "اطلب عرضًا توضيحيًا",
+  footer_text: "منصة عربية لإدارة المدارس والمراكز التعليمية — منظمة لكل دور، من صاحب المدرسة إلى ولي الأمر.", social_links: [],
+  pricing_title: "أسعار واضحة، بدون مفاجآت", pricing_subtitle: "باقات مدفوعة للمؤسسات التعليمية — لا توجد باقة مجانية أو تسجيل ذاتي. اختر الباقة واطلب عرضًا توضيحيًا.", pricing_note: "",
   hero_eyebrow: "منصة عربية للمدارس والمراكز التعليمية", hero_title: "كل مدرستك في مكان واحد",
   hero_subtitle: "الطلاب والمعلمون والامتحانات والحضور والرسوم والإعلانات — منظمة بوضوح لكل دور، من الإدارة إلى ولي الأمر.",
   contact_email: "", contact_phone: "",
@@ -41,6 +56,12 @@ export function safeBranding(b?: Partial<PlatformBranding> | null): PlatformBran
   const d = { ...DEFAULT_BRANDING, ...(b ?? {}) };
   if (!HEX.test(d.primary_color)) d.primary_color = DEFAULT_BRANDING.primary_color;
   if (!HEX.test(d.accent_color)) d.accent_color = DEFAULT_BRANDING.accent_color;
+  if (!HEX.test(d.secondary_color)) d.secondary_color = DEFAULT_BRANDING.secondary_color;
+  if (d.hero_image_url && !d.hero_image_url.startsWith("https://")) d.hero_image_url = "";
+  const cards=(v:unknown,f:{title:string;detail:string}[])=>Array.isArray(v)&&v.length?v.filter((x:any)=>x&&typeof x.title==="string"&&x.title.trim()).map((x:any)=>({title:x.title,detail:typeof x.detail==="string"?x.detail:""})):f;
+  d.institution_cards=cards(d.institution_cards,DEFAULT_BRANDING.institution_cards);
+  d.benefits=cards(d.benefits,DEFAULT_BRANDING.benefits);
+  d.social_links=Array.isArray(d.social_links)?d.social_links.filter((x:any)=>x&&typeof x.title==="string"&&typeof x.detail==="string"&&x.detail.startsWith("https://")):[];
   if (d.logo_url && !d.logo_url.startsWith("https://")) d.logo_url = "";
   d.contact_email =
     typeof d.contact_email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact_email.trim())
