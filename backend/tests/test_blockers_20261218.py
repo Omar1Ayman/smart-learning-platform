@@ -4,10 +4,12 @@ invoice, teacher student scoping, timetable Friday, attendance
 yesterday guard, duplicate apply, demo seed enrichment, TEST AUDIT
 cleanup command."""
 
+import importlib
 from datetime import time, timedelta
 from io import StringIO
 
 import pytest
+from django.apps import apps as django_apps
 from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -277,10 +279,9 @@ def test_cleanup_test_audit_safe_command():
 
 
 def test_demo_parent_meeting_mislabeled_school_migration():
-    import importlib
-    from django.apps import apps as django_apps
     g, t, owner, teacher, student, parent = _world()
-    t.slug = "demo-noor"; t.save(update_fields=["slug"])
+    t.slug = "demo-noor"
+    t.save(update_fields=["slug"])
     a = Announcement.objects.create(
         tenant=t, sender=owner, title="اجتماع أولياء الأمور الشهري",
         body="دعوة لأولياء الأمور", audience="SCHOOL", recipient_count=2)
