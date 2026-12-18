@@ -5,7 +5,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { ProductTour } from "@/components/landing/ProductTour";
-import { PremiumHeroVisual } from "@/components/landing/PremiumHero";
+import { DashboardPreview, StudentPhoto } from "@/components/landing/PremiumHero";
 import { StickyCta } from "@/components/landing/StickyCta";
 import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
@@ -29,7 +29,7 @@ const faqs=[["هل توجد باقة مجانية أو تسجيل ذاتي؟","�
 function Heading({eyebrow,title,text}:{eyebrow:string;title:string;text:string}){
  return <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12"><span className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-sm font-extrabold text-blue-700 shadow-sm"><Sparkles size={15}/>{eyebrow}</span><h2 className="font-display text-3xl font-extrabold leading-tight text-slate-950 sm:text-4xl">{title}</h2><p className="mt-4 leading-8 text-slate-600">{text}</p></div>;
 }
-const wrap="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
+const wrap="mx-auto w-full max-w-[90rem] px-3 sm:px-6 lg:px-8";
 const card="rounded-[1.5rem] border border-blue-100 bg-white shadow-[0_18px_40px_-28px_rgba(37,64,175,.45)]";
 
 export default function LandingPage(){
@@ -38,12 +38,11 @@ export default function LandingPage(){
  return <main id="main-content" tabIndex={-1} className="min-h-screen overflow-x-clip bg-[#f7f9ff] pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-slate-950 md:pb-0">
   <LandingNavbar/>
   <section className="relative isolate overflow-hidden" style={{background:"radial-gradient(900px 520px at 85% -10%,rgba(124,58,237,.20),transparent 60%),radial-gradient(800px 600px at 0% 110%,rgba(37,99,235,.18),transparent 55%),linear-gradient(160deg,#eff6ff,#f5f3ff 52%,#ecfeff)"}}>
-   <div className={`${wrap} grid items-center gap-10 pb-14 pt-8 sm:pt-14 lg:grid-cols-2 lg:pb-24 lg:pt-20`}>
+   <div className={`${wrap} grid items-center gap-8 pb-12 pt-6 sm:pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-20 lg:pt-16`}>
     <div className="text-center lg:text-start">
      <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-blue-200 bg-white/85 px-4 py-2 text-xs font-extrabold text-blue-700 shadow-sm sm:text-sm"><span className="h-2 w-2 shrink-0 rotate-45 bg-violet-500"/>{branding.hero_eyebrow}</span>
      <h1 className="mx-auto mt-6 max-w-[13ch] font-display text-[2.45rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.25rem]">{words.slice(0,-2).join(" ")} <span className="bg-gradient-to-l from-blue-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">{words.slice(-2).join(" ")}</span></h1>
      <p className="mx-auto mt-4 max-w-xl text-base leading-8 text-slate-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
-     <div className="mt-7 lg:hidden"><PremiumHeroVisual heroImageUrl={branding.hero_image_url}/></div>
      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
       <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-extrabold text-white shadow-[0_18px_40px_-14px_rgba(124,58,237,.75)] transition hover:brightness-110 active:scale-[.98]">{branding.hero_cta_label}<ArrowLeft size={19}/></Link>
       <Link href="#tour" className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-blue-200 bg-white/90 px-8 font-extrabold text-blue-800 shadow-sm transition hover:bg-white active:scale-[.98]">{branding.hero_secondary_label}</Link>
@@ -52,9 +51,14 @@ export default function LandingPage(){
      <ul className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-slate-700 lg:justify-start">{["الطالب يدخل بكود","المعلم وولي الأمر بالجوال","عربي RTL بالكامل"].map(x=><li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-violet-600"/>{x}</li>)}</ul>
      <div className="mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
     </div>
-    <div className="hidden lg:block"><PremiumHeroVisual heroImageUrl={branding.hero_image_url}/></div>
+    <StudentPhoto heroImageUrl={branding.hero_image_url}/>
    </div>
   </section>
+
+  <section className="bg-white py-10 sm:py-14"><div className="mx-auto w-full max-w-[90rem] px-3 sm:px-6 lg:px-8">
+   <div className="mb-6 text-center"><span className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-1.5 text-sm font-extrabold text-blue-700"><Sparkles size={15}/>لوحة التحكم</span><h2 className="font-display text-3xl font-extrabold leading-tight text-slate-950 sm:text-4xl">شوف مدرستك من جوه</h2><p className="mx-auto mt-3 max-w-xl leading-8 text-slate-600">الحضور والامتحانات والرسوم والإعلانات — كلها قدامك في لوحة واحدة واضحة.</p></div>
+   <DashboardPreview/>
+  </div></section>
 
   <section className="border-b border-blue-100 bg-white"><div className={`${wrap} grid grid-cols-2 gap-2 py-6 text-center lg:grid-cols-4`}>{[["٥ أدوار","مالك · إدارة · معلم · طالب · ولي أمر"],["٤ أنواع أسئلة","حتى المقالي بتصحيح المعلم"],["دخول بلا بريد","كود طالب ورقم جوال"],["هوية خاصة","اسم وشعار وألوان مدرستك"]].map(([a,b])=><div key={a} className="px-2 py-2"><p className="font-display text-xl font-extrabold sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-slate-500">{b}</p></div>)}</div></section>
 
@@ -84,12 +88,12 @@ export default function LandingPage(){
 
   <PricingSection/>
 
-  <section id="faq" className="scroll-mt-24 py-14 sm:py-20"><div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+  <section id="faq" className="scroll-mt-24 py-14 sm:py-20"><div className="mx-auto w-full max-w-4xl px-3 sm:px-6">
    <Heading eyebrow="الأسئلة الشائعة" title="قبل أن تطلب العرض" text="إجابات صريحة عن الاشتراك والدخول والهوية والجوال."/>
    <div className="space-y-3">{faqs.map(([q,a],i)=><details key={q} open={i===0} className="group rounded-2xl border border-blue-100 bg-white shadow-sm"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 p-5 font-extrabold marker:hidden [&::-webkit-details-marker]:hidden">{q}<ChevronDown className="shrink-0 transition group-open:rotate-180" size={18}/></summary><p className="border-t border-blue-50 p-5 text-sm leading-8 text-slate-600">{a}</p></details>)}</div>
   </div></section>
 
-  <section className="px-4 pb-14 sm:px-6 sm:pb-20"><div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-gradient-to-l from-blue-700 via-indigo-700 to-violet-700 px-5 py-14 text-center text-white shadow-[0_30px_70px_-30px_rgba(79,70,229,.8)] sm:px-12">
+  <section className="px-3 pb-14 sm:px-6 sm:pb-20"><div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-gradient-to-l from-blue-700 via-indigo-700 to-violet-700 px-5 py-14 text-center text-white shadow-[0_30px_70px_-30px_rgba(79,70,229,.8)] sm:px-12">
    <GraduationCap className="mx-auto" size={42}/><h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{branding.final_cta_title}</h2><p className="mx-auto mt-4 max-w-xl leading-8 text-white/85">{branding.final_cta_subtitle}</p>
    <Link href="/request-demo" className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 font-extrabold text-blue-800 shadow-xl transition hover:-translate-y-0.5 active:scale-[.98]">{branding.final_cta_label}<ArrowLeft size={18}/></Link>
   </div></section>

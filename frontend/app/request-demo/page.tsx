@@ -22,7 +22,7 @@ import { listPublicPlans } from "@/lib/api/billing";
 import { submitDemoRequest } from "@/lib/api/platformAdmin";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
-import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { CampusSkyline } from "@/components/landing/CampusScene";
 import { MobileBenefits } from "@/components/landing/MobileBenefits";
 import { ProductMock } from "@/components/landing/ProductMock";
 
@@ -194,21 +194,25 @@ function RequestDemoForm() {
       </div>
 
       {/* ============ RIGHT SIDE: Form ============ */}
-      <div className="flex flex-col justify-center w-full lg:w-[55%] px-6 sm:px-12 lg:px-20 py-12 relative">
-        <div className="absolute top-6 end-6 z-10 rounded-full border border-line bg-paper-elevated/90 shadow-sm">
-          <ThemeToggle />
-        </div>
-
-        <Link 
-          href="/" 
-          className="absolute top-8 right-8 lg:hidden inline-flex items-center text-sm font-medium text-ink-500 hover:text-ink"
-        >
-          <ArrowRight size={16} className="ml-1" />
-          العودة للرئيسية
-        </Link>
+      <div className="flex w-full flex-col lg:w-[55%] px-3 py-5 sm:px-8 lg:justify-center lg:px-20 lg:py-12 relative">
+        <header className="mb-6 flex items-center justify-between gap-3 lg:absolute lg:end-6 lg:top-6 lg:mb-0">
+          <Link href="/" className="inline-flex min-w-0 items-center gap-2.5 lg:hidden" aria-label="العودة للرئيسية">
+            <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={38} />
+            <span className="truncate font-display text-base font-extrabold text-ink">{branding.platform_name}</span>
+          </Link>
+          <span className="flex shrink-0 items-center gap-2">
+            <Link href="/" className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line bg-paper-elevated px-3 text-sm font-bold text-ink-600 lg:hidden">
+              <ArrowRight size={15} />الرئيسية
+            </Link>
+            <span className="rounded-full border border-line bg-paper-elevated/90 shadow-sm"><ThemeToggle /></span>
+          </span>
+        </header>
 
         <div className="w-full max-w-lg mx-auto">
-          <MobileCampusBanner primaryColor={branding.primary_color} title="انضم إلى مستقبل إدارة التعليم" />
+          <div className="mb-6 overflow-hidden rounded-[1.5rem] bg-gradient-to-l from-blue-700 via-indigo-700 to-violet-700 px-5 py-6 text-white shadow-[0_24px_50px_-24px_rgba(79,70,229,.8)] lg:hidden">
+            <p className="font-display text-2xl font-extrabold leading-snug">انضم إلى مستقبل إدارة التعليم</p>
+            <p className="mt-2 text-sm leading-7 text-white/85">عرض توضيحي مخصص لمؤسستك بعد مراجعة طلبك — بلا حساب تلقائي وبلا باقة مجانية.</p>
+          </div>
           <MobileBenefits items={["عرض توضيحي مخصص لمؤسستك بعد مراجعة الطلب", "نجهّز معك الفصول والمعلمين والطلاب عند بدء الاشتراك", "بيانات كل مدرسة معزولة، وصلاحيات حسب الدور"]} />
           {searchParams.get("from") === "signup" && (
             <div className="mb-6 rounded-xl border border-brand-violet/30 bg-brand-violet/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
