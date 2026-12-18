@@ -8,7 +8,7 @@ export function PremiumHeroVisual({ primaryColor, heroImageUrl }: { primaryColor
     <svg viewBox="0 0 100 28" className="h-7 w-full" aria-hidden="true"><polyline points={pts} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><polyline points={`${pts} 100,28 0,28`} fill={color} opacity=".12" stroke="none"/></svg>
   );
   return (
-    <div className="relative mx-auto w-full max-w-[36rem]" role="img" aria-label="طالب يتعلم على حاسوب بجانب لوحة مؤشرات مدرسية توضيحية">
+    <div className="relative mx-auto w-full max-w-none lg:max-w-[36rem]" role="img" aria-label="طالب يتعلم على حاسوب بجانب لوحة مؤشرات مدرسية توضيحية">
       <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-bl from-blue-400/25 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true"/>
       <div className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/80 shadow-[0_35px_80px_-30px_rgba(37,64,175,.45)] backdrop-blur">
         <div className="relative">

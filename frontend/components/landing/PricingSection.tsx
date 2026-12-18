@@ -86,7 +86,7 @@ export function PricingSection() {
       id="pricing"
       className="scroll-mt-24 border-y border-line bg-paper-muted/50 py-20 sm:py-28"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="mx-auto max-w-7xl px-3 sm:px-5">
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <p className="text-sm font-semibold text-brand-teal dark:text-teal-300">الأسعار</p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">

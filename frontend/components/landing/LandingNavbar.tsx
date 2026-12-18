@@ -47,7 +47,7 @@ export function LandingNavbar() {
           : "border-transparent bg-paper/80 backdrop-blur-sm"
       }`}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4">
         <Link href="/" className="flex min-w-0 items-center gap-2">
           <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={38} />
           <span className="whitespace-nowrap font-display text-[15px] font-extrabold leading-tight text-ink sm:text-base">{branding.platform_name}</span>
@@ -98,7 +98,7 @@ export function LandingNavbar() {
           id="landing-mobile-navigation"
           className="border-t border-line bg-paper-elevated px-6 py-3 md:hidden"
         >
-          <div className="mx-auto flex max-w-6xl flex-col gap-1">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {LINKS.map((link) => (
               <Link
                 key={link.href}

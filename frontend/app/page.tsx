@@ -66,7 +66,7 @@ export default function LandingPage() {
       {/* HERO — premium international-school campus */}
       <section className="relative isolate overflow-hidden text-slate-950" style={{background:"radial-gradient(900px 520px at 85% -10%, rgba(124,58,237,.22), transparent 60%), radial-gradient(800px 600px at 0% 110%, rgba(37,99,235,.20), transparent 55%), linear-gradient(160deg,#eff6ff 0%,#f5f3ff 52%,#ecfeff 100%)"}}>
         <div className="pointer-events-none absolute inset-0 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(37,99,235,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.35) 1px,transparent 1px)",backgroundSize:"72px 72px",maskImage:"radial-gradient(ellipse at center,black,transparent 75%)"}} aria-hidden="true"/>
-        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 pb-16 pt-8 sm:px-8 sm:pt-16 lg:grid-cols-[1.02fr_.98fr] lg:pb-28 lg:pt-20">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-3 pb-16 pt-8 sm:px-5 sm:pt-16 lg:grid-cols-[1.02fr_.98fr] lg:pb-28 lg:pt-20">
           <div className="wow-rise text-center lg:text-start">
             <span className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-blue-200 bg-white/80 px-4 py-2 text-xs font-extrabold tracking-wide text-blue-700 shadow-sm backdrop-blur sm:text-sm">
               <span className="h-2 w-2 shrink-0 rotate-45 bg-violet-500"/>{branding.hero_eyebrow}
@@ -76,7 +76,7 @@ export default function LandingPage() {
               <span className="bg-gradient-to-l from-blue-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">{branding.hero_title.split(" ").slice(-2).join(" ")}</span>
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-base leading-8 text-slate-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
-            <div className="mx-auto mt-6 w-full max-w-[34rem] px-1 lg:hidden"><PremiumHeroVisual primaryColor={branding.primary_color} heroImageUrl={branding.hero_image_url}/></div>
+            <div className="mt-6 w-full lg:hidden"><PremiumHeroVisual primaryColor={branding.primary_color} heroImageUrl={branding.hero_image_url}/></div>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-extrabold text-white shadow-[0_18px_40px_-14px_rgba(124,58,237,.75)] transition hover:-translate-y-0.5 active:scale-[.98]">
                 {branding.hero_cta_label} <ArrowLeft size={19}/>
@@ -102,7 +102,7 @@ export default function LandingPage() {
 
       {/* Honest capability strip (no invented customers) */}
       <section className="border-b border-line bg-paper-elevated">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px px-5 py-6 text-center sm:px-8 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px px-3 py-6 text-center sm:px-5 lg:grid-cols-4">
           {[["٥ أدوار", "مالك · إدارة · معلم · طالب · ولي أمر"], ["٤ أنواع أسئلة", "حتى المقالي بتصحيح المعلم"], ["دخول بلا بريد", "كود طالب ورقم جوال"], ["هوية خاصة", "اسم وشعار وألوان مدرستك"]].map(([a, b]) => (
             <div key={a} className="px-3 py-2"><p className="font-display text-xl font-extrabold sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>
           ))}
@@ -112,7 +112,7 @@ export default function LandingPage() {
 
       {/* INSTITUTIONS + BENEFITS (ChatGPT mock language, honest claims) */}
       <section className="py-14 sm:py-20">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="مناسبة لمؤسستك" title={branding.institution_title} text={branding.institution_subtitle} />
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {branding.institution_cards.map((card,i)=>{const icons=[School,Building2,BookOpen,GraduationCap];const grads=["from-blue-500 to-blue-700","from-violet-500 to-fuchsia-600","from-cyan-500 to-blue-600","from-indigo-500 to-violet-700"];const x={icon:icons[i%4],t:card.title,d:card.detail,c:grads[i%4]};return (
@@ -130,7 +130,7 @@ export default function LandingPage() {
 
       {/* DAY JOURNEY — one school day, four roles (brief: practical scenario) */}
       <section id="day-journey" className="scroll-mt-24 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="سيناريو عملي" title="يوم واحد في مدرستك" text="من أول حصة لآخر إشعار: كل دور يعمل في مكانه، والمعلومة تنتقل وحدها." />
           <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {dayJourney.map(([time, title, text], i) => (
@@ -146,13 +146,13 @@ export default function LandingPage() {
 
       {/* ROLES — swipeable on mobile */}
       <section id="roles" className="scroll-mt-24 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="تجربة لكل دور" title="كل شخص يرى ما يحتاجه فقط" text="صلاحيات وواجهات منفصلة للإدارة والمعلم والطالب وولي الأمر — بلا فوضى وبلا بيانات زائدة." />
           <p className="mb-4 text-center text-sm font-semibold text-ink-500 lg:hidden" aria-hidden="true">اسحب لترى كل الأدوار ←</p>
         </div>
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:px-8 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-4 lg:overflow-visible">
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-3 pb-4 [scrollbar-width:none] sm:px-5 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-4 lg:overflow-visible">
           {roles.map((r) => (
-            <article key={r.title} className="w-[82vw] max-w-sm shrink-0 snap-center rounded-[1.75rem] border border-line bg-paper-elevated p-6 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl lg:w-auto">
+            <article key={r.title} className="w-[90vw] max-w-md lg:max-w-none shrink-0 snap-center rounded-[1.75rem] border border-line bg-paper-elevated p-6 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl lg:w-auto">
               <span className="wow-arch grid h-14 w-12 place-items-center text-white shadow-lg" style={{ background: `linear-gradient(180deg, ${branding.primary_color}, #0d263f)` }}><r.icon size={23} /></span>
               <h3 className="mt-5 font-display text-xl font-bold">{r.title}</h3>
               <p className="mt-2 text-sm leading-7 text-ink-500">{r.text}</p>
@@ -164,7 +164,7 @@ export default function LandingPage() {
 
       {/* PRODUCT TOUR by role (labeled preview, not a screenshot) */}
       <section id="tour" className="scroll-mt-24 pb-16 sm:pb-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="جولة داخل المنصة" title="شاهد يوم كل دور" text="اختر الدور لترى ما يفتحه أولًا كل صباح، وما لا يراه أبدًا." />
           <ProductTour primaryColor={branding.primary_color} />
         </div>
@@ -172,7 +172,7 @@ export default function LandingPage() {
 
       {/* MODULES */}
       <section id="features" className="scroll-mt-24 border-y border-line bg-paper-muted/40 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="وحدات المنصة" title="من الجدول إلى النتيجة" text="أدوات يومية مترابطة، لا تطبيقات منفصلة: ما يُسجّل في الحضور والامتحان يصل للإدارة وولي الأمر." />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {modules.map((m) => (
@@ -188,7 +188,7 @@ export default function LandingPage() {
 
       {/* SCHOOL DAY: timetable + editable announcements board */}
       <section className="py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="يوم دراسي كامل" title="الجدول والإعلانات كما يعرفهما فريقك" text="جدول أسبوعي ملوّن بالمواد، ولوحة إعلانات يحرّرها صاحب المنصة من لوحته وتظهر هنا فورًا." />
           <div className="grid items-start gap-6 lg:grid-cols-[1.25fr_1fr]">
             <TimetablePreview />
@@ -199,7 +199,7 @@ export default function LandingPage() {
 
       {/* HOW IT WORKS */}
       <section id="how-it-works" className="scroll-mt-24 border-y border-line bg-paper-muted/40 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-5">
           <Heading eyebrow="كيف تبدأ" title="أربع خطوات واضحة" text="لا تسجيل ذاتي ولا باقة مجانية: الانضمام بمراجعة صاحب المنصة حتى تبدأ مدرستك بإعداد صحيح." />
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map(([t, d], i) => (
@@ -216,7 +216,7 @@ export default function LandingPage() {
 
       {/* FAQ */}
       <section id="faq" className="scroll-mt-24 py-16 sm:py-24">
-        <div className="mx-auto max-w-3xl px-5 sm:px-8">
+        <div className="mx-auto max-w-4xl px-3 sm:px-5">
           <Heading eyebrow="الأسئلة الشائعة" title="قبل أن تطلب العرض" text="إجابات صريحة عن الاشتراك والدخول والهوية والجوال." />
           <div className="space-y-3">
             {faqs.map(([q, a], i) => (
@@ -230,8 +230,8 @@ export default function LandingPage() {
       </section>
 
       {/* FINAL CTA */}
-      <section className="px-5 pb-16 sm:px-8 sm:pb-24">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white sm:px-12" style={{ background: `linear-gradient(135deg, ${branding.primary_color}, #0d263f)` }}>
+      <section className="px-3 pb-16 sm:px-5 sm:pb-24">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] px-4 py-14 text-center text-white sm:px-12" style={{ background: `linear-gradient(135deg, ${branding.primary_color}, #0d263f)` }}>
           <GraduationCap className="mx-auto" size={42} />
           <h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{branding.final_cta_title}</h2>
           <p className="mx-auto mt-4 max-w-xl leading-8 text-white/80">{branding.final_cta_subtitle}</p>

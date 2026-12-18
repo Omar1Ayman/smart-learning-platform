@@ -19,7 +19,7 @@ export function LandingFooter() {
   const branding = { ...raw, contact_email: /@gmail\.com$/i.test(raw.contact_email || "") ? "" : raw.contact_email };
   return (
     <footer className="bg-[#11184d] text-white dark:bg-[#0a1a2e]">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4 lg:gap-8">
+      <div className="mx-auto grid max-w-7xl gap-10 px-3 sm:px-5 py-14 md:grid-cols-4 lg:gap-8">
         {/* Brand */}
         <div className="md:col-span-2">
           <Link href="/" className="inline-flex items-center gap-3">
@@ -107,7 +107,7 @@ export function LandingFooter() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-white/50 sm:flex-row">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3 sm:px-5 py-6 text-xs text-white/50 sm:flex-row">
           <p>
             <bdi dir="ltr">© {new Date().getFullYear()}</bdi> {branding.platform_name}. كل الحقوق محفوظة.
           </p>
