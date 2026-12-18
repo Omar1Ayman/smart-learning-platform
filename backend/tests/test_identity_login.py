@@ -550,10 +550,10 @@ def test_login_identifier_throttle_across_ips(api_client):
 def test_login_ip_throttle_applies_to_identifier_login(api_client):
     user = UserFactory(role="STUDENT", email=None)
     cache.clear()
-    for _ in range(5):
+    for i in range(30):
         resp = APIClient().post(
             "/api/v1/auth/login/",
-            {"identifier": user.student_code, "password": "WrongPass123!"},
+            {"identifier": f"NOPE-{i}", "password": "WrongPass123!"},
             format="json",
         )
         assert resp.status_code == 401
