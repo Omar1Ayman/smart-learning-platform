@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Menu, Settings, UserRound, X, LogOut } from "lucide-react";
+import { Menu, Palette, Settings, UserRound, X, LogOut } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import {
   ClipboardList,
@@ -32,6 +32,7 @@ const NAV: NavItem[] = [
   { href: "/platform/demo-requests", label: "طلبات العرض", icon: <FileText size={16} /> },
   { href: "/platform/users", label: "المستخدمون", icon: <Users size={16} /> },
   { href: "/platform/audit", label: "السجلات", icon: <ClipboardList size={16} /> },
+  { href: "/platform/settings#white-label", label: "هوية المنصة والرئيسية", icon: <Palette size={16} /> },
 ];
 
 export function PlatformNav() {
@@ -55,9 +56,7 @@ export function PlatformNav() {
   }
 
   function isActive(item: NavItem) {
-    return item.exact
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(item.href + "/");
+    const href=item.href.split("#")[0]; return item.exact ? pathname===href : pathname===href || pathname.startsWith(href+"/");
   }
 
   function closeMobileMenu() {
@@ -202,7 +201,7 @@ function AccountLinks({
 }) {
   const accountItems = [
     { href: "/platform/profile", label: "الملف الشخصي", icon: <UserRound size={16} /> },
-    { href: "/platform/settings", label: "الإعدادات", icon: <Settings size={16} /> },
+    { href: "/platform/settings", label: "إعدادات حساب صاحب المنصة", icon: <Settings size={16} /> },
   ];
 
   return (

@@ -177,7 +177,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col text-[rgb(var(--c-side-text))]" style={{background:"linear-gradient(180deg,#11184d 0%,#172554 55%,#2e1065 100%)"}}>
+    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col overflow-hidden text-[rgb(var(--c-side-text))]" style={{background:"linear-gradient(180deg,#11184d 0%,#172554 55%,#2e1065 100%)"}}>
       <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-3">
           {tenant?.logo_url ? (
@@ -201,7 +201,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-3 overflow-y-auto">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-8 [scrollbar-gutter:stable]">
         {groups.map((group, gi) => (
           <div key={gi} className={gi > 0 ? "mt-5" : ""}>
             {group.label && (
@@ -242,7 +242,7 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="px-4 py-3 border-t border-white/10">
+      <div className="relative z-10 shrink-0 border-t border-white/10 bg-[#1b1450] px-4 py-3">
         <p className="text-[10px] text-white/45">
           <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية
         </p>

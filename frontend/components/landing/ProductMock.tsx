@@ -35,7 +35,7 @@ export function ProductMock({
   ];
   return (
     <div
-      className="w-full rounded-[2rem] border border-line bg-paper-elevated p-4 text-ink shadow-card-hover sm:p-6"
+      className="mx-auto w-full max-w-[26rem] rounded-[2rem] border border-line bg-paper-elevated p-4 text-ink shadow-card-hover sm:p-6"
       role="img"
       aria-label="معاينة توضيحية للوحة تحكم المنصة ببيانات افتراضية"
     >

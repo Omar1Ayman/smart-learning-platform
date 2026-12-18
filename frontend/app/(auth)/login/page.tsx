@@ -133,14 +133,14 @@ export default function LoginPage() {
         </div>
 
         {/* Value Proposition */}
-        <div className="relative z-10 max-w-md">
+        <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="mb-4 font-display text-3xl font-bold leading-snug xl:text-4xl">
             مرحبًا بعودتك إلى مدرستك المنظمة.
           </h2>
           <p className="text-white/80 text-lg leading-relaxed mb-8">
             الجدول والحضور والامتحانات والرسوم والإعلانات — من لوحة واحدة لكل دور.
           </p>
-          <div className="mb-6 max-w-xs xl:max-w-sm">
+          <div className="mx-auto mb-6 w-full max-w-[24rem] px-2 xl:max-w-[26rem]">
             <ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
           </div>
 
@@ -158,7 +158,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-4 hidden h-24 w-full xl:block" />
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mx-auto mt-4 hidden h-24 w-full max-w-md xl:block" />
         {/* Footer */}
         <div className="relative z-10 flex items-center gap-2 text-sm text-white/70">
           <ShieldCheck size={16} />

@@ -44,9 +44,7 @@ export default function PlatformDashboardPage() {
             نظرة حية على صحة الامتحانات والمؤسسات
           </p>
         </div>
-        <Link href="/platform/tenants/new">
-          <Button>+ إنشاء مؤسسة</Button>
-        </Link>
+        <div className="flex flex-wrap gap-2"><Link href="/platform/settings#white-label"><Button variant="secondary">🎨 هوية المنصة والصفحة الرئيسية</Button></Link><Link href="/platform/tenants/new"><Button>+ إنشاء مؤسسة</Button></Link></div>
       </div>
 
       {/* New demo leads — the owner's sales inbox, first thing on the page */}

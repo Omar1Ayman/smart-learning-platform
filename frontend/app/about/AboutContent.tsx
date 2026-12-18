@@ -107,7 +107,7 @@ export function AboutContent() {
               logoUrl={branding.logo_url}
               primaryColor={branding.primary_color}
             />
-            <CampusSkyline primaryColor={branding.primary_color} className="mt-4 block h-24 w-full sm:h-28" />
+            <CampusSkyline primaryColor={branding.primary_color} className="mx-auto mt-4 block h-24 w-full max-w-md sm:h-28" />
           </div>
         </div>
         <SubjectTicker primaryColor={branding.primary_color} />

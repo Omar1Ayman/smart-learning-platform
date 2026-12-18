@@ -162,7 +162,7 @@ function RequestDemoForm() {
           </Link>
         </div>
 
-        <div className="relative z-10">
+        <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
             انضم إلى مستقبل <br /> إدارة التعليم.
           </h2>
@@ -187,8 +187,8 @@ function RequestDemoForm() {
         </div>
 
         <div className="relative z-10">
-          <div className="mb-6 max-w-sm"><ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} /></div>
-          <CampusSkyline primaryColor={branding.primary_color} className="block h-28 w-full" />
+          <div className="mx-auto mb-6 w-full max-w-[24rem] px-2 xl:max-w-[26rem]"><ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} /></div>
+          <CampusSkyline primaryColor={branding.primary_color} className="mx-auto block h-28 w-full max-w-md" />
           <p className="mt-3 text-sm text-white/70">منصة عربية لإدارة الامتحانات والمحتوى التعليمي والطلاب من مكان واحد.</p>
         </div>
       </div>

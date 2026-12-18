@@ -59,7 +59,7 @@ export default function LoginTwoFactorPage() {
           <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={42} className="ring-1 ring-white/30" />
           <span className="font-display text-xl font-bold">{branding.platform_name}</span>
         </Link>
-        <div className="max-w-md">
+        <div className="mx-auto w-full max-w-md">
           <ShieldCheck size={40} aria-hidden="true" />
           <h2 className="mt-4 font-display text-4xl font-bold leading-tight">طبقة حماية إضافية لحسابك.</h2>
           <p className="mt-4 leading-8 text-white/80">حتى لو عرف أحدهم كلمة المرور، لن يدخل دون رمز تطبيق المصادقة أو رمز استرداد محفوظ لديك.</p>

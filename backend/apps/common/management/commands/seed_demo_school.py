@@ -372,7 +372,8 @@ class Command(BaseCommand):
             slug=DEMO_SLUG,
             status=Tenant.Status.ACTIVE,
             contact_email="info@demo-noor.school",
-            primary_color="#0F766E",
+            primary_color="#2563EB",
+            accent_color="#7C3AED",
             internal_notes=f"{DEMO_MARKER} — demo tenant, safe to --refresh.",
             trial_ends_at=None,
             settings={

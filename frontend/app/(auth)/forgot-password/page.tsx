@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
           </Link>
         </div>
 
-        <div className="relative z-10">
+        <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
             استعد حسابك <br /> بأمان تام.
           </h2>
@@ -118,7 +118,7 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-10 block h-32 w-full" />
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mx-auto mt-10 block h-32 w-full max-w-md" />
         <div className="relative z-10 text-sm text-white/70">
           <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
         </div>
