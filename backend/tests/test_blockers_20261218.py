@@ -274,3 +274,26 @@ def test_cleanup_test_audit_safe_command():
     assert not Content.objects.filter(tenant=t).exists()
     assert not type(audit_student).objects.filter(pk=audit_student.pk).exists()
     assert type(owner).objects.filter(pk=owner.pk).exists()
+
+
+def test_demo_parent_meeting_mislabeled_school_migration():
+    import importlib
+    from django.apps import apps as django_apps
+    g, t, owner, teacher, student, parent = _world()
+    t.slug = "demo-noor"; t.save(update_fields=["slug"])
+    a = Announcement.objects.create(
+        tenant=t, sender=owner, title="اجتماع أولياء الأمور الشهري",
+        body="دعوة لأولياء الأمور", audience="SCHOOL", recipient_count=2)
+    for u in (parent, student):
+        AnnouncementRecipient.objects.create(tenant=t, announcement=a, user=u)
+    Notification.objects.create(user=student, tenant=t, type="ANNOUNCEMENT",
+        title="إعلان جديد", message="اجتماع أولياء الأمور الشهري يوم الخميس",
+        link="/messages")
+    mig = importlib.import_module(
+        "apps.messaging.migrations.0004_fix_demo_parent_meeting_audience")
+    mig.fix(django_apps, None)
+    a.refresh_from_db()
+    assert a.audience == "PARENTS" and a.recipient_count == 1
+    assert [x["title"] for x in _client(parent).get(ANN).json()] == [a.title]
+    assert _client(student).get(ANN).json() == []
+    assert not Notification.objects.filter(user=student, type="ANNOUNCEMENT").exists()
