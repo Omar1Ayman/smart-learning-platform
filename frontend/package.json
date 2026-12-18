@@ -39,5 +39,13 @@
     "postcss": "8.5.28",
     "tailwindcss": "3.4.19",
     "typescript": "5.6.2"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.10"
+    },
+    "eslint": {
+      "cross-spawn": "^7.1.1"
+    }
   }
 }
