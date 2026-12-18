@@ -11,7 +11,7 @@ at 500 per INSERT, which keeps parameter count in a safe envelope and
 avoids "packet too large" errors from the DB driver.
 """
 
-from .models import Notification
+from .models import Notification, NotificationPreference
 
 # H-5: chunk size chosen to keep per-INSERT parameter count <3000 (500 rows ×
 # 6 columns), well under PostgreSQL's 65535 parameter limit even if the
@@ -19,8 +19,18 @@ from .models import Notification
 _BULK_CHUNK_SIZE = 500
 
 
-def notify(user, notif_type: str, title: str, message: str = "", link: str = "") -> Notification:
-    """Create one notification for one user. Safe to call from any trigger."""
+def _wants(user, notif_type: str) -> bool:
+    pref = NotificationPreference.objects.filter(user=user).first()
+    if pref is None:
+        return True
+    return pref.in_app and notif_type not in (pref.muted_types or [])
+
+
+def notify(user, notif_type: str, title: str, message: str = "", link: str = ""):
+    """Create one notification for one user (unless they muted it).
+    Safe to call from any trigger."""
+    if not _wants(user, notif_type):
+        return None
     n = Notification.objects.create(
         user=user,
         tenant_id=user.tenant_id,
@@ -42,6 +52,15 @@ def notify_many(users, notif_type: str, title: str, message: str = "", link: str
     are inherently best-effort delivery).
     """
     users = list(users)
+    prefs = {
+        p.user_id: p
+        for p in NotificationPreference.objects.filter(user__in=users)
+    }
+    users = [
+        u for u in users
+        if u.id not in prefs
+        or (prefs[u.id].in_app and notif_type not in (prefs[u.id].muted_types or []))
+    ]
     if not users:
         return
 

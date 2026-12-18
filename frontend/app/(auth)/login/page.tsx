@@ -16,6 +16,7 @@ import type { AxiosError } from "axios";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { ProductMock } from "@/components/landing/ProductMock";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
+import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
 
 interface LoginResponse {
   access: string;
@@ -144,8 +145,9 @@ export default function LoginPage() {
           </div>
         </div>
 
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-10 block h-32 w-full" />
         {/* Footer */}
-        <div className="relative z-10 flex items-center gap-2 text-sm text-white/50">
+        <div className="relative z-10 flex items-center gap-2 text-sm text-white/70">
           <ShieldCheck size={16} />
           <span>اتصال مشفر عبر HTTPS وصلاحيات حسب الدور</span>
         </div>
@@ -166,6 +168,7 @@ export default function LoginPage() {
         </div>
 
         <div className="w-full max-w-md mx-auto space-y-8">
+          <MobileCampusBanner primaryColor={branding.primary_color} title="مرحبًا بعودتك إلى مدرستك المنظمة" />
 
           <div className="text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">تسجيل الدخول</h1>

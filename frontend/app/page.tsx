@@ -9,6 +9,7 @@ import { PricingSection } from "@/components/landing/PricingSection";
 import { Reveal } from "@/components/landing/Motion";
 import { ProductMock } from "@/components/landing/ProductMock";
 import { StickyCta } from "@/components/landing/StickyCta";
+import { CampusSkyline, HeroChips, SubjectTicker } from "@/components/landing/CampusScene";
 import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -55,36 +56,40 @@ export default function LandingPage() {
     <main className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0" style={vars}>
       <LandingNavbar />
 
-      {/* HERO — value first, product visual, one primary CTA */}
+      {/* HERO — international-school campus, product visual, one primary CTA */}
       <section className="relative isolate overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-70" style={{ background: `radial-gradient(ellipse at top right, ${branding.primary_color}26, transparent 55%), radial-gradient(ellipse at bottom left, ${branding.primary_color}1a, transparent 55%)` }} />
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-14 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2 lg:pb-20">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-elevated/90 px-4 py-2 text-xs font-bold sm:text-sm" style={{ color: branding.primary_color }}>
+        <div className="pointer-events-none absolute inset-0 -z-10" style={{ background: `radial-gradient(ellipse at top right, ${branding.primary_color}30, transparent 55%), radial-gradient(ellipse at bottom left, #f5b83d26, transparent 50%)` }} />
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2 lg:pb-24">
+          <div className="wow-rise">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-elevated px-4 py-2 text-xs font-bold shadow-sm sm:text-sm" style={{ color: branding.primary_color }}>
               <Smartphone size={15} /> {branding.hero_eyebrow}
             </span>
             <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.3] sm:text-5xl lg:text-6xl">{branding.hero_title}</h1>
             <p className="mt-5 max-w-xl text-base leading-8 text-ink-500 sm:text-lg sm:leading-9">{branding.hero_subtitle}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-7 font-bold text-white shadow-lg transition active:scale-[.98]" style={{ background: branding.primary_color }}>
+              <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-7 font-bold text-white shadow-xl transition hover:-translate-y-0.5 active:scale-[.98]" style={{ background: branding.primary_color }}>
                 اطلب عرضًا توضيحيًا <ArrowLeft size={18} />
               </Link>
-              <Link href="#pricing" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-paper-elevated px-7 font-bold transition active:scale-[.98]">
+              <Link href="#pricing" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-line bg-paper-elevated px-7 font-bold transition hover:-translate-y-0.5 active:scale-[.98]">
                 شاهد الباقات <ChevronDown size={17} />
               </Link>
             </div>
             <InstallAppButton />
-            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-600">
+            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink-600">
               {["الطالب يدخل بكود", "المعلم وولي الأمر بالجوال", "عربي RTL بالكامل"].map((x) => (
                 <li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={16} style={{ color: branding.primary_color }} />{x}</li>
               ))}
             </ul>
           </div>
 
-          <div className="relative mx-auto w-full max-w-xl">
+          <div className="wow-rise wow-rise-1 relative mx-auto w-full max-w-xl px-2 pt-6 sm:px-6">
+            <div className="wow-arch absolute inset-x-0 top-0 -z-10 h-full border border-line" style={{ background: `linear-gradient(180deg, ${branding.primary_color}22, #f5b83d14 55%, transparent)` }} aria-hidden="true" />
+            <HeroChips primaryColor={branding.primary_color} />
             <ProductMock platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
+            <CampusSkyline primaryColor={branding.primary_color} className="mt-4 block h-24 w-full sm:h-28" />
           </div>
         </div>
+        <SubjectTicker primaryColor={branding.primary_color} />
       </section>
 
       {/* Honest capability strip (no invented customers) */}
@@ -103,8 +108,8 @@ export default function LandingPage() {
         </div>
         <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:px-8 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-4 lg:overflow-visible">
           {roles.map((r) => (
-            <article key={r.title} className="w-[82vw] max-w-sm shrink-0 snap-center rounded-3xl border border-line bg-paper-elevated p-6 shadow-card lg:w-auto">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl text-white" style={{ background: branding.primary_color }}><r.icon size={23} /></span>
+            <article key={r.title} className="w-[82vw] max-w-sm shrink-0 snap-center rounded-[1.75rem] border border-line bg-paper-elevated p-6 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl lg:w-auto">
+              <span className="wow-arch grid h-14 w-12 place-items-center text-white shadow-lg" style={{ background: `linear-gradient(180deg, ${branding.primary_color}, #0d263f)` }}><r.icon size={23} /></span>
               <h3 className="mt-5 font-display text-xl font-bold">{r.title}</h3>
               <p className="mt-2 text-sm leading-7 text-ink-500">{r.text}</p>
               <ul className="mt-4 space-y-2 text-sm font-medium">{r.points.map((p) => <li key={p} className="flex gap-2"><Check size={16} className="mt-1 shrink-0" style={{ color: branding.primary_color }} />{p}</li>)}</ul>
@@ -178,7 +183,8 @@ export default function LandingPage() {
           <GraduationCap className="mx-auto" size={42} />
           <h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">جاهز ترى مدرستك منظمة؟</h2>
           <p className="mx-auto mt-4 max-w-xl leading-8 text-white/80">اطلب عرضًا توضيحيًا وسنراجع احتياج مؤسستك والباقة المناسبة معك.</p>
-          <Link href="/request-demo" className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 font-bold text-slate-950 transition active:scale-[.98]">اطلب عرضًا توضيحيًا <ArrowLeft size={18} /></Link>
+          <Link href="/request-demo" className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 font-bold text-slate-950 shadow-xl transition hover:-translate-y-0.5 active:scale-[.98]">اطلب عرضًا توضيحيًا <ArrowLeft size={18} /></Link>
+          <CampusSkyline primaryColor={branding.primary_color} className="mx-auto mt-10 block h-28 w-full max-w-3xl sm:h-36" />
         </div>
       </section>
 

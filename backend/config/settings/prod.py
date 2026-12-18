@@ -66,6 +66,11 @@ if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":  # noqa: F
 # email (e.g. before SMTP credentials exist). Password-reset emails will
 # not be delivered until a real SMTP backend is configured.
 EMAIL_DISABLED = EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend"  # noqa: F405
+if not EMAIL_DISABLED and DEFAULT_FROM_EMAIL.endswith(".local"):  # noqa: F405
+    raise RuntimeError(
+        "DEFAULT_FROM_EMAIL must be a real sender address in production "
+        "(the .local placeholder is rejected/spam-flagged by receivers)."
+    )
 if not EMAIL_DISABLED and (not EMAIL_HOST or not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD):  # noqa: F405
     raise RuntimeError(
         "EMAIL_HOST, EMAIL_HOST_USER, and EMAIL_HOST_PASSWORD must be set in production."

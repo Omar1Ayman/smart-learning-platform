@@ -62,6 +62,7 @@ RUN mkdir -p /app/staticfiles \
        DJANGO_ALLOWED_HOSTS="build.example.com" \
        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend" \
        EMAIL_HOST="build.invalid" \
+       DEFAULT_FROM_EMAIL="build@example.com" \
        EMAIL_HOST_USER="build@example" \
        EMAIL_HOST_PASSWORD="build" \
        DB_NAME="build" \

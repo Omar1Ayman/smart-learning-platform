@@ -18,12 +18,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .mixins import TenantContextMixin
+from .mixins import TenantContextMixin, UUIDLookupMixin
 from .permissions import HasRole, IsSameTenantObject, IsTenantMember
 from .setup import get_setup_status
 
 
-class TenantScopedViewSet(TenantContextMixin, viewsets.ModelViewSet):
+class TenantScopedViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsTenantMember, IsSameTenantObject]
 
     BULK_DELETE_MAX = 200

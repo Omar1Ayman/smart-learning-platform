@@ -18,6 +18,7 @@ import {
   markNotificationUnread,
 } from "@/lib/api/notifications";
 import { useUrlEnumState } from "@/lib/hooks/useUrlEnumState";
+import { notifPrefs, updateNotifPrefs } from "@/lib/api/phase2";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { Notification, NotificationType } from "@/types";
@@ -36,6 +37,11 @@ const TYPE_META: Record<string, { icon: string; bg: string; text: string; label:
   EXAM_REOPENED: { icon: "🔄", bg: "bg-info/10", text: "text-info", label: "إعادة فتح" },
   ABSENCE_ALERT: { icon: "⚠️", bg: "bg-danger/10", text: "text-danger", label: "غياب" },
   SYSTEM: { icon: "ℹ️", bg: "bg-ink-50", text: "text-ink-700", label: "نظام" },
+  ANNOUNCEMENT: { icon: "📢", bg: "bg-info/10", text: "text-info", label: "إعلان" },
+  HOMEWORK_NEW: { icon: "📚", bg: "bg-info/10", text: "text-info", label: "واجب جديد" },
+  HOMEWORK_GRADED: { icon: "✅", bg: "bg-success/10", text: "text-success", label: "تم تصحيح واجب" },
+  FEE_DUE: { icon: "💰", bg: "bg-accent/10", text: "text-accent-dark", label: "رسوم مستحقة" },
+  ADMISSION_UPDATE: { icon: "🎓", bg: "bg-info/10", text: "text-info", label: "طلب التحاق" },
 };
 
 // ---- Type filter groups (chips) -------------------------------------------
@@ -156,6 +162,16 @@ export default function NotificationsPage() {
     refetchInterval: 30_000,
     refetchIntervalInBackground: true,
     staleTime: 15_000,
+  });
+
+  const prefs = useQuery({ queryKey: ["notifications", "prefs"], queryFn: notifPrefs });
+  const savePrefs = useMutation({
+    mutationFn: updateNotifPrefs,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications", "prefs"] });
+      toastSuccess("حُفظت تفضيلات الإشعارات");
+    },
+    onError: (err) => toastError(err, "تعذّر حفظ التفضيلات."),
   });
 
   const typeInParam =
@@ -372,6 +388,22 @@ export default function NotificationsPage() {
             : undefined
         }
       >
+        {/* Notification center preferences */}
+        {prefs.data && (
+          <section className="mb-4 rounded-xl border border-line bg-paper-elevated p-4 text-sm">
+            <b>مركز الإشعارات — تفضيلاتي</b>
+            <div className="mt-2 flex flex-wrap gap-4">
+              {([["in_app", "داخل المنصة"], ["email", "البريد"], ["push", "إشعارات الهاتف"], ["whatsapp", "واتساب"]] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2">
+                  <input type="checkbox" checked={prefs.data[key]}
+                    onChange={(e) => savePrefs.mutate({ [key]: e.target.checked })} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-ink-500">{prefs.data.channels_note}</p>
+          </section>
+        )}
         {/* Tabs: all / unread */}
         <div className="flex flex-wrap items-center gap-2">
           {TABS.map((t) => {

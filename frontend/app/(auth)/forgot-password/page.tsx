@@ -10,6 +10,9 @@ import { Mail, ArrowRight, ShieldCheck, KeyRound, CheckCircle2, AlertCircle } fr
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiClient } from "@/lib/api/client";
+import { PlatformLogo } from "@/components/landing/PlatformLogo";
+import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 // Identifier = email OR mobile number OR student code (same as login).
 const schema = z.object({
@@ -22,6 +25,7 @@ type Values = z.infer<typeof schema>;
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
+  const { branding } = usePlatformBranding();
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
   });
@@ -76,16 +80,14 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Branding (Desktop) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-[#102a43] dark:bg-[#0d1f38] p-12 text-white relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
         <div className="absolute top-0 right-0 w-96 h-96 bg-brand-teal/15 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-white text-[#102a43] shadow-sm">
-              ت
-            </span>
+            <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={42} className="ring-1 ring-white/30" />
             <span className="text-xl font-bold font-display text-white">
-              منصة التعلم الذكية
+              {branding.platform_name}
             </span>
           </Link>
         </div>
@@ -114,8 +116,9 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        <div className="relative z-10 text-sm text-white/50">
-          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية. جميع الحقوق محفوظة.</p>
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-10 block h-32 w-full" />
+        <div className="relative z-10 text-sm text-white/70">
+          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
         </div>
       </div>
 
@@ -131,6 +134,7 @@ export default function ForgotPasswordPage() {
         </Link>
 
         <div className="w-full max-w-md mx-auto">
+          <MobileCampusBanner primaryColor={branding.primary_color} title="استعد حسابك بأمان تام" />
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">نسيت كلمة المرور؟</h1>
             <p className="mt-2 text-ink-500 leading-relaxed">

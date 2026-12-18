@@ -1,0 +1,206 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { PageShell } from "@/components/ui/PageShell";
+import { apiMessage } from "@/lib/api/campus";
+import { listGroups } from "@/lib/api/groups";
+import {
+  createHomework, getHomework, gradeHomework, listHomework,
+  setHomeworkStatus, submitHomework, type HomeworkRow,
+} from "@/lib/api/phase2";
+import { useAuthStore } from "@/lib/auth/store";
+import { toastSuccess } from "@/lib/utils/toast";
+
+const SUB_LABEL: Record<string, string> = {
+  SUBMITTED: "تم التسليم", LATE: "سُلّم متأخرًا", GRADED: "تم التصحيح", RETURNED: "أُعيد",
+};
+
+export default function HomeworkPage() {
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
+  const isStaff = role === "OWNER" || role === "ADMIN" || role === "TEACHER";
+  const qc = useQueryClient();
+  const [err, setErr] = useState("");
+  const [openId, setOpenId] = useState("");
+  const [f, setF] = useState({ title: "", description: "", group_id: "", max_score: "10", due_at: "", allow_late: true });
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [grades, setGrades] = useState<Record<string, { score: string; feedback: string }>>({});
+
+  const rows = useQuery({ queryKey: ["homework"], queryFn: listHomework, enabled: !!user });
+  const groups = useQuery({
+    queryKey: ["hw-groups"], queryFn: () => listGroups({ page_size: 200 }),
+    enabled: !!user && isStaff,
+  });
+  const detail = useQuery({
+    queryKey: ["homework", openId], queryFn: () => getHomework(openId),
+    enabled: !!openId && isStaff,
+  });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["homework"] });
+  const onErr = (e: unknown) => setErr(apiMessage(e, "حدث خطأ، حاول مرة أخرى."));
+
+  const create = useMutation({
+    mutationFn: () => createHomework({
+      title: f.title.trim(), description: f.description, group_id: f.group_id,
+      due_at: new Date(f.due_at).toISOString(), max_score: f.max_score,
+      allow_late: f.allow_late,
+    }),
+    onSuccess: () => { setErr(""); toastSuccess("أُنشئ الواجب وأُشعر الطلاب وأولياء الأمور"); refresh(); },
+    onError: onErr,
+  });
+  const submit = useMutation({
+    mutationFn: (h: HomeworkRow) => submitHomework(h.id, answers[h.id] ?? "", ""),
+    onSuccess: () => { setErr(""); toastSuccess("تم تسليم الواجب"); refresh(); },
+    onError: onErr,
+  });
+  const grade = useMutation({
+    mutationFn: (v: { hw: string; sub: string }) =>
+      gradeHomework(v.hw, v.sub, grades[v.sub]?.score ?? "", grades[v.sub]?.feedback ?? ""),
+    onSuccess: () => { setErr(""); toastSuccess("تم التصحيح وإشعار الطالب وولي الأمر"); refresh(); },
+    onError: onErr,
+  });
+  const close = useMutation({
+    mutationFn: (h: HomeworkRow) => setHomeworkStatus(h.id, h.status === "CLOSED" ? "PUBLISHED" : "CLOSED"),
+    onSuccess: refresh, onError: onErr,
+  });
+
+  return (
+    <PageShell
+      title="الواجبات المنزلية"
+      description={isStaff ? "أنشئ واجبًا لمجموعاتك، تابع التسليم، وصحّح مع تعليق." : role === "PARENT" ? "واجبات أبنائك وحالة تسليمهم ودرجاتهم." : "واجباتك ومواعيدها وحالة تسليمك."}
+      isLoading={rows.isLoading} isError={rows.isError} onRetry={() => rows.refetch()}
+      isEmpty={(rows.data ?? []).length === 0}
+      emptyTitle="لا واجبات بعد" emptyDescription="ستظهر الواجبات هنا فور نشرها."
+    >
+      {err && <div className="mb-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{err}</div>}
+      {isStaff && (
+        <form className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-3"
+          onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+          <Input label="عنوان الواجب" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <Select label="المجموعة" required placeholder="اختر المجموعة" value={f.group_id}
+            onChange={(e) => setF({ ...f, group_id: e.target.value })}
+            options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
+          <Input label="الموعد النهائي" type="datetime-local" value={f.due_at}
+            onChange={(e) => setF({ ...f, due_at: e.target.value })} />
+          <Input label="الدرجة الكاملة" type="number" min="0.01" step="0.01" value={f.max_score}
+            onChange={(e) => setF({ ...f, max_score: e.target.value })} />
+          <Input label="التعليمات" value={f.description}
+            onChange={(e) => setF({ ...f, description: e.target.value })} />
+          <div className="flex items-end gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={f.allow_late}
+                onChange={(e) => setF({ ...f, allow_late: e.target.checked })} />
+              قبول التسليم المتأخر
+            </label>
+            <Button type="submit" disabled={create.isPending || !f.title.trim() || !f.group_id || !f.due_at}>
+              + نشر الواجب
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <div className="space-y-3">
+        {(rows.data ?? []).map((h) => (
+          <div key={h.id} className="rounded-xl border border-line bg-paper-elevated p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold">{h.title}</div>
+                <div className="text-sm text-ink-500">
+                  {h.group}{h.subject ? ` · ${h.subject}` : ""} · الموعد النهائي{" "}
+                  {new Date(h.due_at).toLocaleString("ar-EG")} · الدرجة من {h.max_score}
+                  {h.status === "CLOSED" ? " · مغلق" : ""}
+                </div>
+                {h.description && <p className="mt-1 text-sm">{h.description}</p>}
+              </div>
+              {isStaff && h.submission_counts && (
+                <div className="text-sm text-ink-500">
+                  سلّم {h.submission_counts.submitted}/{h.submission_counts.enrolled} ·
+                  صُحّح {h.submission_counts.graded} · لم يسلّم {h.submission_counts.missing}
+                </div>
+              )}
+            </div>
+
+            {role === "STUDENT" && (
+              <div className="mt-3">
+                {h.my_submission ? (
+                  <div className="text-sm">
+                    حالتك: <b>{SUB_LABEL[h.my_submission.status] ?? h.my_submission.status}</b>
+                    {h.my_submission.score !== null && <> · درجتك {h.my_submission.score}/{h.max_score}</>}
+                    {h.my_submission.feedback && <> · تعليق المعلم: {h.my_submission.feedback}</>}
+                  </div>
+                ) : <div className="text-sm text-ink-500">لم تسلّم بعد.</div>}
+                {h.status === "PUBLISHED" && h.my_submission?.status !== "GRADED" && (
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                    <textarea className="min-h-20 flex-1 rounded-lg border border-line bg-paper p-2 text-sm"
+                      placeholder="اكتب إجابتك هنا…"
+                      value={answers[h.id] ?? h.my_submission?.text ?? ""}
+                      onChange={(e) => setAnswers({ ...answers, [h.id]: e.target.value })} />
+                    <Button onClick={() => submit.mutate(h)} disabled={submit.isPending}>
+                      {h.my_submission ? "تحديث التسليم" : "تسليم"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {role === "PARENT" && (
+              <div className="mt-2 text-sm">
+                {(h.children_submissions ?? []).length === 0
+                  ? "لم يسلّم ابنك/ابنتك بعد."
+                  : h.children_submissions!.map((s) => (
+                    <div key={s.id}>
+                      {s.student}: <b>{SUB_LABEL[s.status] ?? s.status}</b>
+                      {s.score !== null && <> · الدرجة {s.score}/{h.max_score}</>}
+                      {s.feedback && <> · {s.feedback}</>}
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            {isStaff && (
+              <div className="mt-3 flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setOpenId(openId === h.id ? "" : h.id)}>
+                  {openId === h.id ? "إخفاء التسليمات" : "التسليمات والتصحيح"}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => close.mutate(h)}>
+                  {h.status === "CLOSED" ? "إعادة فتح" : "إغلاق التسليم"}
+                </Button>
+              </div>
+            )}
+            {isStaff && openId === h.id && detail.data && (
+              <div className="mt-3 space-y-2">
+                {(detail.data.students ?? []).map((row) => (
+                  <div key={row.student_id} className="rounded-lg border border-line p-3 text-sm">
+                    <b>{row.student}</b>{" "}
+                    {row.submission ? (
+                      <>
+                        <span className="text-ink-500">
+                          {SUB_LABEL[row.submission.status]} · {new Date(row.submission.submitted_at).toLocaleString("ar-EG")}
+                        </span>
+                        <p className="mt-1 whitespace-pre-wrap">{row.submission.text}</p>
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          <Input label={`الدرجة (من ${h.max_score})`} type="number" min="0" step="0.01"
+                            value={grades[row.submission.id]?.score ?? row.submission.score ?? ""}
+                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: e.target.value, feedback: grades[row.submission!.id]?.feedback ?? "" } })} />
+                          <Input label="تعليق" value={grades[row.submission.id]?.feedback ?? row.submission.feedback}
+                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: grades[row.submission!.id]?.score ?? "", feedback: e.target.value } })} />
+                          <Button size="sm" disabled={grade.isPending}
+                            onClick={() => grade.mutate({ hw: h.id, sub: row.submission!.id })}>
+                            تصحيح
+                          </Button>
+                        </div>
+                      </>
+                    ) : <span className="text-danger">لم يسلّم</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </PageShell>
+  );
+}

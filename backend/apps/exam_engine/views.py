@@ -64,6 +64,9 @@ class AttemptViewSet(TenantScopedViewSet):
 
     Read access (S-6):
     - STUDENT: their own attempts only.
+    - PARENT: SUBMITTED/GRADED/EXPIRED attempts of linked children only
+      (results review) — never IN_PROGRESS (questions/answers before the
+      child submits), never another family's child.
     - TEACHER: attempts on assessments they created OR whose linked
       questions come from a bank matching their TeacherAssignment
       (subject, grade).
@@ -84,8 +87,22 @@ class AttemptViewSet(TenantScopedViewSet):
         if user.role == "STUDENT":
             return qs.filter(student=user)
 
+        if user.role == "PARENT":
+            from apps.accounts.models import ParentChild
+
+            child_ids = ParentChild.objects.filter(
+                tenant=self.request.tenant, parent=user
+            ).values_list("student_id", flat=True)
+            return qs.filter(
+                student_id__in=child_ids,
+                status__in=["SUBMITTED", "GRADED", "EXPIRED"],
+            )
+
         if user.role in ("OWNER", "ADMIN"):
             return qs
+
+        if user.role != "TEACHER":
+            return qs.none()
 
         if user_can(user, "teachers_can_view_all_student_results"):
             return qs

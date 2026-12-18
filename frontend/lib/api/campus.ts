@@ -89,12 +89,18 @@ export interface FeeRow {
   student: string;
   title: string;
   amount: string;
+  discount_amount?: string;
+  discount_reason?: string;
+  net_amount?: string;
+  invoice_number?: string;
   paid: string;
   remaining: string;
   due_date: string;
   status: "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE";
 }
 export interface FeeSummary {
+  gross?: string;
+  discounts?: string;
   billed: string;
   collected: string;
   outstanding: string;
@@ -110,6 +116,8 @@ export const myFees = async (studentId?: string) =>
 export const createCharge = async (i: {
   title: string;
   amount: string;
+  discount_amount?: string;
+  discount_reason?: string;
   due_date: string;
   group_id?: string;
   student_id?: string;

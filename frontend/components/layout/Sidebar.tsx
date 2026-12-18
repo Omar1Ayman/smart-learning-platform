@@ -31,6 +31,8 @@ function createAdminNavigation(canViewReports: boolean): NavGroup[] {
         { href: "/assessments", label: "الامتحانات", icon: <ClipboardList size={16} /> },
         { href: "/banks", label: "بنك الأسئلة", icon: <FileText size={16} /> },
         { href: "/content", label: "المكتبة التعليمية", icon: <Book size={16} /> },
+        { href: "/homework", label: "الواجبات المنزلية", icon: <ClipboardList size={16} /> },
+        { href: "/ai-assistant", label: "مساعد المعلم الذكي", icon: <Target size={16} /> },
       ],
     },
     {
@@ -53,6 +55,7 @@ function createAdminNavigation(canViewReports: boolean): NavGroup[] {
         { href: "/teacher-assignments", label: "تكليفات المعلمين", icon: <LinkIcon size={16} /> },
         { href: "/enrollments", label: "التسجيلات", icon: <ClipboardList size={16} /> },
         { href: "/promotion", label: "ترقية الطلاب", icon: <Upload size={16} /> },
+        { href: "/admissions", label: "طلبات الالتحاق", icon: <FileText size={16} /> },
       ],
     },
     {
@@ -94,6 +97,8 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         { href: "/reports/attendance", label: "تقرير الحضور", icon: <Target size={16} /> },
         { href: "/banks", label: "بنك الأسئلة", icon: <FileText size={16} /> },
         { href: "/content", label: "المكتبة التعليمية", icon: <Book size={16} /> },
+        { href: "/homework", label: "الواجبات المنزلية", icon: <ClipboardList size={16} /> },
+        { href: "/ai-assistant", label: "مساعد المعلم الذكي", icon: <Target size={16} /> },
       ],
     },
     { label: "متابعة الطلاب", items: [{ href: "/enrollments", label: "قائمة الطلاب", icon: <Users size={16} /> }] },
@@ -113,6 +118,7 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       label: "دراستي",
       items: [
         { href: "/assessments", label: "الامتحانات", icon: <ClipboardList size={16} /> },
+        { href: "/homework", label: "واجباتي", icon: <ClipboardList size={16} /> },
         { href: "/content", label: "المكتبة التعليمية", icon: <Book size={16} /> },
         { href: "/enrollments", label: "تسجيلي الدراسي", icon: <User size={16} /> },
         { href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> },
@@ -129,7 +135,7 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
 
   PARENT: [
     { items: [{ href: "/parent", label: "أبنائي", icon: <Users size={16} /> }] },
-    { items: [{ href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> }, { href: "/messages", label: "الرسائل والإعلانات", icon: <Mail size={16} /> }, { href: "/absence-excuses", label: "أعذار الغياب", icon: <FileText size={16} /> }, { href: "/fees", label: "الرسوم", icon: <Award size={16} /> }] },
+    { items: [{ href: "/timetable", label: "جدول الحصص", icon: <Calendar size={16} /> }, { href: "/messages", label: "الرسائل والإعلانات", icon: <Mail size={16} /> }, { href: "/absence-excuses", label: "أعذار الغياب", icon: <FileText size={16} /> }, { href: "/homework", label: "الواجبات", icon: <ClipboardList size={16} /> }, { href: "/fees", label: "الرسوم", icon: <Award size={16} /> }] },
     { items: [{ href: "/notifications", label: "الإشعارات", icon: <Bell size={16} /> }] },
     {
       label: "إعدادات الحساب",

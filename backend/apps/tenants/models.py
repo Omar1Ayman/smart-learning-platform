@@ -26,6 +26,10 @@ def default_tenant_settings() -> dict:
             "teachers_can_edit_others_content": False,
             "max_file_size_mb": 50,
         },
+        "ai_policy": {
+            # Per-school monthly cap on AI-assistant generations (cost guard).
+            "monthly_limit": 20,
+        },
         "notification_policy": {
             "email_on_exam_publish": True,
             "email_on_result": True,

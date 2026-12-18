@@ -695,6 +695,17 @@ class _PlatformAnnouncementSerializer(serializers.Serializer):
         return value.strip()
 
 
+class _PlatformAboutSectionSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=100, allow_blank=True, required=False, default="")
+    body = serializers.CharField(max_length=2000, allow_blank=True, required=False, default="")
+
+    def validate_title(self, value):
+        return value.strip()
+
+    def validate_body(self, value):
+        return value.strip()
+
+
 class PlatformBrandingSerializer(serializers.Serializer):
     platform_name = serializers.CharField(max_length=80, required=False)
     logo_url = serializers.URLField(required=False, allow_blank=True)
@@ -706,6 +717,27 @@ class PlatformBrandingSerializer(serializers.Serializer):
     contact_email = serializers.EmailField(required=False, allow_blank=True)
     contact_phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     announcements = _PlatformAnnouncementSerializer(many=True, required=False, max_length=6)
+    about_title = serializers.CharField(max_length=140, required=False, allow_blank=True)
+    about_intro = serializers.CharField(max_length=4000, required=False, allow_blank=True)
+    about_sections = _PlatformAboutSectionSerializer(many=True, required=False, max_length=8)
+
+    def validate_about_title(self, value):
+        return value.strip()
+
+    def validate_about_intro(self, value):
+        return value.strip()
+
+    def validate_about_sections(self, value):
+        # Drop fully-empty rows (e.g. an "add section" the owner left blank);
+        # a body without a title is a mistake worth surfacing.
+        sections = []
+        for section in value:
+            if not section["title"] and not section["body"]:
+                continue
+            if not section["title"]:
+                raise serializers.ValidationError("كل قسم في صفحة «عن المنصة» يحتاج عنوانًا.")
+            sections.append(section)
+        return sections
 
     def _color(self, value):
         import re

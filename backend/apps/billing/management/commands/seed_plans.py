@@ -1,97 +1,34 @@
 """Idempotent seed command for the canonical paid plans (no free plan).
 
 Usage:
-    python manage.py seed_plans            # create missing, update pricing
-    python manage.py seed_plans --reset    # also reset feature dicts to defaults
+    python manage.py seed_plans            # create missing plans only
+    python manage.py seed_plans --reset    # overwrite plans with defaults
 
-Safe to run multiple times.
+Plan definitions live in ONE place: apps.billing.default_plans.DEFAULT_PLANS
+(the same catalog the public plans endpoint ensures on serverless deploys).
+This command previously carried its own divergent copy (different prices,
+limits and a hidden enterprise plan), so a fresh Docker/Procfile deploy
+seeded different pricing than a fresh Vercel deploy. Do not reintroduce a
+second definition here.
+
+Safe to run multiple times: without --reset existing plans (including
+prices edited by the platform owner) are never overwritten.
 """
-
-from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 
+from apps.billing.default_plans import DEFAULT_PLANS
 from apps.billing.models import Plan
-
-PLAN_DEFINITIONS = [
-    {
-        "key": "starter",
-        "name": "البداية",
-        "description": "لمراكز تعليمية صغيرة — حتى 100 طالب",
-        "price_monthly": Decimal("500"),
-        "price_yearly": Decimal("5000"),
-        "display_order": 2,
-        "max_students": 100,
-        "max_teachers": 5,
-        "max_storage_mb": 2000,
-        "max_assessments_per_month": 100,
-        "features": {
-            "bulk_grading": True,
-            "advanced_analytics": False,
-            "parent_portal": True,
-            "custom_branding": False,
-            "bulk_import": True,
-            "attendance": True,
-            "api_access": False,
-            "priority_support": False,
-        },
-    },
-    {
-        "key": "pro",
-        "name": "الاحترافي",
-        "description": "لمراكز متوسطة ومدارس صغيرة — حتى 300 طالب",
-        "price_monthly": Decimal("1200"),
-        "price_yearly": Decimal("12000"),
-        "display_order": 3,
-        "max_students": 300,
-        "max_teachers": 20,
-        "max_storage_mb": 5000,
-        "max_assessments_per_month": 500,
-        "features": {
-            "bulk_grading": True,
-            "advanced_analytics": True,
-            "parent_portal": True,
-            "custom_branding": True,
-            "bulk_import": True,
-            "attendance": True,
-            "api_access": False,
-            "priority_support": False,
-        },
-    },
-    {
-        "key": "enterprise",
-        "is_public": False,
-        "name": "المؤسسي",
-        "description": "للمدارس الكبيرة — حدود مخصصة ودعم أولوية",
-        "price_monthly": Decimal("3000"),
-        "price_yearly": Decimal("30000"),
-        "display_order": 4,
-        "max_students": None,
-        "max_teachers": None,
-        "max_storage_mb": 50000,
-        "max_assessments_per_month": None,
-        "features": {
-            "bulk_grading": True,
-            "advanced_analytics": True,
-            "parent_portal": True,
-            "custom_branding": True,
-            "bulk_import": True,
-            "attendance": True,
-            "api_access": True,
-            "priority_support": True,
-        },
-    },
-]
 
 
 class Command(BaseCommand):
-    help = "Seed the canonical paid plans (starter, pro, enterprise). No free plan."
+    help = "Seed the canonical paid plans (starter, pro). No free plan."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--reset",
             action="store_true",
-            help="Also reset feature dicts and limits to defaults.",
+            help="Also reset existing plans to the default definitions.",
         )
 
     def handle(self, *args, **options):
@@ -102,15 +39,13 @@ class Command(BaseCommand):
         # Retire any legacy free plan: deactivated + hidden, never reseeded.
         Plan.objects.filter(key="free").update(is_active=False, is_public=False)
 
-        for definition in PLAN_DEFINITIONS:
+        for definition in DEFAULT_PLANS:
             key = definition["key"]
             defaults = {k: v for k, v in definition.items() if k != "key"}
 
             if reset:
-                # Force full overwrite
                 obj, was_created = Plan.objects.update_or_create(key=key, defaults=defaults)
             else:
-                # Only create if missing; never overwrite existing
                 obj, was_created = Plan.objects.get_or_create(key=key, defaults=defaults)
 
             if was_created:

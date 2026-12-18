@@ -10,6 +10,7 @@ import {
   apiMessage, createCharge, feeSummary, listCharges, myFees, recordPayment, reminderDrafts, type FeeRow,
 } from "@/lib/api/campus";
 import { listGroups } from "@/lib/api/groups";
+import { createInstallments, getInvoice } from "@/lib/api/phase2";
 import { listMyChildren } from "@/lib/api/parent";
 import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
@@ -40,10 +41,20 @@ export default function FeesPage() {
   const [filter, setFilter] = useState("");
   const [err, setErr] = useState("");
   const [f, setF] = useState(() => ({
-    title: "", amount: "", group_id: "", student_id: "", target: "group",
+    title: "", amount: "", discount_amount: "", discount_reason: "",
+    group_id: "", student_id: "", target: "group",
     due_date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
   }));
   const [pay, setPay] = useState<Record<string, string>>({});
+  const [invoiceId, setInvoiceId] = useState("");
+  const [inst, setInst] = useState({ count: "3", interval_days: "30" });
+  const invoice = useQuery({ queryKey: ["invoice", invoiceId], queryFn: () => getInvoice(invoiceId), enabled: !!invoiceId });
+  const instM = useMutation({
+    mutationFn: () => createInstallments(invoiceId, Number(inst.count) || 3,
+      new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10), Number(inst.interval_days) || 30),
+    onSuccess: () => { setErr(""); toastSuccess("أُنشئ جدول التقسيط"); invoice.refetch(); },
+    onError: (e) => setErr(apiMessage(e, "تعذّر إنشاء التقسيط")),
+  });
   const rows = useQuery({
     queryKey: ["fees", readOnly, filter, child],
     queryFn: () => (readOnly ? myFees(child || undefined) : listCharges(filter || undefined)),
@@ -59,6 +70,7 @@ export default function FeesPage() {
   const add = useMutation({
     mutationFn: () => createCharge({
       title: f.title.trim(), amount: f.amount, due_date: f.due_date,
+      ...(f.discount_amount ? { discount_amount: f.discount_amount, discount_reason: f.discount_reason } : {}),
       ...(f.target === "student" ? { student_id: f.student_id } : { group_id: f.group_id }),
     }),
     onSuccess: (d) => { setErr(""); toastSuccess(`أُنشئت ${d.created} رسوم`); refresh(); },
@@ -96,6 +108,8 @@ export default function FeesPage() {
         >
           <Input label="البند" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Input label="المبلغ" type="number" min="0.01" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+          <Input label="خصم (اختياري)" type="number" min="0" step="0.01" value={f.discount_amount} onChange={(e) => setF({ ...f, discount_amount: e.target.value })} />
+          <Input label="سبب الخصم" value={f.discount_reason} onChange={(e) => setF({ ...f, discount_reason: e.target.value })} />
           <Input label="الاستحقاق" type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
           <Select label="تُفرض على" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value, group_id: "", student_id: "" })}
             options={[{ value: "group", label: "كل طلاب مجموعة" }, { value: "student", label: "طالب واحد" }]} />
@@ -154,7 +168,8 @@ export default function FeesPage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-bold text-ink">{r.title}</p>
-                <p className="text-sm text-ink-500">{r.student}</p>
+                <p className="text-sm text-ink-500">{r.student}{r.invoice_number ? ` · ${r.invoice_number}` : ""}</p>
+                <Button size="sm" variant="secondary" onClick={() => setInvoiceId(r.id)}>الفاتورة والأقساط</Button>
               </div>
               <Badge s={r.status} />
             </div>
@@ -187,7 +202,9 @@ export default function FeesPage() {
           <tbody>
             {(rows.data ?? []).map((r) => (
               <tr key={r.id} className="border-t border-line">
-                <td className="p-2">{r.student}</td><td className="p-2">{r.title}</td>
+                <td className="p-2">{r.student}</td>
+                <td className="p-2">{r.title}{r.invoice_number ? <span className="block text-xs text-ink-500" dir="ltr">{r.invoice_number}</span> : null}
+                  <Button size="sm" variant="ghost" onClick={() => setInvoiceId(r.id)}>الفاتورة</Button></td>
                 <td className="p-2" dir="ltr">{money(r.amount)}</td><td className="p-2" dir="ltr">{money(r.paid)}</td>
                 <td className="p-2" dir="ltr">{r.due_date}</td><td className="p-2"><Badge s={r.status} /></td>
                 {!readOnly && (
@@ -207,6 +224,63 @@ export default function FeesPage() {
         </table>
         {(rows.data ?? []).length === 0 && <p className="p-4 text-ink-500">لا توجد رسوم.</p>}
       </div>
+      {invoiceId && invoice.data && (
+        <section className="mt-4 rounded-xl border border-line bg-paper-elevated p-4" id="invoice-panel">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-bold">فاتورة {invoice.data.invoice_number} — {invoice.data.school}</h2>
+              <p className="text-sm text-ink-500">
+                {invoice.data.student} · {invoice.data.title} · الاستحقاق {invoice.data.due_date}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => window.print()}>طباعة / حفظ PDF</Button>
+              <Button size="sm" variant="ghost" onClick={() => setInvoiceId("")}>إغلاق</Button>
+            </div>
+          </div>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+            {[["المبلغ", invoice.data.amount], ["الخصم", invoice.data.discount_amount],
+              ["المستحق", invoice.data.net_amount], ["المدفوع", invoice.data.paid],
+              ["المتبقي", invoice.data.remaining]].map(([k, v]) => (
+              <div key={k} className="rounded-lg bg-paper-muted p-2">
+                <dt className="text-ink-500">{k}</dt><dd className="font-bold" dir="ltr">{money(v)}</dd>
+              </div>
+            ))}
+          </dl>
+          {invoice.data.discount_reason && <p className="mt-2 text-sm">سبب الخصم: {invoice.data.discount_reason}</p>}
+          {invoice.data.payments.length > 0 && (
+            <div className="mt-3 text-sm">
+              <b>إيصالات الدفع:</b>
+              {invoice.data.payments.map((payRow) => (
+                <div key={payRow.id} dir="rtl">
+                  {payRow.receipt_number} · {money(payRow.amount)} · {payRow.paid_on} · {payRow.method}
+                </div>
+              ))}
+            </div>
+          )}
+          {invoice.data.installments.length > 0 ? (
+            <div className="mt-3 text-sm">
+              <b>جدول التقسيط:</b>
+              {invoice.data.installments.map((i) => (
+                <div key={i.id}>
+                  القسط {i.sequence}: {money(i.amount)} — استحقاق {i.due_date} — {LABEL[i.status]?.[0] ?? i.status}
+                  {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining)})` : ""}
+                </div>
+              ))}
+            </div>
+          ) : !readOnly && Number(invoice.data.paid) === 0 && (
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <Input label="عدد الأقساط" type="number" min="2" max="24" value={inst.count}
+                onChange={(e) => setInst({ ...inst, count: e.target.value })} />
+              <Input label="كل كم يوم" type="number" min="1" value={inst.interval_days}
+                onChange={(e) => setInst({ ...inst, interval_days: e.target.value })} />
+              <Button size="sm" disabled={instM.isPending} onClick={() => instM.mutate()}>
+                تقسيط المستحق
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
     </PageShell>
   );
 }

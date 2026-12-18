@@ -28,6 +28,10 @@ class Notification(models.Model):
         EXAM_REOPENED = "EXAM_REOPENED", "إعادة فتح محاولة"
         ABSENCE_ALERT = "ABSENCE_ALERT", "غياب"
         ANNOUNCEMENT = "ANNOUNCEMENT", "إعلان"
+        HOMEWORK_NEW = "HOMEWORK_NEW", "واجب جديد"
+        HOMEWORK_GRADED = "HOMEWORK_GRADED", "تم تصحيح واجب"
+        FEE_DUE = "FEE_DUE", "رسوم مستحقة"
+        ADMISSION_UPDATE = "ADMISSION_UPDATE", "طلب التحاق"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
@@ -57,3 +61,24 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.user_id} — {self.title}"
+
+
+class NotificationPreference(models.Model):
+    """Per-user notification center preferences. In-app is the live channel;
+    email/push/WhatsApp flags are stored preferences only until those
+    providers are connected (SMTP/push/WhatsApp are not live yet) — the API
+    labels them as such so nobody is promised a delivery that cannot happen."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        "accounts.User", on_delete=models.CASCADE, related_name="notification_preference"
+    )
+    in_app = models.BooleanField(default=True)
+    email = models.BooleanField(default=True)
+    push = models.BooleanField(default=False)
+    whatsapp = models.BooleanField(default=False)
+    muted_types = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "notifications_preference"

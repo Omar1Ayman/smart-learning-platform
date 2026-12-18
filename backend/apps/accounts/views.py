@@ -35,7 +35,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.audit.services import log_action
-from apps.common.mixins import TenantContextMixin
+from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 from apps.common.permissions import (
     IsAdminForWriteActions,
     IsSameTenantObject,
@@ -177,7 +177,7 @@ class CookieTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
         origin = request.headers.get("Origin")
         if origin and origin not in settings.CORS_ALLOWED_ORIGINS:
-            raise PermissionDenied("Untrusted request origin.")
+            raise PermissionDenied("طلب من مصدر غير موثوق.")
 
         refresh_token = request.COOKIES.get(settings.REFRESH_TOKEN_COOKIE_NAME)
         if not refresh_token:
@@ -277,6 +277,7 @@ class LogoutView(APIView):
         response.delete_cookie(
             settings.REFRESH_TOKEN_COOKIE_NAME,
             path=settings.REFRESH_TOKEN_COOKIE_PATH,
+            samesite=settings.REFRESH_TOKEN_COOKIE_SAMESITE,
         )
         return response
 
@@ -372,7 +373,7 @@ class UsersPagination(PageNumberPagination):
     max_page_size = 100
 
 
-class UserViewSet(TenantContextMixin, viewsets.ModelViewSet):
+class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
     """/api/v1/users/ — Owner/Admin manage Teacher/Student/Admin accounts
     for their own tenant. Read access is *also* role-scoped: a STUDENT or
     TEACHER has no business reason to browse the full roster (every

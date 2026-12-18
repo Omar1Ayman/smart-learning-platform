@@ -21,6 +21,8 @@ import { listPublicPlans } from "@/lib/api/billing";
 import { submitDemoRequest } from "@/lib/api/platformAdmin";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
+import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { ProductMock } from "@/components/landing/ProductMock";
 
 const schema = z.object({
   school_name: z.string().min(2, "اسم المؤسسة قصير جدًا").max(255),
@@ -145,7 +147,7 @@ function RequestDemoForm() {
     <main className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Value Prop (Desktop) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-[#102a43] dark:bg-[#0d1f38] p-12 text-white relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
         {/* Background Glow */}
         <div className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-white/10 blur-[120px]" />
         
@@ -182,8 +184,10 @@ function RequestDemoForm() {
           </div>
         </div>
 
-        <div className="relative z-10 text-sm text-white/60">
-          منصة عربية لإدارة الامتحانات والمحتوى التعليمي والطلاب من مكان واحد.
+        <div className="relative z-10">
+          <div className="mb-6 max-w-sm"><ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} /></div>
+          <CampusSkyline primaryColor={branding.primary_color} className="block h-28 w-full" />
+          <p className="mt-3 text-sm text-white/70">منصة عربية لإدارة الامتحانات والمحتوى التعليمي والطلاب من مكان واحد.</p>
         </div>
       </div>
 
@@ -202,6 +206,7 @@ function RequestDemoForm() {
         </Link>
 
         <div className="w-full max-w-lg mx-auto">
+          <MobileCampusBanner primaryColor={branding.primary_color} title="انضم إلى مستقبل إدارة التعليم" />
           {searchParams.get("from") === "signup" && (
             <div className="mb-6 rounded-xl border border-brand-teal/30 bg-brand-teal/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
               لا يوجد تسجيل ذاتي أو باقة مجانية في المنصة؛ الاشتراك يتم من

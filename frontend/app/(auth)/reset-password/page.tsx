@@ -18,6 +18,9 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiClient } from "@/lib/api/client";
+import { PlatformLogo } from "@/components/landing/PlatformLogo";
+import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { Spinner } from "@/components/ui/States";
 
 // 1. Added confirm_password to Zod schema
@@ -40,6 +43,7 @@ function ResetForm() {
   
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const { branding } = usePlatformBranding();
 
   const { register, handleSubmit, watch, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -129,16 +133,14 @@ function ResetForm() {
     <main className="flex min-h-screen bg-paper">
       
       {/* LEFT SIDE: Branding (Desktop) */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] bg-ink p-12 text-paper relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
         <div className="absolute top-0 right-0 w-96 h-96 bg-brand-teal/15 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <span className="inline-flex items-center justify-center w-10 h-10 text-lg font-bold rounded-xl bg-paper text-ink shadow-sm">
-              ت
-            </span>
+            <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={42} className="ring-1 ring-white/30" />
             <span className="text-xl font-bold font-display text-paper">
-              منصة التعلم الذكية
+              {branding.platform_name}
             </span>
           </Link>
         </div>
@@ -147,7 +149,7 @@ function ResetForm() {
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
             خطوة واحدة <br /> وتعود لحسابك.
           </h2>
-          <p className="text-paper/70 text-lg leading-relaxed mb-10">
+          <p className="text-white/80 text-lg leading-relaxed mb-10">
             نأخذ أمان حسابك على محمل الجد. اختر كلمة مرور قوية وفريدة لحماية بيانات مؤسستك وطلابك.
           </p>
           
@@ -157,8 +159,8 @@ function ResetForm() {
               { icon: KeyRound, text: "رموز استرداد آمنة لمرة واحدة" },
               { icon: Lock, text: "حماية ضد محاولات الاختراق" }
             ].map((f, i) => (
-              <div key={i} className="flex items-center gap-3 text-paper/90">
-                <div className="w-8 h-8 rounded-lg bg-paper/10 flex items-center justify-center">
+              <div key={i} className="flex items-center gap-3 text-white/90">
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
                   <f.icon className="text-brand-teal dark:text-teal-300" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
@@ -167,14 +169,16 @@ function ResetForm() {
           </div>
         </div>
 
-        <div className="relative z-10 text-sm text-paper/50">
-          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية. جميع الحقوق محفوظة.</p>
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mt-10 block h-32 w-full" />
+        <div className="relative z-10 text-sm text-white/70">
+          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
         </div>
       </div>
 
       {/* RIGHT SIDE: Form */}
       <div className="flex flex-col justify-center w-full lg:w-[55%] px-6 sm:px-12 lg:px-20 py-12 relative">
         <div className="w-full max-w-md mx-auto">
+          <MobileCampusBanner primaryColor={branding.primary_color} title="خطوة واحدة وتعود لحسابك" />
           
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">

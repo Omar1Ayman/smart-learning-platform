@@ -12,4 +12,9 @@ SIMPLE_JWT = {**SIMPLE_JWT, "SIGNING_KEY": SECRET_KEY}  # noqa: F405
 # into the next; git ignores these disposable test artifacts.
 MEDIA_ROOT = tempfile.mkdtemp(prefix="smart_learning_test_media_", dir=BASE_DIR)
 
+import atexit as _atexit
+import shutil as _shutil
+
+_atexit.register(_shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
+
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

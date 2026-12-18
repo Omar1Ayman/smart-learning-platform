@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Palette, Plus, Save, Trash2 } from "lucide-react";
+import { ExternalLink, Info, Palette, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { updatePlatformBranding, usePlatformBranding, type PlatformBranding } from "@/lib/api/platformBranding";
@@ -25,7 +25,7 @@ export function WhiteLabelEditor() {
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: form.primary_color }}><Palette size={21} /></span>
         <div>
           <h2 id="white-label" className="font-display text-lg font-bold text-ink">هوية المنصة والصفحة الرئيسية</h2>
-          <p className="mt-1 text-sm leading-6 text-ink-500">White Label كامل لصاحب المنصة فقط: الاسم والشعار والألوان ونص الواجهة ولوحة الإعلانات وبيانات التواصل. التغيير يظهر فورًا للزوار.</p>
+          <p className="mt-1 text-sm leading-6 text-ink-500">White Label كامل لصاحب المنصة فقط: الاسم والشعار والألوان ونص الواجهة وصفحة «عن المنصة» ولوحة الإعلانات وبيانات التواصل. التغيير يظهر فورًا للزوار.</p>
         </div>
       </div>
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
@@ -47,6 +47,41 @@ export function WhiteLabelEditor() {
         </label>
         <Input label="بريد التواصل" dir="ltr" value={form.contact_email} onChange={(e) => set({ contact_email: e.target.value })} />
         <Input label="هاتف التواصل (اختياري)" dir="ltr" value={form.contact_phone} onChange={(e) => set({ contact_phone: e.target.value })} />
+      </div>
+      <div className="border-t border-line p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 font-bold text-ink"><Info size={17} /> صفحة «عن المنصة»</h3>
+            <p className="mt-1 text-xs leading-5 text-ink-500">كل نصوص صفحة /about من هنا: العنوان والمقدمة والأقسام (حتى ٨ أقسام). سطر فارغ في المقدمة يعني فقرة جديدة، وكل سطر في نص القسم يظهر كما هو.</p>
+          </div>
+          <a href="/about" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-ink-700 hover:bg-ink-50">
+            معاينة الصفحة <ExternalLink size={15} />
+          </a>
+        </div>
+        <div className="grid gap-5">
+          <Input label="عنوان صفحة «عن المنصة»" value={form.about_title} onChange={(e) => set({ about_title: e.target.value })} />
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">مقدمة الصفحة
+            <textarea value={form.about_intro} onChange={(e) => set({ about_intro: e.target.value })} rows={5} className="rounded-lg border border-line bg-paper-elevated px-3 py-2 leading-7" />
+          </label>
+        </div>
+        <div className="mb-3 mt-6 flex items-center justify-between gap-3">
+          <h4 className="text-sm font-bold text-ink">أقسام الصفحة</h4>
+          {form.about_sections.length < 8 && <Button variant="ghost" onClick={() => set({ about_sections: [...form.about_sections, { title: "", body: "" }] })}><Plus size={16} /> إضافة قسم</Button>}
+        </div>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {form.about_sections.map((s, i) => (
+            <div key={i} className="rounded-xl border border-line bg-paper-muted/50 p-3">
+              <div className="flex gap-2">
+                <input aria-label="عنوان القسم" value={s.title} onChange={(e) => set({ about_sections: form.about_sections.map((x, j) => j === i ? { ...x, title: e.target.value } : x) })} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper-elevated px-3 font-bold" placeholder="عنوان القسم" />
+                <button aria-label="حذف القسم" onClick={() => set({ about_sections: form.about_sections.filter((_, j) => j !== i) })} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={17} /></button>
+              </div>
+              <textarea aria-label="نص القسم" value={s.body} onChange={(e) => set({ about_sections: form.about_sections.map((x, j) => j === i ? { ...x, body: e.target.value } : x) })} rows={4} className="mt-2 w-full rounded-lg border border-line bg-paper-elevated px-3 py-2 leading-7" placeholder="نص القسم" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-5">
+          <Button onClick={() => save.mutate()} disabled={save.isPending}><Save size={16} /> {save.isPending ? "جارٍ الحفظ…" : "حفظ وتطبيق"}</Button>
+        </div>
       </div>
       <div className="border-t border-line p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">

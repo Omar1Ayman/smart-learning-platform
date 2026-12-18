@@ -3,7 +3,7 @@ from datetime import datetime
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
-from apps.common.mixins import TenantContextMixin
+from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 from apps.common.permissions import IsTenantMember
 from apps.tenants.permissions import CanViewAuditLog
 
@@ -11,7 +11,7 @@ from .models import AuditLog
 from .serializers import AuditLogSerializer
 
 
-class AuditLogViewSet(TenantContextMixin, ReadOnlyModelViewSet):
+class AuditLogViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelViewSet):
     """Read-only tenant audit log, with optional teacher access by policy.
 
     Filters:

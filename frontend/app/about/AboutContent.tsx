@@ -10,6 +10,7 @@ import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { ProductMock } from "@/components/landing/ProductMock";
 import { StickyCta } from "@/components/landing/StickyCta";
 import { TimetablePreview } from "@/components/landing/SchoolScenes";
+import { CampusSkyline, HeroChips, SubjectTicker } from "@/components/landing/CampusScene";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 /** Icon per section position; owner-edited sections cycle through these. */
@@ -96,14 +97,18 @@ export function AboutContent() {
               ))}
             </ul>
           </div>
-          <div className="mx-auto w-full max-w-xl">
+          <div className="wow-rise wow-rise-1 relative mx-auto w-full max-w-xl px-2 pt-6 sm:px-6">
+            <div className="wow-arch absolute inset-x-0 top-0 -z-10 h-full border border-line" style={{ background: `linear-gradient(180deg, ${branding.primary_color}22, #f5b83d14 55%, transparent)` }} aria-hidden="true" />
+            <HeroChips primaryColor={branding.primary_color} />
             <ProductMock
               platformName={branding.platform_name}
               logoUrl={branding.logo_url}
               primaryColor={branding.primary_color}
             />
+            <CampusSkyline primaryColor={branding.primary_color} className="mt-4 block h-24 w-full sm:h-28" />
           </div>
         </div>
+        <SubjectTicker primaryColor={branding.primary_color} />
       </section>
 
       {/* Honest capability strip */}
@@ -213,6 +218,7 @@ export function AboutContent() {
           >
             اطلب عرضًا توضيحيًا <ArrowLeft size={18} />
           </Link>
+          <CampusSkyline primaryColor={branding.primary_color} className="mx-auto mt-10 block h-28 w-full max-w-3xl sm:h-36" />
         </div>
       </section>
 

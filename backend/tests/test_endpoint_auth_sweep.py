@@ -25,6 +25,12 @@ PUBLIC = {
     "public/school/<slug>",
 }
 
+# Routes public for GET only (white-label branding for the landing
+# page); writes on the same path must still reject anonymous callers.
+PUBLIC_GET_ONLY = {
+    "platform/branding",
+}
+
 
 def _routes(patterns=None, prefix=""):
     patterns = patterns if patterns is not None else get_resolver().url_patterns
@@ -58,6 +64,8 @@ def test_all_api_routes_require_authentication(api_client):
         if not path.startswith("/api/") or _is_public(path):
             continue
         for method in ("get", "post", "patch", "delete"):
+            if method == "get" and path.replace("/api/v1/", "").strip("/") in PUBLIC_GET_ONLY:
+                continue
             r = getattr(api_client, method)(path, {}, format="json")
             checked += 1
             if r.status_code not in (401, 403, 404, 405, 429):

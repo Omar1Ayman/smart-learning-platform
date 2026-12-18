@@ -85,9 +85,17 @@ class AssessmentViewSet(YearAwareViewSet):
             return qs
         if user.role == User.Role.STUDENT:
             return visible_assessments_for_student(self.request.tenant, user)
-        return qs.filter(
-            django_models.Q(created_by=user) | django_models.Q(status=Assessment.Status.PUBLISHED)
-        )
+        if user.role == User.Role.TEACHER:
+            return qs.filter(
+                django_models.Q(created_by=user)
+                | django_models.Q(status=Assessment.Status.PUBLISHED)
+            )
+        # Fail-closed (PARENT and any future role): parents follow their
+        # child's submitted results via /parent/children/ and the scoped
+        # attempts endpoint — they must never browse exams, and the old
+        # fall-through handed them every PUBLISHED assessment with the
+        # staff serializer (targets, attempt counts) plus preview/reach.
+        return qs.none()
 
     def perform_create(self, serializer):
         if self.request.user.role == User.Role.TEACHER and not user_can(
@@ -231,7 +239,11 @@ class AssessmentViewSet(YearAwareViewSet):
 
         return Response(AssessmentSerializer(assessment).data)
 
-    @action(detail=True, methods=["get"])
+    @action(
+        detail=True,
+        methods=["get"],
+        permission_classes=[IsAuthenticated, IsTenantMember, IsStaffMember],
+    )
     def reach(self, request, pk=None):
         """GET /assessments/<id>/reach/ — how many students this assessment
         reaches, for the wizard's targeting step. Staff-only by virtue of
@@ -266,7 +278,11 @@ class AssessmentViewSet(YearAwareViewSet):
         if not has_assignment:
             raise PermissionDenied("عرض نتائج هذا الامتحان غير مسموح لك.")
 
-    @action(detail=True, methods=["get"])
+    @action(
+        detail=True,
+        methods=["get"],
+        permission_classes=[IsAuthenticated, IsTenantMember, IsStaffMember],
+    )
     def preview(self, request, pk=None):
         """GET /assessments/<id>/preview/ — what a student WOULD see.
 

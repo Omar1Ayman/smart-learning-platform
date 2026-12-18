@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.messaging",
     "apps.fees",
     "apps.attendance",
+    "apps.school_ops",
 ]
 
 MIDDLEWARE = [
@@ -194,6 +195,10 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@smart-learnin
 # plenty and shrinks the exposure window vs the previous 3 days.
 PASSWORD_RESET_TIMEOUT = 60 * 60
 
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2_621_440  # 2.5 MB non-file body cap
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440  # stream larger files to disk
+
 # Global per-IP / per-user ceilings (the scoped limits below stay in force on top).
 # Counters live in the Django cache: use Redis in production for best performance.
 if config("GLOBAL_THROTTLE", default=True, cast=bool):
@@ -253,5 +258,4 @@ if SENTRY_DSN:
         integrations=[DjangoIntegration()],
         send_default_pii=False,
         traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
-        before_send=lambda event, hint: event,
     )

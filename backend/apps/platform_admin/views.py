@@ -5,7 +5,7 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -14,6 +14,7 @@ from apps.accounts.models import User
 from apps.audit.models import AuditLog
 from apps.audit.services import log_action
 from apps.billing.models import Plan, Subscription
+from apps.common.mixins import UUIDLookupMixin
 from apps.tenants.models import DemoRequest, Tenant
 
 from .permissions import IsPlatformAdmin
@@ -35,7 +36,7 @@ from .serializers import (
 )
 
 
-class PlatformTenantViewSet(viewsets.ModelViewSet):
+class PlatformTenantViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
     """/platform/tenants/ — create + read tenants, platform admin only.
 
     NOT built on TenantScopedViewSet because that base assumes a
@@ -156,7 +157,7 @@ class PlatformTenantViewSet(viewsets.ModelViewSet):
         return Response({"detail": "تمت إعادة تعيين كلمة المرور."})
 
 
-class PlatformUserViewSet(viewsets.ReadOnlyModelViewSet):
+class PlatformUserViewSet(UUIDLookupMixin, viewsets.ReadOnlyModelViewSet):
     """Read-only cross-tenant account directory with limited status control."""
 
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
@@ -200,7 +201,7 @@ class PlatformUserViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(self.get_serializer(user).data)
 
 
-class PlatformAuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+class PlatformAuditLogViewSet(UUIDLookupMixin, viewsets.ReadOnlyModelViewSet):
     """Platform-operation audit trail; never returns tenant learning events."""
 
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
@@ -221,7 +222,7 @@ class PlatformAuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         )
 
 
-class PlatformPlanViewSet(viewsets.ModelViewSet):
+class PlatformPlanViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
     """Manage the platform's sellable plans without exposing tenant data."""
 
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
@@ -284,7 +285,7 @@ class PlatformPlanViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class PlatformBillingTenantViewSet(viewsets.ReadOnlyModelViewSet):
+class PlatformBillingTenantViewSet(UUIDLookupMixin, viewsets.ReadOnlyModelViewSet):
     """Platform-wide billing view; does not expose educational records."""
 
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
@@ -403,6 +404,62 @@ class PlatformBillingTenantViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(PlatformBillingTenantSerializer(tenant).data)
 
 
+def _business_metrics(now):
+    """SaaS business indicators for the platform owner.
+
+    MRR counts ACTIVE subscriptions at their plan's monthly price, grouped
+    by currency (never mixed). Trial conversion / churn are lifetime ratios
+    from tenant status — labeled as such, not cohort analytics.
+    """
+    from datetime import timedelta
+    from decimal import Decimal
+
+    active_subs = Subscription.objects.filter(
+        status=Subscription.Status.ACTIVE
+    ).select_related("plan")
+    mrr_by_currency = {}
+    subs_by_plan = {}
+    for sub in active_subs:
+        cur = sub.plan.currency or "EGP"
+        mrr_by_currency[cur] = mrr_by_currency.get(cur, Decimal("0")) + sub.plan.price_monthly
+        subs_by_plan[sub.plan.key] = subs_by_plan.get(sub.plan.key, 0) + 1
+    subs_by_status = {
+        row["status"]: row["count"]
+        for row in Subscription.objects.values("status").annotate(count=Count("id"))
+    }
+    tenant_counts = {
+        row["status"]: row["count"]
+        for row in Tenant.objects.values("status").annotate(count=Count("id"))
+    }
+    active_t = tenant_counts.get("ACTIVE", 0)
+    trial_t = tenant_counts.get("TRIAL", 0)
+    churned_t = tenant_counts.get("CHURNED", 0)
+    decided = active_t + churned_t
+    mrr_total = sum(mrr_by_currency.values(), Decimal("0"))
+    return {
+        "mrr_by_currency": {k: str(v) for k, v in mrr_by_currency.items()},
+        "arr_by_currency": {k: str(v * 12) for k, v in mrr_by_currency.items()},
+        "active_subscriptions": active_subs.count(),
+        "subscriptions_by_status": subs_by_status,
+        "subscriptions_by_plan": subs_by_plan,
+        "arpa_monthly": str((mrr_total / active_t).quantize(Decimal("0.01"))) if active_t else None,
+        "trial_conversion_rate": round(100 * active_t / decided, 1) if decided else None,
+        "churn_rate": round(100 * churned_t / decided, 1) if decided else None,
+        "trials_expiring_7d": Tenant.objects.filter(
+            status=Tenant.Status.TRIAL,
+            trial_ends_at__isnull=False,
+            trial_ends_at__gte=now,
+            trial_ends_at__lte=now + timedelta(days=7),
+        ).count(),
+        "new_tenants_30d": Tenant.objects.filter(
+            created_at__gte=now - timedelta(days=30)
+        ).count(),
+        "demo_requests_30d": DemoRequest.objects.filter(
+            created_at__gte=now - timedelta(days=30)
+        ).count(),
+    }
+
+
 class PlatformMetricsView(APIView):
     """GET /platform/metrics/ — business metrics for the platform admin.
 
@@ -417,7 +474,7 @@ class PlatformMetricsView(APIView):
 
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
 
-    CACHE_KEY = "platform_metrics_v1"
+    CACHE_KEY = "platform_metrics_v2"
     CACHE_TTL = 60  # seconds
 
     def get(self, request):
@@ -525,13 +582,14 @@ class PlatformMetricsView(APIView):
                 "suspicious_attempts_week": suspicious_attempts_week,
             },
             "top_tenants": top_tenants_data,
+            "business": _business_metrics(now),
             "generated_at": now,
         }
         cache.set(self.CACHE_KEY, data, self.CACHE_TTL)
         return Response(data)
 
 
-class PlatformDemoRequestViewSet(viewsets.ModelViewSet):
+class PlatformDemoRequestViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
     """/platform/demo-requests/ — review inbound leads.
 
     M6 fix: removed `patch` from `http_method_names`. The serializer is
@@ -626,7 +684,8 @@ class PlatformDemoRequestViewSet(viewsets.ModelViewSet):
 class PublicDemoRequestView(APIView):
     """POST /api/v1/demo-requests/ — public, no auth."""
 
-    permission_classes = []
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "demo_request"
 
@@ -648,7 +707,6 @@ class PlatformBrandingView(APIView):
 
     def get_permissions(self):
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
-            from rest_framework.permissions import AllowAny
             return [AllowAny()]
         return [IsAuthenticated(), IsPlatformAdmin()]
 
@@ -661,6 +719,8 @@ class PlatformBrandingView(APIView):
             "hero_eyebrow": b.hero_eyebrow, "hero_title": b.hero_title,
             "hero_subtitle": b.hero_subtitle, "contact_email": b.contact_email,
             "contact_phone": b.contact_phone, "announcements": b.announcements,
+            "about_title": b.about_title, "about_intro": b.about_intro,
+            "about_sections": b.about_sections,
         })
 
     def patch(self, request):

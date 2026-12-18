@@ -243,6 +243,20 @@
     .skeleton-delayed { animation-duration: 0.01s; }
   }
 }
+/* Landing wow motion: transform-only, opacity always 1 (never washed).
+   The global prefers-reduced-motion rule above disables all of it. */
+@keyframes wow-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes wow-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes wow-rise { from { transform: translateY(22px); } to { transform: translateY(0); } }
+@keyframes wow-bar { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+@keyframes wow-sun { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.wow-float { animation: wow-float 5.5s ease-in-out infinite; will-change: transform; }
+.wow-ticker { animation: wow-ticker 36s linear infinite; will-change: transform; }
+.wow-rise { animation: wow-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wow-rise-1 { animation-delay: 0.08s; } .wow-rise-2 { animation-delay: 0.16s; }
+.wow-bar { transform-origin: bottom; animation: wow-bar 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wow-arch { border-radius: 999px 999px 1.5rem 1.5rem; }
+
 /* App-like mobile feel */
 html { -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior-y: none; touch-action: manipulation; }

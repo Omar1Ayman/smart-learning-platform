@@ -64,7 +64,7 @@ DEFAULT_PLANS = [
             "bulk_grading": True,
             "advanced_analytics": True,
             "custom_branding": True,
-            "api_access": True,
+            "api_access": False,
             "priority_support": True,
         },
     },
@@ -82,7 +82,22 @@ def ensure_default_plans():
     for plan in DEFAULT_PLANS:
         Plan.objects.get_or_create(key=plan["key"], defaults=plan)
     _retire_free_plan()
+    _strip_unimplemented_api_access()
     _reconcile_legacy_tenants()
+
+
+def _strip_unimplemented_api_access():
+    """API access is not implemented (no API keys / require_feature gate),
+    so no plan may claim it. DEFAULT_PLANS already seeds it False, but
+    get_or_create never overwrites an existing row — production's pro
+    plan still carried api_access=True from an earlier seed. Force it
+    off on every existing plan; all other owner-edited values stay."""
+    for plan in Plan.objects.exclude(features__api_access=False):
+        features = dict(plan.features or {})
+        if features.get("api_access"):
+            features["api_access"] = False
+            plan.features = features
+            plan.save(update_fields=["features", "updated_at"])
 
 
 def _retire_free_plan():

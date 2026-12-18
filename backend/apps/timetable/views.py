@@ -6,7 +6,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from apps.academics.models import Group
 from apps.accounts.models import ParentChild, User
-from apps.common.mixins import TenantContextMixin
+from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 from apps.common.permissions import IsTenantMember
 from apps.people.models import Enrollment
 
@@ -24,7 +24,7 @@ class ReadAnyWriteAdmin(BasePermission):
         return request.user.role in WRITE_ROLES
 
 
-class TimetableSlotViewSet(TenantContextMixin, ModelViewSet):
+class TimetableSlotViewSet(UUIDLookupMixin, TenantContextMixin, ModelViewSet):
     """Weekly timetable. Admins manage it; everyone else reads only their own scope:
     teacher = own lessons, student = own groups, parent = children's groups."""
 

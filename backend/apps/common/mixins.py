@@ -22,6 +22,24 @@ per the reasoning above). File was deleted to avoid confusion.
 
 from rest_framework.exceptions import PermissionDenied
 
+# Every domain model uses a UUID primary key (apps/common/models.py
+# UUIDModel). Restricting the router lookup to UUID-shaped values means
+# sequential/numeric ids ("/groups/1/") never even reach a view: they
+# 404 at routing, indistinguishable from a random nonexistent UUID.
+# Without this, DRF's default [^/.]+ lookup passes "1" into UUIDField
+# filters, raising Django ValidationError (400/500) in custom actions
+# and bulk endpoints instead of a clean 404.
+UUID_LOOKUP_REGEX = (
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+)
+
+
+class UUIDLookupMixin:
+    """Router detail routes accept UUID primary keys only."""
+
+    lookup_value_regex = UUID_LOOKUP_REGEX
+
 
 class TenantContextMixin:
     """Resolve request.tenant and enforce subscription access.

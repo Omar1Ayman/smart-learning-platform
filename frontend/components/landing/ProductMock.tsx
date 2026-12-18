@@ -79,6 +79,45 @@ export function ProductMock({
         </div>
       </div>
 
+      {/* weekly rhythm chart + class faces (illustrative) */}
+      <div className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4 rounded-2xl bg-paper-muted p-3.5" aria-hidden="true">
+        <div>
+          <p className="mb-2 text-[11px] font-bold text-ink-500">إيقاع الأسبوع · الحضور والامتحانات</p>
+          <div className="flex h-16 items-end gap-1.5">
+            {[55, 80, 64, 92, 74, 100, 86].map((h, i) => (
+              <span
+                key={i}
+                className="wow-bar flex-1 rounded-t-lg"
+                style={{
+                  height: `${h}%`,
+                  background: i === 5 ? "#f5b83d" : primaryColor,
+                  animationDelay: `${i * 0.09}s`,
+                }}
+              />
+            ))}
+          </div>
+          <div className="mt-1.5 flex gap-1.5 text-center text-[9px] font-bold text-ink-500">
+            {["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"].map((d) => (
+              <span key={d} className="flex-1">{d}</span>
+            ))}
+          </div>
+        </div>
+        <div className="pb-1">
+          <div className="flex -space-x-2" dir="ltr">
+            {["س", "ن", "ع", "ل"].map((ch, i) => (
+              <span
+                key={ch}
+                className="grid h-9 w-9 place-items-center rounded-full border-2 border-paper-elevated font-display text-xs font-extrabold text-white"
+                style={{ background: ["#0d263f", primaryColor, "#b45309", "#16755c"][i] }}
+              >
+                {ch}
+              </span>
+            ))}
+          </div>
+          <p className="mt-1.5 text-center text-[10px] font-bold text-ink-500">فصلك اليوم</p>
+        </div>
+      </div>
+
       <div className="mt-4 space-y-3">
         {rows.map((r) => (
           <div key={r.t} className="flex items-center gap-3 rounded-2xl border border-line p-3.5">

@@ -140,6 +140,31 @@ export default function PlatformDashboardPage() {
         </div>
       </div>
 
+      {/* Business metrics (MRR/ARR/conversion/churn) */}
+      {metrics.business && (
+        <div>
+          <h2 className="mb-2 text-xs font-medium tracking-wide uppercase text-ink-400">
+            مؤشرات الأعمال
+          </h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <KpiCard label="الإيراد الشهري المتكرر MRR" icon="💰" accent="success"
+              value={Object.entries(metrics.business.mrr_by_currency)
+                .map(([cur, v]) => `${Number(v).toLocaleString("en-US")} ${cur}`).join(" · ") || "0"}
+              hint={`${metrics.business.active_subscriptions} اشتراك نشط`} />
+            <KpiCard label="الإيراد السنوي المتوقع ARR" icon="📈" accent="default"
+              value={Object.entries(metrics.business.arr_by_currency)
+                .map(([cur, v]) => `${Number(v).toLocaleString("en-US")} ${cur}`).join(" · ") || "0"} />
+            <KpiCard label="تحويل التجربة لاشتراك" icon="🔁" accent="default"
+              value={metrics.business.trial_conversion_rate === null ? "-" : `${metrics.business.trial_conversion_rate}%`}
+              hint={`معدل الإلغاء ${metrics.business.churn_rate === null ? "-" : `${metrics.business.churn_rate}%`}`} />
+            <KpiCard label="تجارب تنتهي خلال 7 أيام" icon="⏳"
+              accent={metrics.business.trials_expiring_7d > 0 ? "warning" : "default"}
+              value={metrics.business.trials_expiring_7d}
+              hint={`${metrics.business.new_tenants_30d} مؤسسة جديدة آخر 30 يوم`} />
+          </div>
+        </div>
+      )}
+
       {/* Top tenants by exam usage */}
       <div className="p-5 card">
         <div className="flex items-center justify-between mb-3">
@@ -296,7 +321,7 @@ function KpiCard({
   label, value, icon, accent = "default", hint,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon: string;
   accent?: "default" | "success" | "warning";
   hint?: string;

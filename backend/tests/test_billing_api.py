@@ -44,6 +44,19 @@ def test_plans_list_is_public_and_has_no_free_plan(api_client, starter_plan, pro
     assert free.is_active is False and free.is_public is False
 
 
+def test_public_plans_never_claim_unimplemented_api_access(api_client, pro_plan):
+    # Production's pro row was seeded with api_access=True before the
+    # feature was dropped from the catalog; ensure_default_plans must
+    # force it off on existing rows, not only on fresh seeds.
+    pro_plan.features = {**(pro_plan.features or {}), "api_access": True}
+    pro_plan.save(update_fields=["features"])
+    r = api_client.get("/api/v1/billing/plans/")
+    assert r.status_code == 200
+    assert all(p["features"].get("api_access") is False for p in r.data)
+    pro_plan.refresh_from_db()
+    assert pro_plan.features["api_access"] is False
+
+
 def test_plans_excludes_inactive(api_client, starter_plan):
     Plan.objects.create(key="hidden", name="Hidden", is_active=False, is_public=True)
     r = api_client.get("/api/v1/billing/plans/")
@@ -86,7 +99,8 @@ def test_me_returns_subscription_after_assign(api_client, starter_plan, pro_plan
     assert r.data["is_implicit"] is False
     assert r.data["plan"]["key"] == "pro"
     assert r.data["features"]["bulk_grading"] is True
-    assert r.data["limits"]["max_students"] == 300
+    # Canonical catalog (apps.billing.default_plans): pro is unlimited.
+    assert r.data["limits"]["max_students"] is None
 
 
 # ============================================================================
@@ -104,7 +118,8 @@ def test_usage_endpoint(api_client, starter_plan):
     r = client.get("/api/v1/billing/usage/")
     assert r.status_code == 200, r.data
     assert r.data["max_students"]["current"] == 2
-    assert r.data["max_students"]["max"] == 100
+    # Canonical catalog: starter allows 300 students.
+    assert r.data["max_students"]["max"] == 300
 
 
 # ============================================================================

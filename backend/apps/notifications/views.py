@@ -3,14 +3,15 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ReadOnlyModelViewSet
+from rest_framework.views import APIView
 
-from apps.common.mixins import TenantContextMixin
+from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 
-from .models import Notification
+from .models import Notification, NotificationPreference
 from .serializers import NotificationSerializer
 
 
-class NotificationViewSet(TenantContextMixin, ReadOnlyModelViewSet):
+class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelViewSet):
     """Read-only + mark-read + bulk-delete notifications.
 
     A user only ever sees their own notifications — enforced by the
@@ -99,3 +100,58 @@ class NotificationViewSet(TenantContextMixin, ReadOnlyModelViewSet):
         deleted_qs.delete()
 
         return Response({"deleted": count})
+
+
+class NotificationCenterView(TenantContextMixin, APIView):
+    """GET /notifications/center/ — unread counts by category for the
+    notification center header. Own notifications only."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from django.db.models import Count
+
+        rows = (
+            Notification.objects.filter(user=request.user, is_read=False)
+            .values("type")
+            .annotate(count=Count("id"))
+        )
+        by_type = {r["type"]: r["count"] for r in rows}
+        return Response({
+            "unread_total": sum(by_type.values()),
+            "unread_by_type": by_type,
+            "channels_live": ["in_app"],
+            "channels_pending": ["email", "push", "whatsapp"],
+        })
+
+
+class NotificationPreferenceView(TenantContextMixin, APIView):
+    """GET/PATCH /notifications/preferences/ — own preferences only."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _row(self, pref):
+        return {
+            "in_app": pref.in_app, "email": pref.email, "push": pref.push,
+            "whatsapp": pref.whatsapp, "muted_types": pref.muted_types,
+            "channels_live": ["in_app"],
+            "channels_note": "الإشعارات داخل المنصة فعالة الآن؛ البريد والدفع وواتساب تفضيلات محفوظة لحين ربط المزودين.",
+        }
+
+    def get(self, request):
+        pref, _ = NotificationPreference.objects.get_or_create(user=request.user)
+        return Response(self._row(pref))
+
+    def patch(self, request):
+        pref, _ = NotificationPreference.objects.get_or_create(user=request.user)
+        for field in ("in_app", "email", "push", "whatsapp"):
+            if field in request.data:
+                setattr(pref, field, bool(request.data[field]))
+        if "muted_types" in request.data:
+            muted = request.data["muted_types"]
+            if not isinstance(muted, list):
+                return Response({"detail": "muted_types يجب أن تكون قائمة."}, status=400)
+            valid = set(Notification.Type.values)
+            pref.muted_types = [m for m in muted if m in valid][:30]
+        pref.save()
+        return Response(self._row(pref))

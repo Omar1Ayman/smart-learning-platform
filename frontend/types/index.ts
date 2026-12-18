@@ -535,6 +535,19 @@ export interface PlatformMetrics {
     submissions_this_week: number;
     suspicious_attempts_week: number;
   };
+  business?: {
+    mrr_by_currency: Record<string, string>;
+    arr_by_currency: Record<string, string>;
+    active_subscriptions: number;
+    subscriptions_by_status: Record<string, number>;
+    subscriptions_by_plan: Record<string, number>;
+    arpa_monthly: string | null;
+    trial_conversion_rate: number | null;
+    churn_rate: number | null;
+    trials_expiring_7d: number;
+    new_tenants_30d: number;
+    demo_requests_30d: number;
+  };
   top_tenants: Array<{
     id: string;
     name: string;
@@ -861,7 +874,12 @@ export type NotificationType =
   | "ENROLLMENT_CREATED"
   | "SYSTEM"
   | "EXAM_REOPENED"
-  | "ABSENCE_ALERT";
+  | "ABSENCE_ALERT"
+  | "ANNOUNCEMENT"
+  | "HOMEWORK_NEW"
+  | "HOMEWORK_GRADED"
+  | "FEE_DUE"
+  | "ADMISSION_UPDATE";
 export interface Notification {
   id: string;
   type: NotificationType;
