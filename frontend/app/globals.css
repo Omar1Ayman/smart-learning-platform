@@ -264,3 +264,6 @@ body { overscroll-behavior-y: none; touch-action: manipulation; }
   .card { border-radius: 1.25rem; }
   a, button { -webkit-touch-callout: none; }
 }
+
+@keyframes wow-spin-slow { to { transform: rotate(360deg); } }
+.wow-spin-slow { animation: wow-spin-slow 46s linear infinite; }

@@ -22,18 +22,19 @@ apiClient.interceptors.request.use((config) => {
 interface RefreshResult {
   access: string;
   sessionId: string | null;
+  user?: import("@/types").CurrentUser;
 }
 
 let refreshPromise: Promise<RefreshResult | null> | null = null;
 
 async function refreshAccessToken(): Promise<RefreshResult | null> {
   try {
-    const { data } = await axios.post<{ access: string; session_id?: string }>(
+    const { data } = await axios.post<{ access: string; session_id?: string; user?: import("@/types").CurrentUser }>(
       `${API_BASE_URL}/auth/refresh/`,
       {},
       { withCredentials: true, timeout: 10_000 }
     );
-    return { access: data.access, sessionId: data.session_id ?? null };
+    return { access: data.access, sessionId: data.session_id ?? null, user: data.user };
   } catch (err) {
     // DEBUG: log so the user can see WHY refresh failed in dev.
     if (process.env.NODE_ENV === "development") {
@@ -135,7 +136,8 @@ export async function bootstrapAuth() {
   });
 
   try {
-    const { data } = await apiClient.get("/auth/me/");
+    // Profile ships with refresh now; /auth/me/ only as legacy fallback.
+    const data = refreshed.user ?? (await apiClient.get("/auth/me/")).data;
     useAuthStore.getState().setAuth(refreshed.access, data, refreshed.sessionId);
   } catch (err) {
     if (process.env.NODE_ENV === "development") {

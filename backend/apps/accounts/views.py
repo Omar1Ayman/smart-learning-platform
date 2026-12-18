@@ -202,7 +202,7 @@ class CookieTokenRefreshView(TokenRefreshView):
             )
 
         # HIGH#5: reject refresh for a deactivated account.
-        user = User.objects.filter(id=user_id).only("is_active").first()
+        user = User.objects.filter(id=user_id).select_related("tenant").first()
         if user is None or not user.is_active:
             return Response(
                 {
@@ -242,6 +242,10 @@ class CookieTokenRefreshView(TokenRefreshView):
             )
         data = dict(serializer.validated_data)
         new_refresh = data.pop("refresh", None)
+        # Reload waterfall fix: bootstrap used to refresh -> GET /auth/me/
+        # -> dashboard, three sequential cold requests (30-60s spinner).
+        # Ship the profile with the refresh so the client renders at once.
+        data["user"] = MeSerializer(user).data
         response = Response(data, status=status.HTTP_200_OK)
         if new_refresh:
             _set_refresh_cookie(response, new_refresh)

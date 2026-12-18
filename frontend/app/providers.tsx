@@ -16,7 +16,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 30_000, retry: 1 },
+          queries: {
+            staleTime: 30_000,
+            // Never retry a timed-out request: 15s timeout x retry made
+            // reload spinners last 30-60s. Retry once only fast failures.
+            retry: (count, error) =>
+              count < 1 && (error as { code?: string })?.code !== "ECONNABORTED",
+          },
         },
       })
   );

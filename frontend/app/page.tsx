@@ -1,16 +1,16 @@
 "use client";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardList, GraduationCap, Megaphone, QrCode, ShieldCheck, Smartphone, Sparkles, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardList, GraduationCap, Megaphone, QrCode, ShieldCheck, Sparkles, Users, Wallet } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { BulletinBoard, TimetablePreview } from "@/components/landing/SchoolScenes";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { Reveal } from "@/components/landing/Motion";
-import { ProductMock } from "@/components/landing/ProductMock";
 import { ProductTour } from "@/components/landing/ProductTour";
 import { StickyCta } from "@/components/landing/StickyCta";
-import { CampusSkyline, HeroChips, SubjectTicker } from "@/components/landing/CampusScene";
+import { CampusSkyline, SubjectTicker } from "@/components/landing/CampusScene";
+import { PremiumHeroVisual } from "@/components/landing/PremiumHero";
 import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -33,6 +33,12 @@ const steps = [
   ["نراجع ونفعّل", "صاحب المنصة يعتمد الاشتراك أو التجربة التي يقررها."],
   ["جهّز مدرستك", "الفصول والمعلمون والطلاب — الطالب بكود، والمعلم وولي الأمر بالجوال."],
   ["اشتغل يوميًا", "جدول وحضور وامتحانات ورسوم وإعلانات من مكان واحد."],
+];
+const dayJourney = [
+  ["٧:٣٠ صباحًا", "الإدارة تفتح اليوم", "ترى الحضور والغياب وجدول الحصص وتنبيهات اليوم من لوحة واحدة."],
+  ["أثناء الحصة", "المعلم يسجّل ويشرح", "حضور QR وواجب جديد، والطلاب يرونه فورًا في حساباتهم."],
+  ["وقت الامتحان", "الطالب يمتحن بكوده", "مؤقّت وتسليم تلقائي، والأسئلة الموضوعية تُصحح في اللحظة نفسها."],
+  ["آخر اليوم", "ولي الأمر يطمئن", "نتيجة ابنه وحضوره والمستحق عليه — بلا مكالمات ولا أوراق ضائعة."],
 ];
 const faqs = [
   ["هل توجد باقة مجانية أو تسجيل ذاتي؟", "لا. الباقات مدفوعة، والانضمام يبدأ بطلب عرض يراجعه صاحب المنصة، وهو من يقرر أي فترة تجريبية."],
@@ -57,48 +63,64 @@ export default function LandingPage() {
     <main id="main-content" tabIndex={-1} className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0" style={vars}>
       <LandingNavbar />
 
-      {/* HERO — international-school campus, product visual, one primary CTA */}
-      <section className="relative isolate overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 -z-10" style={{ background: `radial-gradient(ellipse at top right, ${branding.primary_color}30, transparent 55%), radial-gradient(ellipse at bottom left, #f5b83d26, transparent 50%)` }} />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2 lg:pb-24">
-          <div className="wow-rise">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-elevated px-4 py-2 text-xs font-bold shadow-sm sm:text-sm" style={{ color: branding.primary_color }}>
-              <Smartphone size={15} /> {branding.hero_eyebrow}
+      {/* HERO — premium international-school campus */}
+      <section className="relative isolate overflow-hidden text-white" style={{background:"radial-gradient(900px 520px at 85% -10%, rgba(245,184,61,.28), transparent 60%), radial-gradient(800px 600px at 0% 110%, rgba(14,124,134,.5), transparent 55%), linear-gradient(160deg,#04101f 0%,#08263f 52%,#0a3d4a 100%)"}}>
+        <div className="pointer-events-none absolute inset-0 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)",backgroundSize:"72px 72px",maskImage:"radial-gradient(ellipse at center,black,transparent 75%)"}} aria-hidden="true"/>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.02fr_.98fr] lg:pb-28 lg:pt-20">
+          <div className="wow-rise text-center lg:text-start">
+            <span className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-extrabold tracking-wide text-amber-200 backdrop-blur sm:text-sm">
+              <span className="h-2 w-2 shrink-0 rotate-45 bg-amber-400"/>{branding.hero_eyebrow}
             </span>
-            <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.3] sm:text-5xl lg:text-6xl">{branding.hero_title}</h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-ink-500 sm:text-lg sm:leading-9">{branding.hero_subtitle}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-7 font-bold text-white shadow-xl transition hover:-translate-y-0.5 active:scale-[.98]" style={{ background: branding.primary_color }}>
-                اطلب عرضًا توضيحيًا <ArrowLeft size={18} />
+            <h1 className="mx-auto mt-7 max-w-[12ch] font-display text-[2.75rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.4rem] lg:leading-[1.15]">
+              {branding.hero_title.split(" ").slice(0,-2).join(" ")}{" "}
+              <span className="bg-gradient-to-l from-amber-200 via-amber-400 to-teal-300 bg-clip-text text-transparent">{branding.hero_title.split(" ").slice(-2).join(" ")}</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-white/75 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
+            <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+              <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-amber-300 to-amber-500 px-8 font-extrabold text-[#231600] shadow-[0_18px_40px_-14px_rgba(245,184,61,.8)] transition hover:-translate-y-0.5 active:scale-[.98]">
+                اطلب عرضًا توضيحيًا <ArrowLeft size={19}/>
               </Link>
-              <Link href="#pricing" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-line bg-paper-elevated px-7 font-bold transition hover:-translate-y-0.5 active:scale-[.98]">
-                شاهد الباقات <ChevronDown size={17} />
+              <Link href="#tour" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-8 font-extrabold text-white backdrop-blur transition hover:bg-white/15 active:scale-[.98]">
+                جولة داخل المنصة
               </Link>
             </div>
-            <InstallAppButton />
-            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink-600">
-              {["الطالب يدخل بكود", "المعلم وولي الأمر بالجوال", "عربي RTL بالكامل"].map((x) => (
-                <li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={16} style={{ color: branding.primary_color }} />{x}</li>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/55 lg:mx-0">بعد طلب العرض نراجع بيانات مؤسستك ونتواصل معك للتفعيل — لا يُنشأ حساب تلقائيًا.</p>
+            <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-white/85 lg:justify-start">
+              {["الطالب يدخل بكود","المعلم وولي الأمر بالجوال","عربي RTL بالكامل"].map(x=>(
+                <li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-teal-300"/>{x}</li>
               ))}
             </ul>
+            <div className="mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
           </div>
-
-          <div className="wow-rise wow-rise-1 relative mx-auto w-full max-w-xl px-2 pt-6 sm:px-6">
-            <div className="wow-arch absolute inset-x-0 top-0 -z-10 h-full border border-line" style={{ background: `linear-gradient(180deg, ${branding.primary_color}22, #f5b83d14 55%, transparent)` }} aria-hidden="true" />
-            <HeroChips primaryColor={branding.primary_color} />
-            <ProductMock platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
-            <CampusSkyline primaryColor={branding.primary_color} className="mt-4 block h-24 w-full sm:h-28" />
+          <div className="wow-rise wow-rise-1 relative px-1 pt-4 sm:px-4">
+            <PremiumHeroVisual primaryColor={branding.primary_color}/>
           </div>
         </div>
-        <SubjectTicker primaryColor={branding.primary_color} />
+        <SubjectTicker primaryColor={branding.primary_color}/>
       </section>
 
       {/* Honest capability strip (no invented customers) */}
-      <section className="border-y border-line bg-paper-muted/50">
+      <section className="border-b border-line bg-paper-elevated">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px px-5 py-6 text-center sm:px-8 lg:grid-cols-4">
           {[["٥ أدوار", "مالك · إدارة · معلم · طالب · ولي أمر"], ["٤ أنواع أسئلة", "حتى المقالي بتصحيح المعلم"], ["دخول بلا بريد", "كود طالب ورقم جوال"], ["هوية خاصة", "اسم وشعار وألوان مدرستك"]].map(([a, b]) => (
-            <div key={a} className="px-3 py-2"><p className="font-display text-lg font-extrabold sm:text-xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>
+            <div key={a} className="px-3 py-2"><p className="font-display text-xl font-extrabold sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>
           ))}
+        </div>
+      </section>
+
+      {/* DAY JOURNEY — one school day, four roles (brief: practical scenario) */}
+      <section id="day-journey" className="scroll-mt-24 py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <Heading eyebrow="سيناريو عملي" title="يوم واحد في مدرستك" text="من أول حصة لآخر إشعار: كل دور يعمل في مكانه، والمعلومة تنتقل وحدها." />
+          <ol className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {dayJourney.map(([time, title, text], i) => (
+              <li key={title} className="relative rounded-3xl border border-line bg-paper-elevated p-6">
+                <span className="inline-flex rounded-full px-3 py-1 text-xs font-extrabold text-white" style={{ background: branding.primary_color }}>{time}</span>
+                <h3 className="mt-4 font-display text-lg font-bold">{i + 1}. {title}</h3>
+                <p className="mt-2 text-sm leading-7 text-ink-500">{text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -106,6 +128,7 @@ export default function LandingPage() {
       <section id="roles" className="scroll-mt-24 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Heading eyebrow="تجربة لكل دور" title="كل شخص يرى ما يحتاجه فقط" text="صلاحيات وواجهات منفصلة للإدارة والمعلم والطالب وولي الأمر — بلا فوضى وبلا بيانات زائدة." />
+          <p className="mb-4 text-center text-sm font-semibold text-ink-500 lg:hidden" aria-hidden="true">اسحب لترى كل الأدوار ←</p>
         </div>
         <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:px-8 lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-4 lg:overflow-visible">
           {roles.map((r) => (

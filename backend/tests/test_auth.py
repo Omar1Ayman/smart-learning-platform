@@ -71,6 +71,9 @@ def test_refresh_accepts_configured_browser_origin(api_client, settings):
     )
 
     assert resp.status_code == 200, resp.data
+    # Reload waterfall: profile ships with refresh, no /auth/me/ needed.
+    assert resp.data["user"]["id"] == str(user.id)
+    assert resp.data["user"]["role"] == user.role
 
 
 def test_wrong_password_is_rejected(api_client):
