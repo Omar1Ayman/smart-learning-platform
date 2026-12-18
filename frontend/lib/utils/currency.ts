@@ -54,3 +54,5 @@ export function formatMoney(
     return `${amount.toLocaleString("ar-EG")} ${code}`;
   }
 }
+
+// Deployment trigger for copy/currency release.

@@ -165,3 +165,5 @@ def copy_text_max_length(key: str) -> int:
     if key.endswith("_points"):
         return 320
     return 500
+
+# Deployment trigger: run pending migration once.
