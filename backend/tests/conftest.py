@@ -74,3 +74,14 @@ def make_teacher_in_scope_of(attempt, teacher):
     """
     attempt.assessment.created_by = teacher
     attempt.assessment.save(update_fields=["created_by"])
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    """Surface failed nodeids as CI annotations (logs need admin rights)."""
+    import os
+
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    for report in terminalreporter.stats.get("failed", []) + terminalreporter.stats.get("error", []):
+        text = str(getattr(report, "longrepr", ""))[-700:].replace("\n", " ")
+        print(f"::error title=pytest failure::{report.nodeid} {text}")
