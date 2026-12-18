@@ -205,7 +205,7 @@ export function AboutContent() {
       <section className="px-5 py-14 sm:px-8 sm:py-20">
         <div
           className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white sm:px-12"
-          style={{ background: `linear-gradient(135deg, ${branding.primary_color}, #0d263f)` }}
+          style={{ background: `linear-gradient(135deg, ${branding.primary_color}, #4c1d95)` }}
         >
           <GraduationCap className="mx-auto" size={42} />
           <h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">

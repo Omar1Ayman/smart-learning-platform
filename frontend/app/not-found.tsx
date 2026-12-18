@@ -14,7 +14,7 @@ export default function NotFound() {
       
       <div className="relative z-10 w-full max-w-lg text-center">
         <div className="mx-auto flex items-center justify-center w-24 h-24 bg-paper-muted rounded-3xl border border-line mb-8 shadow-sm">
-          <FileQuestion size={48} className="text-brand-violet dark:text-teal-300" />
+          <FileQuestion size={48} className="text-brand-violet dark:text-cyan-300" />
         </div>
         
         <h1 className="text-6xl font-bold font-display text-ink mb-4">
@@ -30,7 +30,7 @@ export default function NotFound() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link 
             href="/" 
-            className="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-brand-violet px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-[#0a636c] hover:-translate-y-0.5 shadow-lg shadow-brand-violet/20"
+            className="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-brand-violet px-6 py-3.5 text-sm font-bold text-white transition-all hover:brightness-110 hover:-translate-y-0.5 shadow-lg shadow-brand-violet/20"
           >
             <Home size={18} className="ml-2" />
             العودة للرئيسية
@@ -46,7 +46,7 @@ export default function NotFound() {
 
         <p className="mt-10 text-sm text-ink-400">
           تحتاج مساعدة؟{" "}
-          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-violet dark:text-teal-300 font-bold hover:underline" />
+          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-violet dark:text-cyan-300 font-bold hover:underline" />
         </p>
       </div>
     </main>

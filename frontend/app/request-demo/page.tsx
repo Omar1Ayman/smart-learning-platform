@@ -110,21 +110,21 @@ function RequestDemoForm() {
           <div className="text-start bg-paper-muted p-6 rounded-2xl border border-line mb-8 space-y-4">
             <p className="text-sm font-bold text-ink mb-4">ماذا يحدث الآن؟</p>
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</div>
+              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-cyan-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</div>
               <div>
                 <p className="text-sm font-bold text-ink">مراجعة الطلب</p>
                 <p className="text-xs text-ink-500">سيراجع فريقنا بيانات مؤسستك لتجهيز العرض المناسب.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</div>
+              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-cyan-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</div>
               <div>
                 <p className="text-sm font-bold text-ink">التواصل معك</p>
                 <p className="text-xs text-ink-500">نتواصل معك بالهاتف أو البريد بعد مراجعة الطلب لجدولة موعد يناسبك.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
+              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-cyan-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
               <div>
                 <p className="text-sm font-bold text-ink">العرض التوضيحي</p>
                 <p className="text-xs text-ink-500">سنقدم لك جولة مباشرة على المنصة ونجيب على أسئلتك.</p>
@@ -149,7 +149,7 @@ function RequestDemoForm() {
     <main id="main-content" tabIndex={-1} className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Value Prop (Desktop) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
+      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${branding.primary_color} 55%, #7c3aed 135%)` }}>
         {/* Background Glow */}
         <div className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-white/10 blur-[120px]" />
         
@@ -178,7 +178,7 @@ function RequestDemoForm() {
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-white/90">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                  <f.icon className="text-teal-200" size={16} />
+                  <f.icon className="text-cyan-200" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
               </div>
@@ -394,7 +394,7 @@ function RequestDemoForm() {
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               لديك حساب بالفعل؟{" "}
-              <Link href="/login" className="font-bold text-brand-violet hover:underline dark:text-teal-300">
+              <Link href="/login" className="font-bold text-brand-violet hover:underline dark:text-cyan-300">
                 تسجيل الدخول
               </Link>
             </p>

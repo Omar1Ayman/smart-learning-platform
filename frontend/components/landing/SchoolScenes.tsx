@@ -57,7 +57,7 @@ export function ClassroomHero({
             <span className="grid h-10 w-9 place-items-center rounded-sm bg-emerald-500 text-white shadow"><Ruler size={18} aria-hidden="true" /></span>
           </div>
           <Apple className="mb-1 text-red-500" size={40} aria-hidden="true" />
-          <span className="mb-0.5 grid h-14 w-12 place-items-center rounded-t-2xl bg-amber-400 text-[#16244a] shadow"><Backpack size={24} aria-hidden="true" /></span>
+          <span className="mb-0.5 grid h-14 w-12 place-items-center rounded-t-2xl bg-violet-500 text-white shadow"><Backpack size={24} aria-hidden="true" /></span>
         </div>
         <div className="-mx-4 h-7 bg-[#b98a54] dark:bg-[#7a5b36] sm:-mx-8" aria-hidden="true" />
       </div>
@@ -67,9 +67,9 @@ export function ClassroomHero({
 
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
 const COL = [
-  "border-s-[#0e7c86] bg-[#0e7c86]/10",
+  "border-s-[#2563eb] bg-[#2563eb]/10",
   "border-s-[#102a43] bg-[#102a43]/10 dark:border-s-slate-300 dark:bg-slate-300/10",
-  "border-s-teal-500 bg-teal-500/10",
+  "border-s-cyan-500 bg-cyan-500/10",
   "border-s-cyan-700 bg-cyan-700/10",
   "border-s-slate-500 bg-slate-500/10",
 ];

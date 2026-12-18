@@ -108,7 +108,7 @@ export function ProductMock({
               <span
                 key={ch}
                 className="grid h-9 w-9 place-items-center rounded-full border-2 border-paper-elevated font-display text-xs font-extrabold text-white"
-                style={{ background: ["#0d263f", primaryColor, "#b45309", "#16755c"][i] }}
+                style={{ background: ["#1e3a8a", primaryColor, "#7c3aed", "#0891b2"][i] }}
               >
                 {ch}
               </span>

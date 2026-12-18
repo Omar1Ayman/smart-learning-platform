@@ -116,7 +116,7 @@ export function ProductTour({ primaryColor }: { primaryColor: string }) {
       >
         <div
           className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-white sm:px-6"
-          style={{ background: `linear-gradient(135deg, ${primaryColor}, #0d263f)` }}
+          style={{ background: `linear-gradient(135deg, ${primaryColor}, #4c1d95)` }}
         >
           <h3 className="font-display text-lg font-bold">{tour.title}</h3>
           <span className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-bold">

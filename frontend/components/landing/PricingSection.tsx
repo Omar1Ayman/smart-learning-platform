@@ -228,7 +228,7 @@ export function PricingSection() {
                     href={`/request-demo?plan=${plan.key}&cycle=${cycle}`}
                     className={`mt-8 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
                       isFeatured
-                        ? "bg-white text-[#0a636c] hover:bg-violet-50"
+                        ? "bg-white text-blue-800 hover:bg-violet-50"
                         : "border border-line bg-paper text-ink hover:bg-paper-muted"
                     }`}
                   >

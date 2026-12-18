@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
             </p>
             
             <div className="bg-paper-muted p-4 rounded-xl border border-line mb-8 text-sm text-ink-600 flex items-start gap-3 text-start">
-              <AlertCircle size={18} className="text-brand-violet dark:text-teal-300 shrink-0 mt-0.5" />
+              <AlertCircle size={18} className="text-brand-violet dark:text-cyan-300 shrink-0 mt-0.5" />
               <p>لم تجد الرسالة؟ تحقق من مجلد البريد العشوائي (Spam). وإن كنت تدخل برقم الجوال أو كود الطالب وليس لحسابك بريد إلكتروني، فلن تصلك رسالة نصية — اطلب من مسؤول مدرستك رابط إعادة تعيين كلمة المرور ليشاركه معك (مثلًا عبر واتساب).</p>
             </div>
 
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Branding (Desktop) ============ */}
-      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
+      <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${branding.primary_color} 55%, #7c3aed 135%)` }}>
         <div className="absolute top-0 right-0 w-96 h-96 bg-brand-violet/15 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-white/90">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                  <f.icon className="text-brand-violet dark:text-teal-300" size={16} />
+                  <f.icon className="text-brand-violet dark:text-cyan-300" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
               </div>
@@ -186,7 +186,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               ليس لديك حساب؟{" "}
-              <Link href="/request-demo" className="font-bold text-ink hover:text-brand-violet dark:hover:text-teal-300 transition-colors">
+              <Link href="/request-demo" className="font-bold text-ink hover:text-brand-violet dark:hover:text-cyan-300 transition-colors">
                 اطلب عرضاً توضيحياً
               </Link>
             </p>

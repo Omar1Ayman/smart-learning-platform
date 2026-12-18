@@ -61,7 +61,7 @@ export default function GlobalError({
 
         <p className="mt-10 text-sm text-ink-400">
           استمرت المشكلة؟{" "}
-          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-violet dark:text-teal-300 font-bold hover:underline" />
+          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-violet dark:text-cyan-300 font-bold hover:underline" />
         </p>
       </div>
     </main>

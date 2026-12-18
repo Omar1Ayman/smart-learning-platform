@@ -42,7 +42,7 @@ export default function ApplyPage() {
     return () => { live = false; };
   }, [slug]);
 
-  const brand = school && HEX.test(school.primary_color) ? school.primary_color : "#0e7c86";
+  const brand = school && HEX.test(school.primary_color) ? school.primary_color : "#2563eb";
   const schoolName = school?.name || "المدرسة";
 
   const apply = useMutation({
@@ -108,7 +108,7 @@ export default function ApplyPage() {
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-14">
         {/* Benefits / branding side — the form is never lonely */}
         <aside className="order-2 lg:order-1">
-          <div className="rounded-3xl p-7 text-white lg:sticky lg:top-24" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${brand} 135%)` }}>
+          <div className="rounded-3xl p-7 text-white lg:sticky lg:top-24" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${brand} 60%, #7c3aed 140%)` }}>
             <GraduationCap size={36} aria-hidden="true" />
             <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
               الالتحاق بـ{schoolName}

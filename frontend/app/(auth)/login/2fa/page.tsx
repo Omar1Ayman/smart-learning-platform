@@ -54,7 +54,7 @@ export default function LoginTwoFactorPage() {
 
   return (
     <main className="grid min-h-screen bg-paper lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
+      <aside className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${branding.primary_color} 55%, #7c3aed 135%)` }}>
         <Link href="/" className="inline-flex items-center gap-3">
           <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={42} className="ring-1 ring-white/30" />
           <span className="font-display text-xl font-bold">{branding.platform_name}</span>

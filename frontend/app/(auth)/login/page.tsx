@@ -118,7 +118,7 @@ export default function LoginPage() {
     <main id="main-content" tabIndex={-1} className="flex min-h-screen bg-paper">
 
       {/* ============ LEFT SIDE: Branding Panel (Desktop Only) ============ */}
-      <div className="relative hidden max-h-screen w-1/2 flex-col justify-between gap-6 overflow-y-auto p-8 text-white lg:flex xl:p-12" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
+      <div className="relative hidden max-h-screen w-1/2 flex-col justify-between gap-6 overflow-y-auto p-8 text-white lg:flex xl:p-12" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${branding.primary_color} 55%, #7c3aed 135%)` }}>
         {/* Abstract Background Glow */}
         <div className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-white/10 blur-[120px]" />
 
@@ -151,7 +151,7 @@ export default function LoginPage() {
               "واجهة عربية كاملة تعمل كتطبيق على الجوال",
             ].map((feature) => (
               <div key={feature} className="flex items-center gap-3 text-white/90">
-                <CheckCircle2 className="text-teal-200" size={20} />
+                <CheckCircle2 className="text-cyan-200" size={20} />
                 <span>{feature}</span>
               </div>
             ))}
@@ -219,7 +219,7 @@ export default function LoginPage() {
               <div className="flex justify-end">
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-medium text-brand-violet hover:underline dark:text-teal-300"
+                  className="text-sm font-medium text-brand-violet hover:underline dark:text-cyan-300"
                 >
                   نسيت كلمة المرور؟
                 </Link>
@@ -260,7 +260,7 @@ export default function LoginPage() {
           <div className="pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               ليس لديك حساب؟{" "}
-              <Link href="/request-demo" className="font-bold text-brand-violet hover:underline dark:text-teal-300">
+              <Link href="/request-demo" className="font-bold text-brand-violet hover:underline dark:text-cyan-300">
                 اطلب عرضاً توضيحياً
               </Link>
             </p>

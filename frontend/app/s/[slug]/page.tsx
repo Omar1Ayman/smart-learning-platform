@@ -8,7 +8,7 @@ import { BulletinBoard, ClassroomHero, TimetablePreview } from "@/components/lan
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { fetchPublicSchool, type PublicSchool } from "@/lib/api/publicSite";
 
-const COVERS = ["#0e7c86", "#102a43", "#0a636c", "#155e75", "#164e63", "#334155"];
+const COVERS = ["#2563eb", "#1e1b4b", "#7c3aed", "#0369a1", "#4f46e5", "#0f172a"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export default function PublicSchoolPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -57,7 +57,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
     );
 
   const brand = HEX.test(school.primary_color) ? school.primary_color : "#2B3A67";
-  const accent = HEX.test(school.accent_color ?? "") ? school.accent_color : "#F59E0B";
+  const accent = HEX.test(school.accent_color ?? "") ? school.accent_color : "#7c3aed";
   // Never invent a contact address: show only what the school published.
   const contactEmail = school.contact_email?.trim() || "";
   const hasContact = Boolean(school.phone?.trim() || contactEmail || school.address?.trim());
@@ -177,7 +177,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
           </ul>
           )}
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href={`/apply/${slug}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-8 font-bold text-slate-950">
+            <Link href={`/apply/${slug}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-bold text-white shadow-lg">
               <ClipboardList size={18} aria-hidden="true" /> قدّم طلب التحاق
             </Link>
             <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-8 font-bold text-white">
