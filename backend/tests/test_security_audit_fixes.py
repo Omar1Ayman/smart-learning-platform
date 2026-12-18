@@ -79,10 +79,10 @@ def test_login_throttle_blocks_after_thirty_attempts(api_client):
     codes = [
         api_client.post(
             "/api/v1/auth/login/",
-            {"email": "nobody@example.test", "password": "WrongPass123!"},
+            {"email": f"nobody{i}@example.test", "password": "WrongPass123!"},
             format="json",
         ).status_code
-        for _ in range(32)
+        for i in range(32)
     ]
     assert codes[:30] == [401] * 30
     assert codes[30:] == [429, 429]
