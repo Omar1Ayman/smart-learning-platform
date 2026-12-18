@@ -14,7 +14,7 @@ export const DEFAULT_BRANDING: PlatformBranding = {
   platform_name: "منصة التعلم الذكية", logo_url: "", primary_color: "#0E7C86", accent_color: "#F59E0B",
   hero_eyebrow: "منصة عربية للمدارس والمراكز التعليمية", hero_title: "كل مدرستك في مكان واحد",
   hero_subtitle: "الطلاب والمعلمون والامتحانات والحضور والرسوم والإعلانات — منظمة بوضوح لكل دور، من الإدارة إلى ولي الأمر.",
-  contact_email: "oa10003000@gmail.com", contact_phone: "",
+  contact_email: "", contact_phone: "",
   announcements: [
     { title: "اجتماع أولياء الأمور", detail: "الخميس القادم · ٥ مساءً" },
     { title: "بدء الامتحانات الشهرية", detail: "الأسبوع المقبل" },
@@ -42,6 +42,11 @@ export function safeBranding(b?: Partial<PlatformBranding> | null): PlatformBran
   if (!HEX.test(d.primary_color)) d.primary_color = DEFAULT_BRANDING.primary_color;
   if (!HEX.test(d.accent_color)) d.accent_color = DEFAULT_BRANDING.accent_color;
   if (d.logo_url && !d.logo_url.startsWith("https://")) d.logo_url = "";
+  d.contact_email =
+    typeof d.contact_email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact_email.trim())
+      ? d.contact_email.trim()
+      : "";
+  d.contact_phone = typeof d.contact_phone === "string" ? d.contact_phone.trim() : "";
   if (typeof d.about_title !== "string") d.about_title = DEFAULT_BRANDING.about_title;
   if (typeof d.about_intro !== "string") d.about_intro = DEFAULT_BRANDING.about_intro;
   d.about_sections = Array.isArray(d.about_sections)

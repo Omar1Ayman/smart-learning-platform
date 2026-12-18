@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { 
   FileText, ArrowRight, ShieldAlert, CheckCircle2, 
-  Server, Mail 
+  Server 
 } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
+import { ContactEmailLink } from "@/components/landing/ContactEmailLink";
 
 import type { Metadata } from "next";
 
@@ -187,14 +188,7 @@ export default function TermsPage() {
               <p className="mb-4 leading-relaxed text-ink-600">
                 لأي استفسار بخصوص هذه الشروط، تواصل معنا عبر:
               </p>
-              <a 
-                href="mailto:oa10003000@gmail.com" 
-                className="inline-flex items-center gap-2 text-brand-teal dark:text-teal-300 font-bold hover:underline"
-                suppressHydrationWarning
-              >
-                <Mail size={18} />
-                oa10003000@gmail.com
-              </a>
+              <ContactEmailLink showAddress className="inline-flex items-center gap-2 text-brand-teal dark:text-teal-300 font-bold hover:underline" />
             </section>
 
           </div>

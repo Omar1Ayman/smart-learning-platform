@@ -1,4 +1,5 @@
 "use client";
+import { questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -210,7 +211,7 @@ export default function AssessmentAnalyticsPage({
                     <td className="max-w-md px-3 py-2 text-ink">
                       <p className="line-clamp-1">{q.question_text}</p>
                       <p className="mt-0.5 text-xs text-ink-400">
-                        {q.question_type}
+                        {questionTypeLabel(q.question_type)}
                       </p>
                     </td>
                     <td className="px-3 py-2 text-ink-700">{q.points}</td>

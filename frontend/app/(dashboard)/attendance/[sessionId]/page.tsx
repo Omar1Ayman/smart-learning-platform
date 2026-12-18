@@ -156,12 +156,12 @@ export default function SessionDetailPage({
             <div className="flex flex-wrap gap-2">
               <Link href={`/attendance/${sessionId}/live`}>
                 <Button variant="secondary" className="text-xs">
-                  📊 متابعة مباشرة
+                  متابعة مباشرة
                 </Button>
               </Link>
               <Link href={`/attendance/${sessionId}/kiosk`} target="_blank">
                 <Button variant="secondary" className="text-xs">
-                  🖥️ وضع الكشك
+                  وضع الكشك
                 </Button>
               </Link>
               <Link
@@ -169,7 +169,7 @@ export default function SessionDetailPage({
                 target="_blank"
               >
                 <Button variant="secondary" className="text-xs">
-                  📷 مسح بالكاميرا
+                  مسح بالكاميرا
                 </Button>
               </Link>
               <Link href={`/attendance/${sessionId}/qr`} target="_blank">

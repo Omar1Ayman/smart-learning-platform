@@ -30,56 +30,88 @@ def _keyword(sentence: str) -> str:
     return max(words, key=len) if words else ""
 
 
-def generate_draft_questions(text: str, count: int = 5, difficulty: str = "MEDIUM") -> list[dict]:
-    sentences = _sentences(text)
-    drafts: list[dict] = []
-    for i, sentence in enumerate(sentences):
-        if len(drafts) >= count:
-            break
-        kw = _keyword(sentence)
-        if not kw:
-            continue
-        kind = i % 3
-        if kind == 0:
-            drafts.append({
-                "text": f"أكمل: {sentence.replace(kw, '______', 1)}",
-                "question_type": "SHORT_ANSWER",
-                "difficulty": difficulty,
-                "accepted_answers": [kw],
-                "options": [],
-                "explanation": f"من نص الدرس: {sentence}",
-            })
-        elif kind == 1:
-            drafts.append({
-                "text": f"اشرح باختصار الفكرة التالية من الدرس: «{sentence}»",
-                "question_type": "ESSAY",
-                "difficulty": difficulty,
-                "accepted_answers": [],
-                "options": [],
-                "explanation": "سؤال مقالي — يصححه المعلم يدويًا بناءً على نص الدرس.",
-            })
-        else:
-            distractors = []
-            for other in sentences:
-                w = _keyword(other)
-                if w and w != kw and w not in distractors:
-                    distractors.append(w)
-                if len(distractors) == 3:
-                    break
-            if len(distractors) < 3:
-                continue
+def _draft(kind, sentence, sentences, difficulty, variant):
+    kw = _keyword(sentence) or "المفهوم"
+    if kind == 0:
+        return {"text": f"أكمل: {sentence.replace(kw, '______', 1)}",
+                "question_type": "SHORT_ANSWER", "difficulty": difficulty,
+                "accepted_answers": [kw], "options": [],
+                "explanation": f"من نص الدرس: {sentence}"}
+    if kind == 1:
+        return {"text": f"اشرح باختصار الفكرة التالية من الدرس: «{sentence}»",
+                "question_type": "ESSAY", "difficulty": difficulty,
+                "accepted_answers": [], "options": [],
+                "explanation": "سؤال مقالي — يصححه المعلم يدويًا بناءً على نص الدرس."}
+    if kind == 2:
+        distractors = []
+        for other in sentences:
+            w = _keyword(other)
+            if w and w != kw and w not in distractors:
+                distractors.append(w)
+            if len(distractors) == 3:
+                break
+        # Pad with other long words from the same sentence if needed.
+        for w in _WORD.findall(sentence):
+            if len(distractors) == 3:
+                break
+            if w != kw and w not in distractors:
+                distractors.append(w)
+        if len(distractors) == 3:
             options = [{"text": kw, "is_correct": True}] + [
-                {"text": d, "is_correct": False} for d in distractors
-            ]
-            # deterministic rotation so the correct answer is not always first
-            rot = (i // 3 + 1) % len(options)
+                {"text": d, "is_correct": False} for d in distractors]
+            rot = (variant + 1) % len(options)
             options = options[rot:] + options[:rot]
-            drafts.append({
-                "text": f"أكمل بالاختيار الصحيح: {sentence.replace(kw, '______', 1)}",
-                "question_type": "MCQ",
-                "difficulty": difficulty,
+            return {"text": f"أكمل بالاختيار الصحيح: {sentence.replace(kw, '______', 1)}",
+                    "question_type": "MCQ", "difficulty": difficulty,
+                    "accepted_answers": [], "options": options,
+                    "explanation": f"من نص الدرس: {sentence}"}
+        kind = 3
+    if kind == 3:
+        return {"text": f"صح أم خطأ: {sentence}",
+                "question_type": "TRUE_FALSE", "difficulty": difficulty,
                 "accepted_answers": [],
-                "options": options,
-                "explanation": f"من نص الدرس: {sentence}",
-            })
+                "options": [{"text": "صح", "is_correct": True},
+                            {"text": "خطأ", "is_correct": False}],
+                "explanation": f"العبارة وردت في نص الدرس: {sentence}"}
+    if kind == 4:
+        return {"text": f"ما المقصود بـ«{kw}» كما ورد في الدرس؟ اذكر تعريفًا من النص.",
+                "question_type": "SHORT_ANSWER", "difficulty": difficulty,
+                "accepted_answers": [kw], "options": [],
+                "explanation": f"من نص الدرس: {sentence}"}
+    return {"text": f"اذكر مثالًا من حياتك يوضح الفكرة التالية: «{sentence}»",
+            "question_type": "ESSAY", "difficulty": difficulty,
+            "accepted_answers": [], "options": [],
+            "explanation": "سؤال مقالي — يصححه المعلم يدويًا بناءً على نص الدرس."}
+
+
+def generate_draft_questions(text: str, count: int = 5, difficulty: str = "MEDIUM") -> list[dict]:
+    """Exactly `count` drafts (count<=0 -> []), cycling sentences and
+    question kinds so a short lesson still yields the requested number
+    instead of silently returning fewer."""
+    try:
+        count = int(count)
+    except (TypeError, ValueError):
+        count = 5
+    if count <= 0:
+        return []
+    sentences = _sentences(text)
+    if not sentences:
+        cleaned = " ".join((text or "").split()).strip()
+        if not cleaned:
+            return []
+        sentences = [cleaned[:300]]
+    drafts, seen = [], set()
+    i = 0
+    while len(drafts) < count:
+        sentence = sentences[i % len(sentences)]
+        kind = i % 6
+        draft = _draft(kind, sentence, sentences, difficulty, i)
+        if draft["text"] in seen:
+            # Same sentence+kind on a later cycle: vary the prompt so the
+            # teacher does not get literal duplicates.
+            draft = dict(draft)
+            draft["text"] = f"{draft['text']} (من زاوية أخرى {len(drafts) + 1})"
+        seen.add(draft["text"])
+        drafts.append(draft)
+        i += 1
     return drafts

@@ -22,6 +22,7 @@ import { submitDemoRequest } from "@/lib/api/platformAdmin";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { MobileBenefits } from "@/components/landing/MobileBenefits";
 import { ProductMock } from "@/components/landing/ProductMock";
 
 const schema = z.object({
@@ -102,7 +103,7 @@ function RequestDemoForm() {
             تم استلام طلبك بنجاح!
           </h1>
           <p className="text-ink-500 mb-8 leading-relaxed">
-            شكرًا لاهتمامك. يصل طلبك إلى صاحب المنصة لمراجعته، ونتواصل معك بعد المراجعة — لا نعد بموعد رد محدد، لكن كل طلب يُراجع ويُرد عليه.
+            شكرًا لاهتمامك. وصل طلبك الآن إلى صندوق طلبات صاحب المنصة لمراجعته، ونتواصل معك بعد المراجعة — لا نعد بموعد رد محدد، لكن كل طلب يُراجع ويُرد عليه. لم يُنشأ حساب لمؤسستك بعد؛ يُنشأ فقط بعد اعتماد الطلب.
           </p>
           
           <div className="text-start bg-paper-muted p-6 rounded-2xl border border-line mb-8 space-y-4">
@@ -207,6 +208,7 @@ function RequestDemoForm() {
 
         <div className="w-full max-w-lg mx-auto">
           <MobileCampusBanner primaryColor={branding.primary_color} title="انضم إلى مستقبل إدارة التعليم" />
+          <MobileBenefits items={["عرض توضيحي مخصص لمؤسستك بعد مراجعة الطلب", "نجهّز معك الفصول والمعلمين والطلاب عند بدء الاشتراك", "بيانات كل مدرسة معزولة، وصلاحيات حسب الدور"]} />
           {searchParams.get("from") === "signup" && (
             <div className="mb-6 rounded-xl border border-brand-teal/30 bg-brand-teal/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
               لا يوجد تسجيل ذاتي أو باقة مجانية في المنصة؛ الاشتراك يتم من

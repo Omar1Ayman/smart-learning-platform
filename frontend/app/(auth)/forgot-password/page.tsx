@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { apiClient } from "@/lib/api/client";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { MobileBenefits } from "@/components/landing/MobileBenefits";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 // Identifier = email OR mobile number OR student code (same as login).
@@ -135,6 +136,7 @@ export default function ForgotPasswordPage() {
 
         <div className="w-full max-w-md mx-auto">
           <MobileCampusBanner primaryColor={branding.primary_color} title="استعد حسابك بأمان تام" />
+          <MobileBenefits items={["رابط استعادة لمرة واحدة صالح لمدة ساعة", "حسابات الجوال وكود الطالب تستلم الرابط من مسؤول المدرسة", "بيانات كل مدرسة معزولة عن غيرها"]} />
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">نسيت كلمة المرور؟</h1>
             <p className="mt-2 text-ink-500 leading-relaxed">

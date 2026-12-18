@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { 
   ShieldCheck, ArrowRight, Lock, Database, Share2, 
-  UserCheck, Cookie, Mail, CheckCircle2 // <-- ADDED CheckCircle2 HERE
+  UserCheck, Cookie, CheckCircle2 // <-- ADDED CheckCircle2 HERE
 } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
+import { ContactEmailLink } from "@/components/landing/ContactEmailLink";
 
 import type { Metadata } from "next";
 
@@ -204,14 +205,7 @@ export default function PrivacyPage() {
                 لأي استفسار بخصوص الخصوصية، تواصل معنا عبر:
               </p>
               {/* Added suppressHydrationWarning to ignore browser extension interference */}
-              <a 
-                href="mailto:oa10003000@gmail.com" 
-                className="inline-flex items-center gap-2 text-brand-teal dark:text-teal-300 font-bold hover:underline"
-                suppressHydrationWarning
-              >
-                <Mail size={18} />
-                oa10003000@gmail.com
-              </a>
+              <ContactEmailLink showAddress className="inline-flex items-center gap-2 text-brand-teal dark:text-teal-300 font-bold hover:underline" />
             </section>
 
           </div>

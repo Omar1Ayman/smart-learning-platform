@@ -30,7 +30,9 @@ export function LandingFooter() {
             والجدول والحضور والامتحانات والرسوم والإعلانات — منظمة لكل دور،
             من صاحب المدرسة إلى ولي الأمر.
           </p>
+          {(branding.contact_email || branding.contact_phone) && (
           <ul className="mt-5 space-y-2 text-sm text-white/70">
+            {branding.contact_email && (
             <li>
               <a
                 href={`mailto:${branding.contact_email}`}
@@ -40,6 +42,7 @@ export function LandingFooter() {
                 <bdi dir="ltr">{branding.contact_email}</bdi>
               </a>
             </li>
+            )}
             {branding.contact_phone && (
               <li>
                 <a
@@ -52,6 +55,7 @@ export function LandingFooter() {
               </li>
             )}
           </ul>
+          )}
         </div>
 
         {/* Platform links */}
@@ -83,9 +87,15 @@ export function LandingFooter() {
               </Link>
             </li>
             <li>
-              <a href={`mailto:${branding.contact_email}`} className="transition-colors hover:text-white">
-                تواصل معنا
-              </a>
+              {branding.contact_email ? (
+                <a href={`mailto:${branding.contact_email}`} className="transition-colors hover:text-white">
+                  تواصل معنا
+                </a>
+              ) : (
+                <Link href="/request-demo" className="transition-colors hover:text-white">
+                  تواصل معنا
+                </Link>
+              )}
             </li>
             <li>
               <Link href="/forgot-password" className="transition-colors hover:text-white">

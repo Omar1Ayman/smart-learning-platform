@@ -84,6 +84,8 @@ interface ContentFormProps {
   compact?: boolean;
   initialValues?: Partial<ContentFormValues>;
   initialFileName?: string;
+  /** Preselect a type on create (e.g. from the empty-state cards) without entering edit mode. */
+  initialContentType?: ContentType;
 }
 
 function detectScopeLevel(
@@ -108,6 +110,7 @@ export function ContentForm({
   compact = false,
   initialValues,
   initialFileName,
+  initialContentType,
 }: ContentFormProps) {
   const isEdit = !!initialValues;
 
@@ -145,6 +148,7 @@ export function ContentForm({
     mode: "onTouched",
     defaultValues: {
       ...(initialScope as ContentFormValues | undefined),
+      ...(initialContentType ? { content_type: initialContentType } : {}),
       ...initialValues,
     },
   });

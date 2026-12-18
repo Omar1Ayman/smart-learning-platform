@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -79,7 +80,7 @@ export default function AdmissionsPage() {
                   {" "}· {new Date(a.created_at).toLocaleDateString("ar-EG")}
                 </div>
                 {a.notes && <p className="mt-1">{a.notes}</p>}
-                <div className="mt-1">الحالة: <b>{STATUS[a.status] ?? a.status}</b>
+                <div className="mt-1">الحالة: <b>{statusLabelAr(a.status)}</b>
                   {a.converted_student_id ? " · حُوّل لطالب ✓" : ""}</div>
               </div>
               <div className="flex flex-wrap items-end gap-2">

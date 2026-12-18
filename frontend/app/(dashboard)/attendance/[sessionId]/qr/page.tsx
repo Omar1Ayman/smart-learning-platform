@@ -1,4 +1,5 @@
 "use client";
+import { Glyph } from "@/components/ui/Glyph";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default function SessionQrPage({
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper p-4">
         <div className="card max-w-md p-8 text-center">
-          <p className="font-display text-4xl">🔒</p>
+          <Glyph name="🔒" size={40} className="mx-auto text-ink-400" />
           <h1 className="mt-4 font-display text-xl font-bold text-ink">
             الجلسة غير مفتوحة
           </h1>

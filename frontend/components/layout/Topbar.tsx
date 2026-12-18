@@ -49,10 +49,10 @@ export function Topbar() {
     : "";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-paper-elevated/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-paper-elevated/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur sm:gap-3 sm:px-6">
       <button
         onClick={openPalette}
-        className="flex items-center gap-2 rounded-lg border border-line bg-paper-muted px-3 py-1.5 text-sm text-ink-400 transition-colors hover:border-line-strong hover:bg-paper-elevated hover:text-ink"
+        className="flex shrink-0 items-center gap-2 rounded-lg border border-line bg-paper-muted px-2.5 py-2 text-sm text-ink-400 transition-colors hover:border-line-strong hover:bg-paper-elevated hover:text-ink sm:px-3 sm:py-1.5"
         aria-label="فتح البحث السريع"
       >
         <Search size={16} />
@@ -66,7 +66,7 @@ export function Topbar() {
         {today}
       </p>
 
-      <div className="flex items-center gap-1 sm:gap-2">
+      <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
         <YearSwitcher />
         <ThemeToggle />
         <NotificationBell />
@@ -74,7 +74,7 @@ export function Topbar() {
         {user && (
           <Link
             href="/settings/profile"
-            className="flex items-center gap-2 px-2 py-1 transition-colors rounded-lg hover:bg-paper-muted"
+            className="flex shrink-0 items-center gap-2 rounded-lg px-1 py-1 transition-colors hover:bg-paper-muted sm:px-2"
           >
             <span className="inline-flex items-center justify-center w-8 h-8 text-xs font-bold text-white rounded-full bg-ink dark:bg-accent dark:text-[#111827] sm:h-9 sm:w-9 sm:text-sm">
               {initialsFromName(name)}
@@ -88,7 +88,7 @@ export function Topbar() {
         <Button
           variant="ghost"
           onClick={handleLogout}
-          className="text-xs sm:text-sm"
+          className="shrink-0 px-2 text-xs sm:px-3 sm:text-sm"
         >
           خروج
         </Button>

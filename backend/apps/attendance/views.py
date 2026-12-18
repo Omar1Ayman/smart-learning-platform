@@ -252,9 +252,22 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         now = dj_tz.localtime()
         try:
             date_val = request.data.get("date") or today.isoformat()
-            date_obj = datetime.strptime(date_val, "%Y-%m-%d").date()
+            date_obj = datetime.strptime(str(date_val), "%Y-%m-%d").date()
         except (ValueError, TypeError):
-            date_obj = today
+            return Response(
+                {"error": {"status": 400, "detail": "تاريخ الجلسة غير صالح."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if date_obj < today:
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "لا يمكن بدء جلسة حضور بتاريخ ماضٍ (أمس أو قبل).",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         start_str = request.data.get("start_time")
         if start_str:

@@ -45,15 +45,19 @@ export function useUsage() {
  *   const canBulkGrade = useFeature("bulk_grading");
  *   if (!canBulkGrade) return <UpgradePrompt />;
  */
-export function useFeature(key: string): boolean {
+export function useFeatures() {
   const isAuth = useAuthStore((s) => s.status === "authenticated");
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ["billing", "features"],
     queryFn: getMyFeatures,
     enabled: isAuth,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
+}
+
+export function useFeature(key: string): boolean {
+  const { data } = useFeatures();
   return data?.features[key] ?? false;
 }
 

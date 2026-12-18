@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { AlertTriangle, RefreshCw, Home, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ContactEmailLink } from "@/components/landing/ContactEmailLink";
 
 export default function GlobalError({
   error,
@@ -60,9 +61,7 @@ export default function GlobalError({
 
         <p className="mt-10 text-sm text-ink-400">
           استمرت المشكلة؟{" "}
-          <a href="mailto:oa10003000@gmail.com" className="text-brand-teal dark:text-teal-300 font-bold hover:underline">
-            تواصل مع الدعم الفني
-          </a>
+          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-teal dark:text-teal-300 font-bold hover:underline" />
         </p>
       </div>
     </main>

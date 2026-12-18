@@ -112,7 +112,7 @@ export default function StudentCardPage({
                     </h1>
                   </div>
                   <div className="shrink-0 rounded-md bg-ink px-2 py-1 text-[8px] font-bold text-white">
-                    STUDENT
+                    طالب
                   </div>
                 </div>
 

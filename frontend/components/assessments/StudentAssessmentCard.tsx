@@ -1,22 +1,11 @@
 "use client";
+import { assessmentTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { typeEdge } from "@/lib/utils/typeColour";
 import type { StudentAssessment } from "@/types";
 
-const TYPE_LABEL: Record<string, string> = {
-  QUIZ: "اختبار قصير",
-  PRACTICE: "تدريب",
-  MONTHLY_EXAM: "امتحان شهري",
-  MIDTERM: "نصف العام",
-  HALF_YEAR_EXAM: "نصف العام",
-  FINAL: "نهائي",
-  END_OF_TERM: "نهاية الترم",
-  END_OF_YEAR: "نهاية العام",
-  MOCK_EXAM: "امتحان تجريبي",
-  ASSIGNMENT: "واجب",
-};
 
 // ---------------------------------------------------------------------------
 // Time helpers
@@ -119,7 +108,7 @@ export function StudentAssessmentCard({
           {assessment.title}
         </h2>
         <p className="mt-1 text-xs text-ink-400">
-          {TYPE_LABEL[assessment.assessment_type] ?? assessment.assessment_type}
+          {assessmentTypeLabel(assessment.assessment_type)}
         </p>
       </div>
 

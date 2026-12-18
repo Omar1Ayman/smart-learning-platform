@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { GraduationCap, Notebook, MapPin, Phone, Mail, LogIn } from "lucide-react";
+import { GraduationCap, Notebook, MapPin, Phone, Mail, LogIn, ClipboardList } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { BulletinBoard, ClassroomHero, TimetablePreview } from "@/components/landing/SchoolScenes";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
@@ -58,17 +58,16 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
 
   const brand = HEX.test(school.primary_color) ? school.primary_color : "#2B3A67";
   const accent = HEX.test(school.accent_color ?? "") ? school.accent_color : "#F59E0B";
-  const contactEmail =
-    slug === "nile-international"
-      ? "info@nile-international.example"
-      : school.contact_email;
+  // Never invent a contact address: show only what the school published.
+  const contactEmail = school.contact_email?.trim() || "";
+  const hasContact = Boolean(school.phone?.trim() || contactEmail || school.address?.trim());
   return (
     <main className="min-h-screen bg-paper text-ink" style={{ ["--school-brand" as string]: brand, ["--school-accent" as string]: accent }}>
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <PlatformLogo logoUrl={school.logo_url} primaryColor={brand} size={40} />
-            <span className="truncate font-display text-lg font-bold">{school.name}</span>
+            <span className="max-w-[9rem] truncate font-display text-base font-bold sm:max-w-xs sm:text-lg">{school.name}</span>
           </div>
           <nav className="hidden items-center gap-5 text-sm font-medium text-ink-600 md:flex">
             {school.classes.length > 0 && <a href="#classes">الصفوف</a>}
@@ -77,9 +76,12 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
             {school.staff.length > 0 && <a href="#staff">الفريق</a>}
             <a href="#contact">تواصل</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
-            <Link href="/login" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-bold text-white shadow" style={{ background: brand }}>
+            <Link href={`/apply/${slug}`} className="hidden min-h-10 items-center gap-2 rounded-xl border border-line bg-paper-elevated px-3 text-sm font-bold text-ink sm:inline-flex">
+              <ClipboardList size={16} aria-hidden="true" /> طلب التحاق
+            </Link>
+            <Link href="/login" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-white shadow sm:px-4" style={{ background: brand }}>
               <LogIn size={16} aria-hidden="true" /> دخول
             </Link>
           </div>
@@ -93,11 +95,15 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
             مرحبًا بكم في <span className="title-marker">{school.name}</span>
           </h1>
           {school.tagline && <p className="mt-5 text-lg leading-9 text-ink-500">{school.tagline}</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/login" className="inline-flex min-h-12 items-center gap-2 rounded-xl px-7 font-bold text-white shadow-lg" style={{ background: brand }}>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href={`/apply/${slug}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-7 font-bold text-white shadow-lg" style={{ background: brand }}>
+              <ClipboardList size={18} aria-hidden="true" /> قدّم طلب التحاق
+            </Link>
+            <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-paper-elevated px-7 font-bold text-ink">
               <LogIn size={18} aria-hidden="true" /> دخول الطلاب والمعلمين وأولياء الأمور
             </Link>
           </div>
+          <p className="mt-3 text-sm text-ink-500">جديد على المدرسة؟ ابدأ بطلب الالتحاق وستصلك حالة الطلب برقم متابعة.</p>
         </div>
         <ClassroomHero title={`أهلًا بكم في ${school.name}`} subtitle={school.tagline || "مدرسة تتعلم بشغف"} />
       </section>
@@ -162,15 +168,22 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
 
       <section id="contact" className="scroll-mt-20 px-5 py-16 sm:px-8">
         <div className="mx-auto max-w-4xl rounded-3xl border-[12px] border-[#b98a54] bg-[#102a43] p-8 text-center text-white dark:border-[#7a5b36] sm:p-12">
-          <h2 className="font-display text-3xl font-bold">تواصل معنا</h2>
+          <h2 className="font-display text-3xl font-bold">{hasContact ? "تواصل معنا" : "ابدأ معنا"}</h2>
+          {hasContact && (
           <ul className="mt-6 flex flex-col items-center gap-3 text-white/90">
             {school.phone && <li className="flex items-center gap-2" dir="ltr"><Phone size={18} aria-hidden="true" /> {school.phone}</li>}
             {contactEmail && <li className="flex items-center gap-2" dir="ltr"><Mail size={18} aria-hidden="true" /> {contactEmail}</li>}
             {school.address && <li className="flex items-center gap-2"><MapPin size={18} aria-hidden="true" /> {school.address}</li>}
           </ul>
-          <Link href="/login" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-amber-400 px-8 font-bold text-slate-950">
-            <LogIn size={18} aria-hidden="true" /> تسجيل الدخول
-          </Link>
+          )}
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href={`/apply/${slug}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-8 font-bold text-slate-950">
+              <ClipboardList size={18} aria-hidden="true" /> قدّم طلب التحاق
+            </Link>
+            <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-8 font-bold text-white">
+              <LogIn size={18} aria-hidden="true" /> تسجيل الدخول
+            </Link>
+          </div>
         </div>
       </section>
 

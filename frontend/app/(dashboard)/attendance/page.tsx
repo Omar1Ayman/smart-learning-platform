@@ -2,11 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { QuickStartSessionModal } from "@/components/attendance/QuickStartSessionModal";
 import { Button } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/PageShell";
-import { Search, X } from "@/components/ui/icons";
 import {
   SESSION_STATUS_LABEL,
   SESSION_STATUS_STYLE,
@@ -15,7 +14,6 @@ import {
 import { listGroups } from "@/lib/api/groups";
 import { useAuthStore } from "@/lib/auth/store";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
-import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import type { AttendanceSessionStatus } from "@/types";
 
@@ -27,7 +25,28 @@ const TABS: Array<{ key: StatusTab; label: string }> = [
   { key: "SCHEDULED", label: "مجدولة" },
   { key: "OPEN", label: "مفتوحة" },
   { key: "CLOSED", label: "مغلقة" },
+  { key: "CANCELLED", label: "ملغاة" },
 ];
+
+function localDateKey(d = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+/** "اليوم / أمس / غدًا / ١٢ ديسمبر" — never a bare ISO date. */
+function dateLabel(date: string): string {
+  const today = localDateKey();
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const t = new Date(); t.setDate(t.getDate() + 1);
+  if (date === today) return "اليوم";
+  if (date === localDateKey(y)) return "أمس";
+  if (date === localDateKey(t)) return "غدًا";
+  const parsed = new Date(`${date}T00:00:00`);
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+}
+const isStaleOpen = (date: string, status: string) =>
+  status === "OPEN" && date < localDateKey();
 
 export default function AttendancePage() {
   const role = useAuthStore((s) => s.user?.role);
@@ -39,13 +58,6 @@ export default function AttendancePage() {
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const [statusTab, setStatusTab] = useUrlState("status", "ALL");
   const [groupFilter, setGroupFilter] = useUrlState("group", "");
-  const [searchUrl, setSearchUrl] = useUrlState("q", "");
-
-  const [searchInput, setSearchInput] = useState(searchUrl);
-  const debouncedSearch = useDebouncedValue(searchInput, 300);
-  useEffect(() => {
-    if (debouncedSearch !== searchUrl) setSearchUrl(debouncedSearch);
-  }, [debouncedSearch, searchUrl, setSearchUrl]);
 
   const apiStatus: AttendanceSessionStatus | undefined =
     statusTab === "SCHEDULED" ||
@@ -113,7 +125,7 @@ export default function AttendancePage() {
             <Button
               onClick={() => setQuickStartOpen(true)}
             >
-              🚀 بدء حصة الآن
+              بدء حصة الآن
             </Button>
           )
         }
@@ -122,13 +134,13 @@ export default function AttendancePage() {
             <>
               <Link href="/attendance/scanner-setup">
                 <Button variant="ghost" className="text-xs">
-                  ⚙️ اختبار الماسح
+                  اختبار الماسح
                 </Button>
               </Link>
               <Button
                 onClick={() => setQuickStartOpen(true)}
               >
-                🚀 بدء حصة الآن
+                بدء حصة الآن
               </Button>
               <Link href="/attendance/new">
                 <Button variant="secondary">+ جلسة مجدولة</Button>
@@ -146,7 +158,7 @@ export default function AttendancePage() {
         }}
       >
         {/* Tabs */}
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible" role="tablist" aria-label="تصفية بحالة الجلسة">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -154,7 +166,7 @@ export default function AttendancePage() {
                 setStatusTab(t.key);
                 setPage("1");
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 statusTab === t.key
                   ? "bg-ink text-white dark:bg-accent dark:text-[#111827]"
                   : "bg-ink-50 text-ink-700 hover:bg-ink-100"
@@ -167,36 +179,13 @@ export default function AttendancePage() {
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[240px] flex-1">
-            <Search
-              size={16}
-              className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-400"
-            />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="ابحث..."
-              className="w-full rounded-lg border border-line bg-paper-elevated py-2 pe-9 ps-3 text-sm text-ink outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
-            />
-            {searchInput && (
-              <button
-                onClick={() => setSearchInput("")}
-                className="absolute start-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink"
-                aria-label="مسح البحث"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
           <select
             value={groupFilter}
             onChange={(e) => {
               setGroupFilter(e.target.value);
               setPage("1");
             }}
-            className="max-w-[220px] rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none focus:border-ink"
+            className="w-full min-w-0 flex-1 rounded-lg sm:max-w-[220px] border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none focus:border-ink"
           >
             <option value="">كل المجموعات</option>
             {(groups?.results ?? []).map((g) => (
@@ -220,6 +209,12 @@ export default function AttendancePage() {
           )}
         </div>
 
+        {items.some((s) => isStaleOpen(s.date, s.status)) && (
+          <div className="rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm text-ink-700" role="alert">
+            توجد جلسة مفتوحة من يوم سابق في هذه الصفحة — افتحها لإغلاقها أو مراجعة حضورها قبل بدء جلسة جديدة لنفس المجموعة.
+          </div>
+        )}
+
         {/* Cards */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((s) => {
@@ -242,7 +237,7 @@ export default function AttendancePage() {
                       {s.group_name}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-400">
-                      {s.date} · {s.start_time} - {s.end_time}
+                      {dateLabel(s.date)} · <span dir="ltr">{s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)}</span>
                     </p>
                   </div>
                   <span
@@ -252,9 +247,20 @@ export default function AttendancePage() {
                   </span>
                 </div>
 
-                {s.status === "OPEN" && (
-                  <div className="rounded-lg bg-success/5 p-2 text-xs text-success">
-                    🟢 الحضور مفتوح الآن
+                {s.status === "OPEN" &&
+                  (isStaleOpen(s.date, s.status) ? (
+                    <div className="rounded-lg bg-accent/10 p-2 text-xs font-medium text-accent-dark">
+                      ما زالت مفتوحة من {dateLabel(s.date)} — أغلقها أو راجعها
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-lg bg-success/5 p-2 text-xs text-success">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+                      الحضور مفتوح الآن
+                    </div>
+                  ))}
+                {s.status === "SCHEDULED" && (
+                  <div className="rounded-lg bg-ink-50 p-2 text-xs text-ink-600">
+                    مجدولة {dateLabel(s.date)} — لم تُفتح بعد
                   </div>
                 )}
 

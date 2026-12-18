@@ -2,7 +2,6 @@
 
 import {
   keepPreviousData,
-  useInfiniteQuery,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -37,6 +36,8 @@ import {
 } from "@/lib/api/users";
 
 import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { useAuthStore } from "@/lib/auth/store";
+import { PageShell } from "@/components/ui/PageShell";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useTableSort } from "@/lib/hooks/useTableSort";
 import { useUrlState } from "@/lib/hooks/useUrlState";
@@ -45,7 +46,7 @@ import { userContactLabel } from "@/lib/utils/identity";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { UserFormValues } from "@/lib/validation/schemas";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 25;
 
 interface StudentRow {
   id: string;
@@ -87,7 +88,7 @@ function MetricCard({ label, value, description, icon, accent }: MetricCardProps
   const styles = accentStyles[accent];
 
   return (
-    <div className={`card group min-w-0 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover ${styles.border}`}>
+    <div className={`card group min-w-0 p-3 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover ${styles.border}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-ink-400 sm:text-sm">{label}</p>
@@ -168,6 +169,13 @@ export default function StudentsPage() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const canWrite = useCanWrite();
+  const role = useAuthStore((s) => s.user?.role);
+  // Teacher scoping (UI guard; backend enforces too): the school-wide
+  // student list is OWNER/ADMIN only. A teacher reaches a single student
+  // from their class/assessment, never the whole-school roster here.
+  const canViewRoster = role === "OWNER" || role === "ADMIN";
+  const [page, setPage] = useUrlState("p", "1");
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
 
   // --- Filters ---
   const [statusFilter, setStatusFilter] = useUrlState("status", "");
@@ -202,8 +210,8 @@ export default function StudentsPage() {
   } | null>(null);
 
   // --- Grades & Groups ---
-  const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades({ page_size: 200 }) });
-  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups({ page_size: 200 }) });
+  const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades({ page_size: 200 }), enabled: canViewRoster });
+  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: canViewRoster });
 
   const filteredGroups = useMemo(() => {
     if (!groups?.results) return [];
@@ -211,13 +219,12 @@ export default function StudentsPage() {
     return groups.results.filter((group) => group.grade === gradeFilter);
   }, [groups, gradeFilter]);
 
-  // --- Query ---
-  const q = useInfiniteQuery({
-    queryKey: ["students", debouncedSearch, statusFilter, gradeFilter, groupFilter, ordering],
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+  // --- Query (real pagination: one page at a time, shareable via ?p=) ---
+  const q = useQuery({
+    queryKey: ["students", pageNum, debouncedSearch, statusFilter, gradeFilter, groupFilter, ordering],
+    queryFn: () =>
       listUsers("STUDENT", {
-        page: pageParam,
+        page: pageNum,
         page_size: PAGE_SIZE,
         search: debouncedSearch || undefined,
         is_active: statusFilter === "active" ? true : statusFilter === "inactive" ? false : undefined,
@@ -225,24 +232,28 @@ export default function StudentsPage() {
         group: groupFilter || undefined,
         ordering,
       }),
-    getNextPageParam: (lastPage, allPages) => lastPage.next ? allPages.length + 1 : undefined,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    enabled: canViewRoster,
   });
 
   const allItems = useMemo(
-    () => (q.data?.pages ?? []).flatMap((page) => page.results ?? []) as unknown as StudentRow[],
+    () => (q.data?.results ?? []) as unknown as StudentRow[],
     [q.data]
   );
 
-  const totalCount = q.data?.pages?.[0]?.count ?? 0;
-  const remainingCount = Math.max(0, totalCount - allItems.length);
-  const isRefreshing = q.isFetching && !q.isFetchingNextPage;
+  const totalCount = q.data?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const isRefreshing = q.isFetching && !q.isLoading;
 
   const loadedActiveCount = useMemo(() => allItems.filter((s) => s.is_active).length, [allItems]);
   const loadedInactiveCount = allItems.length - loadedActiveCount;
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["students"] });
+
+  useEffect(() => {
+    if (!q.isLoading && totalCount > 0 && pageNum > totalPages) setPage(String(totalPages));
+  }, [pageNum, totalPages, totalCount, q.isLoading, setPage]);
 
   // --- Actions ---
   function clearFilters() {
@@ -251,6 +262,7 @@ export default function StudentsPage() {
     setStatusFilter("");
     setGradeFilter("");
     setGroupFilter("");
+    setPage("1");
   }
 
   const hasActiveFilter = !!searchUrl || statusFilter !== "" || gradeFilter !== "" || groupFilter !== "";
@@ -391,6 +403,24 @@ export default function StudentsPage() {
         : `${formatNumber(totalCount)} طالب مسجل`
       : "إدارة الطلاب وبياناتهم الأكاديمية وأولياء أمورهم";
 
+  if (!canViewRoster) {
+    return (
+      <PageShell
+        title="الطلاب"
+        isError
+        errorMessage={
+          role === "TEACHER"
+            ? "قائمة طلاب المدرسة كاملة متاحة للإدارة فقط. افتح ملف طالب محدد من فصلك أو من نتائج امتحانك."
+            : "هذا القسم متاح فقط لمالك المؤسسة والمسؤولين."
+        }
+        isEmpty={false}
+        isLoading={false}
+      >
+        {null}
+      </PageShell>
+    );
+  }
+
   // --- Render ---
   return (
     <>
@@ -411,7 +441,7 @@ export default function StudentsPage() {
                   <Upload size={14} className="me-1.5" /> استيراد
                 </Button>
               </Link>
-              <Button onClick={() => setCreateOpen(true)} block>
+              <Button onClick={() => setCreateOpen(true)} block className="flex-1 sm:flex-none">
                 <span className="me-1.5 text-lg leading-none">+</span> إضافة طالب
               </Button>
             </div>
@@ -420,28 +450,28 @@ export default function StudentsPage() {
         searchable
         searchValue={searchInput}
         searchPlaceholder="ابحث بالاسم أو رقم الجوال أو البريد أو كود الطالب..."
-        onSearchChange={setSearchInput}
+        onSearchChange={(v) => { setSearchInput(v); setPage("1"); }}
         filters={[
           {
             key: "grade",
             label: "الصف الدراسي",
             value: gradeFilter,
             options: (grades?.results ?? []).map((g) => ({ value: g.id, label: g.name })),
-            onChange: (v) => { setGradeFilter(v); setGroupFilter(""); },
+            onChange: (v) => { setGradeFilter(v); setGroupFilter(""); setPage("1"); },
           },
           {
             key: "group",
             label: "المجموعة",
             value: groupFilter,
             options: filteredGroups.map((g) => ({ value: g.id, label: g.name })),
-            onChange: setGroupFilter,
+            onChange: (v) => { setGroupFilter(v); setPage("1"); },
           },
           {
             key: "status",
             label: "حالة الحساب",
             value: statusFilter,
             options: [{ value: "active", label: "نشط" }, { value: "inactive", label: "معطّل" }],
-            onChange: setStatusFilter,
+            onChange: (v) => { setStatusFilter(v); setPage("1"); },
           },
         ]}
         hasActiveFilter={hasActiveFilter}
@@ -451,7 +481,7 @@ export default function StudentsPage() {
         errorMessage="تعذّر تحميل بيانات الطلاب."
         onRetry={() => q.refetch()}
         isEmpty={!q.isLoading && totalCount === 0}
-        emptyIcon="🎓"
+        emptyIcon="👥"
         emptyTitle={hasActiveFilter ? "لا توجد نتائج مطابقة" : "ابدأ بإضافة الطلاب"}
         emptyDescription={hasActiveFilter ? "لم نعثر على طلاب بهذه المواصفات. جرّب تعديل البحث." : "أضف الطلاب يدويًا أو استورد بياناتهم من ملف Excel."}
         emptyAction={
@@ -461,13 +491,25 @@ export default function StudentsPage() {
             <Button onClick={() => setCreateOpen(true)}>+ إضافة أول طالب</Button>
           ) : undefined
         }
+        pagination={
+          totalPages > 1
+            ? {
+                page: pageNum,
+                totalPages,
+                totalItems: totalCount,
+                pageSize: PAGE_SIZE,
+                onPageChange: (p) => setPage(String(p)),
+                isLoading: q.isFetching,
+              }
+            : undefined
+        }
       >
         {/* 🌟 Overview Cards (مطابقة لصفحة الفريق) */}
-        <section aria-label="ملخص الطلاب" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 mb-2">
-          <MetricCard label="إجمالي النتائج" value={totalCount} description="عدد الطلاب المطابقين للفلاتر" icon="🎓" accent="blue" />
-          <MetricCard label="تم تحميلهم" value={allItems.length} description="الطلاب المحمّلون حاليًا" icon="📋" accent="green" />
-          <MetricCard label="حسابات نشطة" value={loadedActiveCount} description="من الطلاب المحمّلين حاليًا" icon="✓" accent="violet" />
-          <MetricCard label="حسابات معطّلة" value={loadedInactiveCount} description="من الطلاب المحمّلين حاليًا" icon="⏸" accent="amber" />
+        <section aria-label="ملخص الطلاب" className="mb-2 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+          <MetricCard label="إجمالي النتائج" value={totalCount} description="عدد الطلاب المطابقين للفلاتر" icon="◉" accent="blue" />
+          <MetricCard label="في هذه الصفحة" value={allItems.length} description={`صفحة ${formatNumber(pageNum)} من ${formatNumber(totalPages)}`} icon="≡" accent="green" />
+          <MetricCard label="حسابات نشطة" value={loadedActiveCount} description="في هذه الصفحة فقط" icon="✓" accent="violet" />
+          <MetricCard label="حسابات معطّلة" value={loadedInactiveCount} description="في هذه الصفحة فقط" icon="—" accent="amber" />
         </section>
 
         {/* Table Header */}
@@ -631,7 +673,7 @@ export default function StudentsPage() {
                 <p className="text-xs text-ink-400">
                   عرض <span className="font-semibold text-ink">{formatNumber(allItems.length)}</span> من <span className="font-semibold text-ink">{formatNumber(totalCount)}</span> طالب
                 </p>
-                {q.hasNextPage && <span className="text-xs text-ink-400">توجد نتائج إضافية</span>}
+                {totalPages > 1 && <span className="text-xs text-ink-400">صفحة {formatNumber(pageNum)} من {formatNumber(totalPages)}</span>}
               </div>
             </div>
 
@@ -704,22 +746,6 @@ export default function StudentsPage() {
               })}
             </ul>
           </>
-        )}
-
-        {/* Load More */}
-        {!q.isLoading && q.hasNextPage && (
-          <div className="flex flex-col items-center gap-3 py-4 mt-4">
-            <Button variant="secondary" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage || q.isPlaceholderData}>
-              {q.isFetchingNextPage ? (
-                <><span className="me-2 inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> جارٍ تحميل المزيد...</>
-              ) : (
-                `عرض المزيد (${formatNumber(remainingCount)} متبقٍ)`
-              )}
-            </Button>
-            <p className="text-xs text-ink-400">
-              تم تحميل {formatNumber(allItems.length)} من {formatNumber(totalCount)} طالب
-            </p>
-          </div>
         )}
 
         {/* Background Refresh Error */}

@@ -2,19 +2,27 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { ContentForm } from "@/components/content/ContentForm";
 import { Button } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/PageShell";
 import {
   createContent,
+  type ContentType,
   type UploadProgress,
 } from "@/lib/api/content";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { ContentFormValues } from "@/lib/validation/schemas";
 
-export default function NewContentPage() {
+const PRESELECTABLE_TYPES: ContentType[] = ["PDF", "TEXT", "EXTERNAL_LINK"];
+
+function NewContentForm() {
+  const searchParams = useSearchParams();
+  const typeParam = searchParams.get("type") as ContentType | null;
+  const initialContentType =
+    typeParam && PRESELECTABLE_TYPES.includes(typeParam) ? typeParam : undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
   const canWrite = useCanWriteContent();
@@ -69,8 +77,17 @@ export default function NewContentPage() {
         <ContentForm
           onSubmit={handleCreate}
           onCancel={() => router.push("/content")}
+          initialContentType={initialContentType}
         />
       </div>
     </PageShell>
+  );
+}
+
+export default function NewContentPage() {
+  return (
+    <Suspense>
+      <NewContentForm />
+    </Suspense>
   );
 }

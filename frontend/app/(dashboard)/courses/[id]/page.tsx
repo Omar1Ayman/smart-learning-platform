@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -283,7 +284,7 @@ export default function CourseDetailPage({
                   >
                     {a.title}
                   </Link>
-                  <p className="mt-0.5 text-xs text-ink-400">{a.status}</p>
+                  <p className="mt-0.5 text-xs text-ink-400">{statusLabelAr(a.status)}</p>
                 </div>
               </li>
             ))}

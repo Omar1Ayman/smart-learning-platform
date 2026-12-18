@@ -117,7 +117,7 @@ export function TermTransitionModal({
 
         {/* Warning */}
         <div className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs text-ink-700">
-          ℹ️ سيتم إنهاء التسجيل الحالي (COMPLETED) وإنشاء تسجيل جديد في
+          سيتم إنهاء التسجيل الحالي (يُعلَّم كمكتمل) وإنشاء تسجيل جديد في
           الترم والمجموعة الجديدة. السجل السابق محفوظ.
         </div>
 

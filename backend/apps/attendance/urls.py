@@ -1,13 +1,13 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views_my import ExcuseListView, ExcuseReviewView, MyAttendanceView
 from .views import (
     AttendanceSessionViewSet,
     GroupScheduleViewSet,
     LookupStudentByCodeView,
     MarkQRView,
 )
+from .views_my import ExcuseListView, ExcuseReviewView, MyAttendanceView
 
 router = DefaultRouter()
 router.register(

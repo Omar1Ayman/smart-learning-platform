@@ -2,8 +2,8 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.viewsets import ReadOnlyModelViewSet
 from rest_framework.views import APIView
+from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 
@@ -32,6 +32,16 @@ class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelView
         qs = Notification.objects.filter(user=self.request.user)
 
         # Batch 12: type__in filter (comma-separated list).
+        is_read = self.request.query_params.get("is_read")
+        if is_read is not None:
+            lowered = is_read.strip().lower()
+            if lowered in ("true", "1", "yes"):
+                qs = qs.filter(is_read=True)
+            elif lowered in ("false", "0", "no"):
+                qs = qs.filter(is_read=False)
+        single_type = self.request.query_params.get("type")
+        if single_type:
+            qs = qs.filter(type=single_type)
         type_in = self.request.query_params.get("type__in")
         if type_in:
             types = [t.strip() for t in type_in.split(",") if t.strip()]
@@ -47,6 +57,7 @@ class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelView
         if not n.is_read:
             n.is_read = True
             n.save(update_fields=["is_read"])
+            _sync_announcement_read(request.user, [n])
         return Response(self.get_serializer(n).data)
 
     @action(detail=True, methods=["post"], url_path="mark_unread")
@@ -61,7 +72,12 @@ class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelView
     @action(detail=False, methods=["post"])
     def mark_all_read(self, request):
         """Mark every unread notification as read."""
+        unread = list(
+            Notification.objects.filter(user=request.user, is_read=False)
+            .values("type", "link")
+        )
         count = Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        _sync_announcement_read(request.user, unread)
         return Response({"marked_read": count})
 
     @action(detail=False, methods=["get"])
@@ -155,3 +171,26 @@ class NotificationPreferenceView(TenantContextMixin, APIView):
             pref.muted_types = [m for m in muted if m in valid][:30]
         pref.save()
         return Response(self._row(pref))
+
+
+def _sync_announcement_read(user, notifications):
+    """Reading an ANNOUNCEMENT bell item also marks the announcement
+    itself read, so bell badge and messages badge never disagree."""
+    import re
+
+    from django.utils import timezone
+
+    from apps.messaging.models import AnnouncementRecipient
+
+    ids = []
+    for n in notifications:
+        ntype = n["type"] if isinstance(n, dict) else n.type
+        link = n["link"] if isinstance(n, dict) else n.link
+        if ntype == Notification.Type.ANNOUNCEMENT:
+            m = re.match(r"^/messages\?announcement=([0-9a-fA-F-]{36})$", link or "")
+            if m:
+                ids.append(m.group(1))
+    if ids:
+        AnnouncementRecipient.objects.filter(
+            user=user, announcement_id__in=ids, read_at__isnull=True
+        ).update(read_at=timezone.now())

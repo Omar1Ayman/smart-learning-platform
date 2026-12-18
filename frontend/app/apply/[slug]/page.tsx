@@ -1,86 +1,244 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, ClipboardList, GraduationCap, PhoneCall, SearchCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { apiMessage } from "@/lib/api/campus";
 import { admissionStatus, applyAdmission } from "@/lib/api/phase2";
+import { fetchPublicSchool, type PublicSchool } from "@/lib/api/publicSite";
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const BENEFITS = [
+  { icon: ClipboardList, title: "طلب واحد واضح", text: "بيانات الطالب وولي الأمر والصف المطلوب في نموذج واحد، دون زيارة المدرسة أولًا." },
+  { icon: SearchCheck, title: "رقم متابعة", text: "تستلم رقم متابعة فور الإرسال لتعرف حالة الطلب في أي وقت برقم هاتفك." },
+  { icon: PhoneCall, title: "تواصل من الإدارة", text: "تراجع إدارة المدرسة الطلب وتتواصل معك عند القبول أو الحاجة لاستكمال بيانات." },
+];
 
 export default function ApplyPage() {
   const params = useParams();
   const slug = String(params?.slug ?? "");
+  const [school, setSchool] = useState<PublicSchool | null>(null);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState("");
+  const [done, setDone] = useState<{ code: string; student: string } | null>(null);
   const [f, setF] = useState({
     student_name: "", guardian_name: "", guardian_phone: "",
-    guardian_email: "", notes: "",
+    guardian_email: "", desired_grade: "", notes: "",
   });
   const [track, setTrack] = useState({ code: "", phone: "" });
   const [trackResult, setTrackResult] = useState("");
+  const [trackErr, setTrackErr] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    fetchPublicSchool(slug).then((s) => live && setSchool(s)).catch(() => {});
+    return () => { live = false; };
+  }, [slug]);
+
+  const brand = school && HEX.test(school.primary_color) ? school.primary_color : "#0e7c86";
+  const schoolName = school?.name || "المدرسة";
 
   const apply = useMutation({
-    mutationFn: () => applyAdmission(slug, f),
+    mutationFn: () => applyAdmission(slug, {
+      student_name: f.student_name.trim(),
+      guardian_name: f.guardian_name.trim(),
+      guardian_phone: f.guardian_phone.trim(),
+      guardian_email: f.guardian_email.trim(),
+      desired_grade: f.desired_grade.trim(),
+      notes: f.notes.trim(),
+    }),
     onSuccess: (d) => {
       setErr("");
-      setDone(`تم استلام طلب الالتحاق. رقم المتابعة: ${d.tracking_code} — احتفظ به لمتابعة حالة الطلب.`);
+      setDone({ code: d.tracking_code, student: f.student_name.trim() });
+      setTrack({ code: d.tracking_code, phone: f.guardian_phone.trim() });
     },
-    onError: (e) => setErr(apiMessage(e, "تعذّر إرسال الطلب. تأكد من البيانات وحاول مرة أخرى.")),
+    onError: (e) => {
+      const msg = apiMessage(e, "تعذّر إرسال الطلب. تأكد من البيانات وحاول مرة أخرى.");
+      // Duplicate-application UX: say what to do next instead of a raw error.
+      setErr(
+        /duplicate|already|موجود|مكرر|سابق/i.test(msg)
+          ? "يبدو أن هناك طلبًا سابقًا بنفس البيانات. لا ترسل طلبًا جديدًا — تابع حالة الطلب السابق برقم المتابعة ورقم الهاتف في قسم المتابعة أسفل الصفحة، أو تواصل مع إدارة المدرسة."
+          : msg,
+      );
+    },
   });
   const check = useMutation({
     mutationFn: () => admissionStatus(track.code.trim(), track.phone.trim()),
     onSuccess: (d) => {
-      setErr("");
+      setTrackErr("");
       setTrackResult(`${d.school} — طلب ${d.student_name}: ${d.status_label}`);
     },
-    onError: (e) => setErr(apiMessage(e, "لم يُعثر على طلب بهذه البيانات.")),
+    onError: (e) => {
+      setTrackResult("");
+      setTrackErr(apiMessage(e, "لم يُعثر على طلب بهذه البيانات. تأكد من رقم المتابعة ورقم الهاتف المستخدم في الطلب."));
+    },
   });
 
+  const canSubmit =
+    !apply.isPending && !done &&
+    f.student_name.trim().length >= 2 &&
+    f.guardian_name.trim().length >= 2 &&
+    f.guardian_phone.trim().length >= 7;
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-bold">طلب التحاق</h1>
-      <p className="mt-1 text-sm text-ink-500">
-        املأ بيانات الطالب وولي الأمر، وستتواصل معك إدارة المدرسة بعد مراجعة الطلب.
-      </p>
-      {err && <div className="mt-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{err}</div>}
-      {done && <div className="mt-4 rounded-xl border border-success/30 bg-success/10 p-3 text-sm">{done}</div>}
-
-      <form className="mt-6 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2"
-        onSubmit={(e) => { e.preventDefault(); apply.mutate(); }}>
-        <Input label="اسم الطالب" required value={f.student_name}
-          onChange={(e) => setF({ ...f, student_name: e.target.value })} />
-        <Input label="اسم ولي الأمر" required value={f.guardian_name}
-          onChange={(e) => setF({ ...f, guardian_name: e.target.value })} />
-        <Input label="رقم هاتف ولي الأمر" required value={f.guardian_phone}
-          onChange={(e) => setF({ ...f, guardian_phone: e.target.value })} />
-        <Input label="البريد الإلكتروني (اختياري)" type="email" value={f.guardian_email}
-          onChange={(e) => setF({ ...f, guardian_email: e.target.value })} />
-        <Input label="ملاحظات (الصف المطلوب، أي تفاصيل)" value={f.notes}
-          onChange={(e) => setF({ ...f, notes: e.target.value })} />
-        <div className="flex items-end">
-          <Button type="submit" disabled={apply.isPending || !f.student_name.trim() || !f.guardian_name.trim() || f.guardian_phone.trim().length < 7}>
-            إرسال طلب الالتحاق
-          </Button>
-        </div>
-      </form>
-
-      <section className="mt-6 rounded-xl border border-line bg-paper-elevated p-4">
-        <h2 className="font-bold">متابعة طلب سابق</h2>
-        <form className="mt-3 grid gap-3 sm:grid-cols-3"
-          onSubmit={(e) => { e.preventDefault(); check.mutate(); }}>
-          <Input label="رقم المتابعة" value={track.code}
-            onChange={(e) => setTrack({ ...track, code: e.target.value })} />
-          <Input label="رقم هاتف ولي الأمر" value={track.phone}
-            onChange={(e) => setTrack({ ...track, phone: e.target.value })} />
-          <div className="flex items-end">
-            <Button type="submit" variant="secondary" disabled={check.isPending || !track.code.trim() || !track.phone.trim()}>
-              عرض الحالة
-            </Button>
+    <main className="min-h-screen bg-paper text-ink">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
+          <Link href={`/s/${slug}`} className="flex min-w-0 items-center gap-3">
+            <PlatformLogo logoUrl={school?.logo_url} primaryColor={brand} size={40} />
+            <span className="truncate font-display text-lg font-bold">{schoolName}</span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
+            <Link href={`/s/${slug}`} className="hidden text-sm font-medium text-ink-600 hover:text-ink sm:inline">
+              صفحة المدرسة
+            </Link>
           </div>
-        </form>
-        {trackResult && <p className="mt-3 text-sm font-bold">{trackResult}</p>}
-      </section>
+        </div>
+        <div className="h-1" style={{ background: brand }} aria-hidden="true" />
+      </header>
+
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-14">
+        {/* Benefits / branding side — the form is never lonely */}
+        <aside className="order-2 lg:order-1">
+          <div className="rounded-3xl p-7 text-white lg:sticky lg:top-24" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${brand} 135%)` }}>
+            <GraduationCap size={36} aria-hidden="true" />
+            <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
+              الالتحاق بـ{schoolName}
+            </h2>
+            {school?.tagline && <p className="mt-2 leading-7 text-white/80">{school.tagline}</p>}
+            <ul className="mt-7 space-y-5">
+              {BENEFITS.map((b) => (
+                <li key={b.title} className="flex gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
+                    <b.icon size={19} aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block font-bold">{b.title}</span>
+                    <span className="mt-0.5 block text-sm leading-6 text-white/75">{b.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {(school?.phone || school?.contact_email) && (
+              <p className="mt-7 border-t border-white/15 pt-5 text-sm text-white/80">
+                للاستفسار:{" "}
+                {school.phone && <bdi dir="ltr">{school.phone}</bdi>}
+                {school.phone && school.contact_email && " · "}
+                {school.contact_email && <bdi dir="ltr">{school.contact_email}</bdi>}
+              </p>
+            )}
+          </div>
+        </aside>
+
+        <section className="order-1 lg:order-2">
+          <h1 className="font-display text-3xl font-extrabold">طلب التحاق</h1>
+          <p className="mt-2 leading-7 text-ink-500">
+            املأ بيانات الطالب وولي الأمر والصف المطلوب، وستتواصل معك إدارة {schoolName} بعد مراجعة الطلب.
+            الحقول المعلّمة بـ <span className="font-bold text-danger">*</span> إلزامية.
+          </p>
+
+          {err && (
+            <div className="mt-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-7 text-danger" role="alert">
+              {err}
+            </div>
+          )}
+
+          {done ? (
+            <div className="mt-6 rounded-2xl border border-success/30 bg-success/10 p-6 text-center">
+              <CheckCircle2 size={44} className="mx-auto text-success" aria-hidden="true" />
+              <h2 className="mt-3 font-display text-xl font-bold">تم استلام طلب {done.student}</h2>
+              <p className="mt-2 text-sm leading-7 text-ink-600">
+                احتفظ برقم المتابعة التالي — ستحتاجه مع رقم هاتف ولي الأمر لمعرفة حالة الطلب.
+                لا ترسل الطلب مرة أخرى؛ التكرار قد يؤخر المراجعة.
+              </p>
+              <p dir="ltr" className="mx-auto mt-4 w-fit rounded-xl bg-paper-elevated px-5 py-3 font-mono text-lg font-bold tracking-wider">
+                {done.code}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                className="mt-5"
+                onClick={() => {
+                  setDone(null);
+                  setF({ student_name: "", guardian_name: "", guardian_phone: "", guardian_email: "", desired_grade: "", notes: "" });
+                }}
+              >
+                إرسال طلب لطالب آخر
+              </Button>
+            </div>
+          ) : (
+            <form
+              className="mt-6 grid gap-4 rounded-2xl border border-line bg-paper-elevated p-5 sm:grid-cols-2 sm:p-6"
+              onSubmit={(e) => { e.preventDefault(); if (canSubmit) apply.mutate(); }}
+            >
+              <Input label="اسم الطالب" required value={f.student_name} autoComplete="name"
+                onChange={(e) => setF({ ...f, student_name: e.target.value })} />
+              <Input label="اسم ولي الأمر" required value={f.guardian_name}
+                onChange={(e) => setF({ ...f, guardian_name: e.target.value })} />
+              <Input label="رقم هاتف ولي الأمر" required type="tel" dir="ltr" autoComplete="tel"
+                placeholder="+966 5X XXX XXXX"
+                hint="سيُستخدم للتواصل معك ولمتابعة حالة الطلب."
+                value={f.guardian_phone}
+                onChange={(e) => setF({ ...f, guardian_phone: e.target.value })} />
+              <Input label="البريد الإلكتروني (اختياري)" type="email" dir="ltr" autoComplete="email"
+                value={f.guardian_email}
+                onChange={(e) => setF({ ...f, guardian_email: e.target.value })} />
+              {school && school.classes.length > 0 ? (
+                <Select
+                  label="الصف المطلوب"
+                  placeholder="اختر الصف المطلوب"
+                  value={f.desired_grade}
+                  onChange={(e) => setF({ ...f, desired_grade: e.target.value })}
+                  options={school.classes.map((c) => ({ value: c, label: c }))}
+                />
+              ) : (
+                <Input label="الصف المطلوب (اختياري)" placeholder="مثال: الصف الأول الابتدائي"
+                  value={f.desired_grade}
+                  onChange={(e) => setF({ ...f, desired_grade: e.target.value })} />
+              )}
+              <Input label="ملاحظات (اختياري)" placeholder="أي تفاصيل تريد إخبار الإدارة بها"
+                value={f.notes}
+                onChange={(e) => setF({ ...f, notes: e.target.value })} />
+              <div className="sm:col-span-2">
+                <Button type="submit" disabled={!canSubmit} className="h-12 w-full text-base font-bold">
+                  {apply.isPending ? "جارٍ إرسال الطلب..." : "إرسال طلب الالتحاق"}
+                </Button>
+                <p className="mt-3 text-center text-xs leading-6 text-ink-400">
+                  بإرسال الطلب أنت توافق على أن تتواصل معك إدارة المدرسة بخصوص الالتحاق.
+                </p>
+              </div>
+            </form>
+          )}
+
+          <section className="mt-6 rounded-2xl border border-line bg-paper-elevated p-5 sm:p-6">
+            <h2 className="font-display text-lg font-bold">متابعة طلب سابق</h2>
+            <p className="mt-1 text-sm text-ink-500">أدخل رقم المتابعة ورقم هاتف ولي الأمر المستخدم في الطلب.</p>
+            <form
+              className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+              onSubmit={(e) => { e.preventDefault(); check.mutate(); }}
+            >
+              <Input label="رقم المتابعة" dir="ltr" value={track.code}
+                onChange={(e) => setTrack({ ...track, code: e.target.value })} />
+              <Input label="رقم هاتف ولي الأمر" type="tel" dir="ltr" value={track.phone}
+                onChange={(e) => setTrack({ ...track, phone: e.target.value })} />
+              <Button type="submit" variant="secondary" disabled={check.isPending || !track.code.trim() || !track.phone.trim()}>
+                {check.isPending ? "جارٍ البحث..." : "عرض الحالة"}
+              </Button>
+            </form>
+            {trackErr && <p className="mt-3 text-sm text-danger" role="alert">{trackErr}</p>}
+            {trackResult && (
+              <p className="mt-3 rounded-xl bg-paper-muted px-4 py-3 text-sm font-bold" role="status">{trackResult}</p>
+            )}
+          </section>
+        </section>
+      </div>
     </main>
   );
 }

@@ -226,7 +226,7 @@ export function BulkGradingModal({
               onChange={(e) => setFinalize(e.target.checked)}
               className="w-4 h-4 accent-ink"
             />
-            إنهاء التصحيح تلقائيًا للمحاولات المكتملة (تتحول إلى GRADED)
+            إنهاء التصحيح تلقائيًا للمحاولات المكتملة (تتحول إلى «مصححة»)
           </label>
           <FormFooter
             isSubmitting={submitMutation.isPending}

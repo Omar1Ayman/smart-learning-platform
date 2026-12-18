@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -348,7 +349,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate text-ink">{a.title}</p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {a.attempts_count} محاولة · {a.status}
+                    {a.attempts_count} محاولة · {statusLabelAr(a.status)}
                   </p>
                 </div>
                 <div className="flex gap-2">

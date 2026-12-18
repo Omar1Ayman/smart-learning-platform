@@ -1,4 +1,5 @@
 "use client";
+import { roleLabel, statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -12,13 +13,6 @@ import { useAuthStore } from "@/lib/auth/store";
 import { userContactLabel, userDisplayName, userInitial } from "@/lib/utils/identity";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 
-const ROLE_LABEL: Record<string, string> = {
-  OWNER: "مالك المؤسسة",
-  ADMIN: "مسؤول",
-  TEACHER: "معلّم",
-  STUDENT: "طالب",
-  PARENT: "ولي أمر",
-};
 
 export default function ProfilePage() {
   const queryClient = useQueryClient();
@@ -87,7 +81,7 @@ export default function ProfilePage() {
             
             <div className="mt-4 flex flex-col items-center gap-2">
               <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent-dark">
-                {ROLE_LABEL[data.role] ?? data.role}
+                {roleLabel(data.role)}
               </span>
               {data.tenant_name && (
                 <span className="rounded-full bg-ink-50 px-3 py-1 text-xs font-medium text-ink-700">
@@ -270,7 +264,7 @@ function TeacherContext({ userId }: { userId: string }) {
               <li key={a.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate text-ink">{a.title}</p>
-                  <p className="mt-0.5 text-xs text-ink-400">{a.status === "PUBLISHED" ? "منشور" : a.status === "DRAFT" ? "مسودة" : a.status}</p>
+                  <p className="mt-0.5 text-xs text-ink-400">{statusLabelAr(a.status)}</p>
                 </div>
                 <Link href={`/assessments/${a.id}/results`}><Button variant="ghost" className="text-xs">النتائج</Button></Link>
               </li>

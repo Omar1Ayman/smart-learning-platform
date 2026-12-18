@@ -149,8 +149,17 @@ def _active_students_for_group(session: AttendanceSession):
     )
 
 
+def _guard_not_past(session: AttendanceSession) -> None:
+    if session.date < dj_tz.localdate():
+        raise ValidationError(
+            "لا يمكن فتح جلسة حضور بتاريخ ماضٍ (أمس أو قبل) — "
+            "أنشئ جلسة بتاريخ اليوم أو راجع الإدارة لتصحيح السجل."
+        )
+
+
 @transaction.atomic
 def open_session(session: AttendanceSession, *, by_user) -> AttendanceSession:
+    _guard_not_past(session)
     if session.status == AttendanceSession.Status.OPEN:
         return session
     if session.status not in (
@@ -245,6 +254,7 @@ def close_session(session: AttendanceSession, *, by_user) -> AttendanceSession:
 
 @transaction.atomic
 def reopen_session(session: AttendanceSession, *, by_user) -> AttendanceSession:
+    _guard_not_past(session)
     if session.status != AttendanceSession.Status.CLOSED:
         raise ValidationError("لا يمكن إعادة فتح جلسة غير مغلقة.")
     session.status = AttendanceSession.Status.OPEN

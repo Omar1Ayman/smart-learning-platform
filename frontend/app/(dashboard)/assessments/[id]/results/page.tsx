@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -352,7 +353,7 @@ function StatusBadge({ status }: { status: string }) {
     VOIDED: { label: "ملغاة", cls: "bg-ink-50 text-ink-400 line-through" },
   };
   const { label, cls } = map[status] ?? {
-    label: status,
+    label: statusLabelAr(status),
     cls: "bg-ink-50 text-ink-400",
   };
   return (

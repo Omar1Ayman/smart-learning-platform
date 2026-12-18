@@ -49,6 +49,28 @@ export default function PlatformDashboardPage() {
         </Link>
       </div>
 
+      {/* New demo leads — the owner's sales inbox, first thing on the page */}
+      {metrics.demo_requests_new > 0 && (
+        <Link
+          href="/platform/demo-requests"
+          className="flex items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-4 transition-colors hover:bg-danger/10"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-danger text-sm font-bold text-white">
+            {metrics.demo_requests_new > 99 ? "99+" : metrics.demo_requests_new}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-base font-bold text-ink">
+              طلبات عرض جديدة بانتظار مراجعتك
+            </span>
+            <span className="mt-0.5 block text-xs text-ink-500">
+              وصلت من صفحة طلب العرض العامة إلى صندوق طلباتك أنت كصاحب منصة — لا
+              تظهر لأي مدرسة. اضغط للمراجعة والتواصل أو التحويل إلى مؤسسة.
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-bold text-danger">فتح الصندوق ←</span>
+        </Link>
+      )}
+
       {/* Exam KPIs — the product's heartbeat */}
       <div>
         <h2 className="mb-2 text-xs font-medium tracking-wide uppercase text-ink-400">
@@ -277,8 +299,13 @@ export default function PlatformDashboardPage() {
         {/* Recent demo requests */}
         <div className="p-5 card">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold font-display text-ink">
-              طلبات عرض جديدة
+            <h2 className="flex items-center gap-2 text-base font-bold font-display text-ink">
+              صندوق طلبات العرض
+              {recentLeads && recentLeads.count > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white">
+                  {recentLeads.count > 99 ? "99+" : recentLeads.count}
+                </span>
+              )}
             </h2>
             <Link href="/platform/demo-requests">
               <Button variant="ghost" className="text-xs">
@@ -287,7 +314,10 @@ export default function PlatformDashboardPage() {
             </Link>
           </div>
           {!recentLeads || recentLeads.results.length === 0 ? (
-            <p className="text-sm text-ink-400">لا توجد طلبات جديدة.</p>
+            <p className="text-sm text-ink-400">
+              لا توجد طلبات جديدة. أي طلب يُرسل من صفحة «اطلب عرضًا توضيحيًا»
+              العامة يصل هنا مباشرة إلى صندوقك كصاحب منصة.
+            </p>
           ) : (
             <ul className="divide-y divide-line">
               {recentLeads.results.slice(0, 5).map((d) => (

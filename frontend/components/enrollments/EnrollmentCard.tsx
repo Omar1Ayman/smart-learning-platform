@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import Link from "next/link";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
@@ -58,7 +59,7 @@ interface EnrollmentCardProps {
 export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
   const status =
     STATUS_META[enrollment.status] ?? {
-      label: enrollment.status,
+      label: statusLabelAr(enrollment.status),
       cls: "bg-ink-50 text-ink-400",
       dot: "bg-ink-400",
     };

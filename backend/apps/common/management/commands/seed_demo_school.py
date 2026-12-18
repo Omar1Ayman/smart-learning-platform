@@ -64,6 +64,7 @@ from apps.messaging.models import Announcement, AnnouncementRecipient, Message, 
 from apps.notifications.models import Notification
 from apps.people.models import Enrollment, TeacherAssignment
 from apps.questions.models import Question, QuestionBank, QuestionOption
+from apps.school_ops.models import Homework, HomeworkSubmission
 from apps.tenants.deletion import delete_tenant_completely
 from apps.tenants.models import Tenant
 from apps.timetable.models import TimetableSlot
@@ -375,6 +376,7 @@ class Command(BaseCommand):
             internal_notes=f"{DEMO_MARKER} — demo tenant, safe to --refresh.",
             trial_ends_at=None,
             settings={
+                "finance_policy": {"currency": "EGP"},
                 "public_site": {
                     "enabled": True,
                     "tagline": "نورٌ يهدي… وعلمٌ يبني المستقبل",
@@ -411,6 +413,7 @@ class Command(BaseCommand):
         self._build_exams(banks)
         self._build_fees()
         self._build_announcements_and_messages()
+        self._build_homework()
         self._build_notifications()
         return tenant
 
@@ -680,34 +683,89 @@ class Command(BaseCommand):
 
     def _build_content(self):
         t = self.tenant
+        # (title, type, course_key, description, body)
         items = [
             ("مذكرة الجبر — الفصل الأول", "TEXT", ("الأول الثانوي", "math"),
-             "شرح مبسط للمعادلات الخطية والدوال مع تدريبات محلولة."),
-            ("شرح مرئي — المعادلات الخطية", "EXTERNAL_LINK", ("الأول الثانوي", "math"), ""),
+             "شرح مبسط للمعادلات الخطية والدوال مع تدريبات محلولة خطوة بخطوة.",
+             "المعادلة الخطية في متغير واحد تُحل بعزل المتغير في طرف واحد.\n"
+             "مثال: 2x + 4 = 10 ← 2x = 6 ← x = 3.\n"
+             "الدالة f(x) = x² - 3x تعني أن كل قيمة لـx تقابلها قيمة واحدة فقط.\n"
+             "تدريب: احسب f(4) ثم تحقق بالتعويض في المعادلة الأصلية."),
+            ("شرح مرئي — المعادلات الخطية", "EXTERNAL_LINK", ("الأول الثانوي", "math"),
+             "فيديو خارجي يشرح حل المعادلات الخطية بأمثلة متدرجة.",
+             "شاهد الشرح ثم حل التدريبات في مذكرة الجبر."),
             ("ملخص قوانين نيوتن الثلاثة", "SUMMARY", ("الأول الثانوي", "physics"),
-             "ملخص من صفحة واحدة لقوانين نيوتن مع أمثلة تطبيقية."),
+             "ملخص من صفحة واحدة لقوانين نيوتن مع أمثلة تطبيقية.",
+             "الأول: الجسم الساكن يبقى ساكنًا ما لم تؤثر عليه قوة محصلة.\n"
+             "الثاني: القوة = الكتلة × العجلة (F = ma).\n"
+             "الثالث: لكل فعل رد فعل مساوٍ في المقدار ومضاد في الاتجاه."),
+            ("شرح درس الحركة — السرعة والعجلة", "LESSON_EXPLANATION",
+             ("الأول الثانوي", "physics"),
+             "شرح درس الحركة: المسافة والإزاحة والسرعة والعجلة.",
+             "السرعة = المسافة ÷ الزمن، ووحدتها متر/ثانية.\n"
+             "العجلة = التغير في السرعة ÷ الزمن.\n"
+             "مثال: سيارة قطعت 100 متر في 20 ثانية، سرعتها 5 م/ث."),
             ("مقدمة في النحو العربي", "TEXT", ("الأول الثانوي", "arabic"),
-             "الجملة الاسمية: المبتدأ والخبر وأنواع الخبر."),
+             "الجملة الاسمية: المبتدأ والخبر وأنواع الخبر.",
+             "في جملة «العلمُ نورٌ»: العلم مبتدأ مرفوع، ونور خبر مرفوع.\n"
+             "الخبر قد يكون مفردًا أو جملة أو شبه جملة."),
             ("ملخص وحدة الخلية", "SUMMARY", ("الأول الثانوي", "biology"),
-             "الخلية وحدة بناء الكائن الحي: الغشاء والسيتوبلازم والنواة."),
+             "الخلية وحدة بناء الكائن الحي: الغشاء والسيتوبلازم والنواة.",
+             "الغشاء الخلوي ينظم دخول المواد وخروجها.\n"
+             "النواة تحمل المادة الوراثية وتتحكم في أنشطة الخلية.\n"
+             "الميتوكوندريا تنتج الطاقة اللازمة للخلية."),
             ("Unit 1 Vocabulary List", "TEXT", ("الأول الإعدادي", "english"),
-             "Key words for Unit 1 with Arabic meanings and examples."),
+             "Key words for Unit 1 with Arabic meanings and examples.",
+             "library = مكتبة — I borrow books from the library.\n"
+             "subject = مادة دراسية — My favourite subject is English.\n"
+             "timetable = جدول حصص — Check your timetable every morning."),
+            ("Present Simple — شرح وتدريبات", "LESSON_EXPLANATION",
+             ("الأول الإعدادي", "english"),
+             "Present simple rules with he/she/it and daily routines.",
+             "She goes to school every day. (he/she/it + verb-s)\n"
+             "They are playing football now. (present continuous)\n"
+             "Write five sentences about your school day."),
             ("تدريبات إضافية — الكسور", "TEXT", ("الخامس الابتدائي", "math"),
-             "عشرون تدريبًا متدرجًا على جمع وطرح الكسور."),
-            ("خريطة مصر الطبيعية — نشاط", "TEXT", ("الأول الإعدادي", "social"),
-             "نشاط تفاعلي لتحديد المظاهر الطبيعية على الخريطة."),
+             "عشرون تدريبًا متدرجًا على جمع وطرح الكسور.",
+             "لجمع كسرين وحّد المقامات أولًا: 1/2 + 1/4 = 2/4 + 1/4 = 3/4.\n"
+             "تدريب: 2/3 - 1/6 = ؟ ثم بسّط الناتج."),
+            ("خريطة مصر الطبيعية — نشاط", "CHAPTER_RESOURCE",
+             ("الأول الإعدادي", "social"),
+             "نشاط تفاعلي لتحديد المظاهر الطبيعية على الخريطة.",
+             "حدد على الخريطة: نهر النيل، البحر الأحمر، البحر المتوسط، "
+             "وصحراء مصر الغربية، ثم اكتب أهمية كل مظهر."),
+            ("ملخص العلوم — المادة وخواصها", "SUMMARY", ("السادس الابتدائي", "science"),
+             "حالات المادة الثلاث وخواص كل حالة بأمثلة من الحياة.",
+             "الصلبة لها شكل وحجم ثابتان، والسائلة لها حجم ثابت وشكل متغير، "
+             "والغازية تنتشر لتملأ الحيز المتاح."),
+            ("مراجعة الكيمياء — مقدمة", "TEXT", ("الثاني الثانوي", "chemistry"),
+             "مدخل لدراسة المادة والتغيرات الكيميائية.",
+             "التغير الكيميائي ينتج مواد جديدة بخواص مختلفة، "
+             "مثل احتراق الورق وصدأ الحديد."),
         ]
-        for title, ctype, course_key, body in items:
+        for title, ctype, course_key, description, body in items:
             course = self.courses[course_key]
             Content.objects.create(
                 tenant=t, title=title, content_type=ctype, course=course,
                 grade=course.grade, subject=course.subject,
                 academic_year=self.year, term=self.term1, is_published=True,
+                description=description,
                 text_body=body,
                 external_url="https://www.khanacademy.org/math/algebra"
                 if ctype == "EXTERNAL_LINK" else "",
                 created_by=self.teachers[course_key[1]],
             )
+        # One unpublished draft so staff screens show the draft state;
+        # students must never see it (is_published=False).
+        draft_course = self.courses[("الأول الثانوي", "math")]
+        Content.objects.create(
+            tenant=t, title="مسودة: تدريبات الهندسة التحليلية", content_type="TEXT",
+            course=draft_course, grade=draft_course.grade,
+            subject=draft_course.subject, academic_year=self.year, term=self.term1,
+            is_published=False, description="مسودة قيد الإعداد — غير منشورة للطلاب.",
+            text_body="تدريبات على الميل والخط المستقيم (قيد المراجعة).",
+            created_by=self.teachers["math"],
+        )
 
     def _build_questions(self):
         t = self.tenant
@@ -989,7 +1047,15 @@ class Command(BaseCommand):
 
     def _announce(self, sender, title, body, audience, recipients, group=None,
                   days_ago=1, read_ratio=0.6):
-        recipients = list({u.id: u for u in recipients if u.id != sender.id}.values())
+        from apps.messaging.views_announcements import audience_allows_role
+
+        recipients = list(
+            {
+                u.id: u
+                for u in recipients
+                if u.id != sender.id and audience_allows_role(audience, u.role)
+            }.values()
+        )
         announcement = Announcement.objects.create(
             tenant=self.tenant, sender=sender, title=title, body=body,
             audience=audience, group=group, recipient_count=len(recipients),
@@ -1007,13 +1073,20 @@ class Command(BaseCommand):
 
     def _build_announcements_and_messages(self):
         t = self.tenant
-        everyone = [self.admin, *self.teachers.values(), *self.students, *self.parents]
         self._announce(
             self.owner, "اجتماع أولياء الأمور الشهري",
             "يسرّ إدارة مدارس النور الأهلية دعوتكم لحضور الاجتماع الشهري "
             "لأولياء الأمور يوم الخميس القادم الساعة الخامسة مساءً في قاعة "
             "المدرسة الرئيسية، لمناقشة نتائج اختبارات الشهر وخطة الأنشطة.",
-            Announcement.Audience.SCHOOL, everyone, days_ago=2,
+            Announcement.Audience.PARENTS, self.parents, days_ago=2,
+        )
+        self._announce(
+            self.owner, "يوم النشاط الرياضي",
+            "يقام يوم النشاط الرياضي يوم الأربعاء القادم في فناء المدرسة، "
+            "والحضور بالزي الرياضي لجميع الطلاب والمعلمين وأولياء الأمور.",
+            Announcement.Audience.SCHOOL,
+            [self.admin, *self.teachers.values(), *self.students, *self.parents],
+            days_ago=1,
         )
         self._announce(
             self.admin, "تذكير: موعد القسط الثاني",
@@ -1035,7 +1108,7 @@ class Command(BaseCommand):
             Announcement.Audience.GROUP, hero_group_students,
             group=self.groups["1ث-أ"], days_ago=1,
         )
-        hero_parents = [self.parents[i // 2] for i in range(6)]
+        hero_parents = list({self.parents[self.students.index(st) // 2].id: self.parents[self.students.index(st) // 2] for st in hero_group_students}.values())
         self._announce(
             self.teachers["math"], "نتائج امتحان الرياضيات الشهري",
             "تم نشر نتائج امتحان الرياضيات الشهري لطلاب الأول الثانوي. "
@@ -1079,6 +1152,33 @@ class Command(BaseCommand):
                 Message.objects.filter(pk=msg.pk).update(created_at=last_at)
             Thread.objects.filter(pk=thread.pk).update(last_message_at=last_at)
 
+
+    def _build_homework(self):
+        t = self.tenant
+        group = self.groups["1ث-أ"]
+        students = self.group_students["1ث-أ"]
+        specs = [
+            ("واجب الرياضيات: حل معادلات الدرجة الثانية", "حل الأسئلة ١ إلى ٥ في صفحة ٤٢ مع خطوات الحل.", "math", 2, 10),
+            ("واجب الفيزياء: قوانين نيوتن", "لخّص قوانين نيوتن الثلاثة مع مثال من الحياة لكل قانون.", "physics", 4, 10),
+            ("واجب اللغة العربية: إعراب وتعبير", "أعرب الجملتين في الكتاب واكتب فقرة عن أهمية القراءة.", "arabic", 6, 20),
+        ]
+        for title, desc, key, days, score in specs:
+            hw = Homework.objects.create(
+                tenant=t, group=group, title=title, description=desc,
+                due_at=self.now + timedelta(days=days), max_score=Decimal(score),
+                status=Homework.Status.PUBLISHED, created_by=self.teachers[key],
+            )
+            for i, student in enumerate(students[:4]):
+                HomeworkSubmission.objects.create(
+                    tenant=t, homework=hw, student=student,
+                    text="إجابة الطالب التجريبية مع خطوات الحل والشرح.",
+                    status=HomeworkSubmission.Status.GRADED if i < 2 else HomeworkSubmission.Status.SUBMITTED,
+                    score=Decimal(score - i) if i < 2 else None,
+                    feedback="عمل جيد، واصل بهذا المستوى." if i < 2 else "",
+                    graded_by=self.teachers[key] if i < 2 else None,
+                    graded_at=self.now if i < 2 else None,
+                )
+
     def _build_notifications(self):
         t = self.tenant
         items = [
@@ -1099,9 +1199,18 @@ class Command(BaseCommand):
             (self.admin, Notification.Type.SYSTEM, "متابعة المصروفات",
              "توجد أقساط أولى متأخرة تحتاج متابعة مع أولياء الأمور."),
         ]
+        links = {
+            Notification.Type.EXAM_GRADED: "/assessments",
+            Notification.Type.EXAM_PUBLISHED: "/assessments",
+            Notification.Type.ANNOUNCEMENT: "/messages",
+            Notification.Type.EXAM_SUBMITTED: "/assessments",
+            Notification.Type.QUESTION_PENDING: "/questions",
+            Notification.Type.SYSTEM: "/fees",
+        }
         for user, ntype, title, message in items:
             Notification.objects.create(
-                user=user, tenant=t, type=ntype, title=title, message=message
+                user=user, tenant=t, type=ntype, title=title, message=message,
+                link=links.get(ntype, "/notifications"),
             )
 
     # ------------------------------------------------------------------

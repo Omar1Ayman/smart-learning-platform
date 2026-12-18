@@ -1,4 +1,5 @@
 "use client";
+import { enumLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -14,7 +15,6 @@ import {
   deleteContent,
   updateContent,
   type ContentItem,
-  type ContentType,
 } from "@/lib/api/content";
 import { getLessonDetail } from "@/lib/api/lessons";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
@@ -22,18 +22,6 @@ import { useAuthStore } from "@/lib/auth/store";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { ContentFormValues } from "@/lib/validation/schemas";
 
-const TYPE_LABEL: Record<ContentType, string> = {
-  PDF: "PDF",
-  VIDEO: "فيديو",
-  IMAGE: "صورة",
-  DOCUMENT: "مستند",
-  EXTERNAL_LINK: "رابط خارجي",
-  TEXT: "نص",
-  BOOK: "كتاب",
-  SUMMARY: "ملخّص",
-  LESSON_EXPLANATION: "شرح درس",
-  CHAPTER_RESOURCE: "مرفق فصل",
-};
 
 export default function LessonDetailPage({
   params,
@@ -198,7 +186,7 @@ async function handleCreate(
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-ink">{c.title}</p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {TYPE_LABEL[c.content_type as ContentType] ?? c.content_type}
+                    {enumLabelAr(c.content_type)}
                     {!c.is_published && " · غير منشور"}
                   </p>
                 </div>

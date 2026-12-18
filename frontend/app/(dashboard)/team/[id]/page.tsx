@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -205,7 +206,7 @@ export default function TeacherDetailPage({
               <ul className="divide-y divide-line">
                 {data.recent_assessments.map((a) => {
                   const meta = ASSESSMENT_STATUS[a.status] ?? {
-                    label: a.status,
+                    label: statusLabelAr(a.status),
                     variant: "neutral" as const,
                   };
                   return (

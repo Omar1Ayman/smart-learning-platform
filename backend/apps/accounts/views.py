@@ -466,8 +466,35 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
                 )
 
         # 5. تقييد الصلاحيات (لغير المالك والمسؤول)
-        if self.request.user.role not in (User.Role.OWNER, User.Role.ADMIN):
-            return qs.filter(id=self.request.user.id)
+        user = self.request.user
+        if user.role == User.Role.TEACHER:
+            # Teacher roster = self + students actively enrolled in a
+            # group/grade they are assigned to (same scope as
+            # StudentDetailView). Never other staff/parents/students.
+            from apps.people.models import Enrollment as _Enr
+            from apps.people.models import TeacherAssignment as _TA
+
+            assignments = _TA.objects.for_tenant(self.request.tenant).filter(teacher=user)
+            narrowed = set(
+                assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
+            )
+            whole_pairs = set(
+                assignments.filter(groups__isnull=True).values_list(
+                    "course__grade_id", "course__academic_year_id"
+                )
+            )
+            scope = Q(group_id__in=narrowed)
+            for grade_id, year_id in whole_pairs:
+                scope |= Q(group__grade_id=grade_id, academic_year_id=year_id)
+            student_ids = (
+                _Enr.objects.for_tenant(self.request.tenant)
+                .filter(status="ACTIVE")
+                .filter(scope)
+                .values_list("student_id", flat=True)
+            ) if (narrowed or whole_pairs) else []
+            return qs.filter(Q(id=user.id) | Q(id__in=student_ids, role=User.Role.STUDENT)).distinct()
+        if user.role not in (User.Role.OWNER, User.Role.ADMIN):
+            return qs.filter(id=user.id)
 
         return qs.distinct()
 

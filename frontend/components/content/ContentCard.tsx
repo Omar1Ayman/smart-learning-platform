@@ -1,4 +1,5 @@
 "use client";
+import { enumLabelAr } from "@/lib/utils/enumLabels";
 
 import Link from "next/link";
 
@@ -22,7 +23,7 @@ const TYPE_META: Record<
     icon: <FileText size={20} />,
     bg: "bg-danger/10",
     text: "text-danger",
-    label: "PDF",
+    label: "ملف PDF",
   },
   VIDEO: {
     icon: <Video size={20} />,
@@ -85,6 +86,8 @@ interface ContentCardProps {
   actions: ActionMenuItem[];
   onOpen?: () => void;
   isOpening?: boolean;
+  /** Seeded demo-school content / explicitly demo-marked item. */
+  isDemo?: boolean;
 }
 
 export function ContentCard({
@@ -92,12 +95,13 @@ export function ContentCard({
   actions,
   onOpen,
   isOpening = false,
+  isDemo = false,
 }: ContentCardProps) {
   const meta = TYPE_META[item.content_type] ?? {
     icon: <FileText size={20} />,
     bg: "bg-ink-50",
     text: "text-ink-700",
-    label: item.content_type,
+    label: enumLabelAr(item.content_type),
   };
 
   const isImage = item.content_type === "IMAGE";
@@ -178,6 +182,11 @@ export function ContentCard({
               >
                 {meta.label}
               </span>
+              {isDemo && (
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent-dark dark:text-accent-light">
+                  محتوى تجريبي للعرض
+                </span>
+              )}
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
                   item.is_published

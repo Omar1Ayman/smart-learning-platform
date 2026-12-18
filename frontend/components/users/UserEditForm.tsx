@@ -1,4 +1,5 @@
 "use client";
+import { roleLabel } from "@/lib/utils/enumLabels";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
@@ -129,13 +130,7 @@ export function UserEditForm({
           {initialValues.role && (
             <p className="mt-1">
               <span className="font-medium">الدور:</span>{" "}
-              {{
-                OWNER: "مالك",
-                ADMIN: "مسؤول",
-                TEACHER: "معلّم",
-                STUDENT: "طالب",
-                PARENT: "ولي أمر",
-              }[initialValues.role] ?? initialValues.role}
+              {roleLabel(initialValues.role)}
             </p>
           )}
           <p className="mt-2 text-ink-400">

@@ -1,4 +1,5 @@
 "use client";
+import { questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -278,7 +279,7 @@ export default function ImportQuestionsPage() {
                             {r.text || "—"}
                           </td>
                           <td className="px-3 py-2 text-ink-400">
-                            {r.question_type}
+                            {questionTypeLabel(r.question_type)}
                           </td>
                           <td className="px-3 py-2">
                             {r.status === "valid" ? (

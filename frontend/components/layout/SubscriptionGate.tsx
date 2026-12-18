@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { LockKeyhole } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
@@ -16,11 +16,24 @@ import { useAuthStore } from "@/lib/auth/store";
  */
 export function SubscriptionGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const subscription = user?.subscription;
 
-  if (!user || user.is_platform_admin || !subscription || subscription.has_access) {
+  // The subscription page itself stays reachable for the school
+  // OWNER/ADMIN when access lapses — it is where they see the plan,
+  // end date and how to renew (billing/me is exempt on the API too).
+  const onSubscriptionPage =
+    pathname === "/subscription" &&
+    (user?.role === "OWNER" || user?.role === "ADMIN");
+  if (
+    !user ||
+    user.is_platform_admin ||
+    !subscription ||
+    subscription.has_access ||
+    onSubscriptionPage
+  ) {
     return <>{children}</>;
   }
 
@@ -67,6 +80,14 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
             : "يرجى التواصل مع إدارة مدرستك، فهي المسؤولة عن تجديد اشتراك المؤسسة مع إدارة المنصة."}
         </p>
         <div className="mt-7 flex flex-col gap-3">
+          {(isOwner || user.role === "ADMIN") && (
+            <Link
+              href="/subscription"
+              className="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-6 py-3 text-sm font-bold text-ink transition-colors hover:bg-paper-muted"
+            >
+              عرض الاشتراك وتاريخ الانتهاء
+            </Link>
+          )}
           {isOwner && (
             <Link
               href="/request-demo"

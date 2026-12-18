@@ -1,4 +1,5 @@
 "use client";
+import { assessmentTypeLabel } from "@/lib/utils/enumLabels";
 
 import Link from "next/link";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
@@ -6,18 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { statusBadgeClass, statusLabel } from "@/lib/api/assessments";
 import type { StaffAssessment } from "@/types";
 
-const TYPE_LABEL: Record<string, string> = {
-  QUIZ: "اختبار قصير",
-  PRACTICE: "تدريب",
-  MONTHLY_EXAM: "امتحان شهري",
-  MIDTERM: "نصف العام",
-  HALF_YEAR_EXAM: "نصف العام",
-  FINAL: "نهائي",
-  END_OF_TERM: "نهاية الترم",
-  END_OF_YEAR: "نهاية العام",
-  MOCK_EXAM: "امتحان تجريبي",
-  ASSIGNMENT: "واجب",
-};
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
@@ -62,8 +51,7 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
             {assessment.title}
           </h3>
           <p className="mt-1 text-xs text-ink-400">
-            {TYPE_LABEL[assessment.assessment_type] ??
-              assessment.assessment_type}
+            {assessmentTypeLabel(assessment.assessment_type)}
             {assessment.created_by_email && (
               <>
                 {" "}

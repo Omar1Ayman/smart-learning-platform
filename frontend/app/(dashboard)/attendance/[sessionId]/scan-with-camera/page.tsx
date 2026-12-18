@@ -209,7 +209,7 @@ export default function CameraScanPage({
                 lastScan.status === "LATE" ? "text-accent" : "text-success"
               }`}
             >
-              {lastScan.status === "LATE" ? "⏰" : "✓"} {lastScan.student_name}
+              {lastScan.student_name}
             </p>
             <p className="mt-1 text-xs text-white/60">
               {lastScan.status === "LATE" ? "متأخر" : "حاضر"} · {lastScan.time}

@@ -11,6 +11,10 @@ import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
 import { verifyTwoFactorLogin } from "@/lib/api/twoFactor";
 import { toastError } from "@/lib/utils/toast";
+import { PlatformLogo } from "@/components/landing/PlatformLogo";
+import { MobileBenefits } from "@/components/landing/MobileBenefits";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+import { ShieldCheck } from "lucide-react";
 
 export default function LoginTwoFactorPage() {
   const router = useRouter();
@@ -18,6 +22,7 @@ export default function LoginTwoFactorPage() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
+  const { branding } = usePlatformBranding();
 
   useEffect(() => {
     if (!pendingToken) router.replace("/login");
@@ -47,8 +52,23 @@ export default function LoginTwoFactorPage() {
   if (!pendingToken) return null;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-4">
-      <div className="card w-full max-w-sm p-8">
+    <main className="grid min-h-screen bg-paper lg:grid-cols-2">
+      <aside className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
+        <Link href="/" className="inline-flex items-center gap-3">
+          <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={42} className="ring-1 ring-white/30" />
+          <span className="font-display text-xl font-bold">{branding.platform_name}</span>
+        </Link>
+        <div className="max-w-md">
+          <ShieldCheck size={40} aria-hidden="true" />
+          <h2 className="mt-4 font-display text-4xl font-bold leading-tight">طبقة حماية إضافية لحسابك.</h2>
+          <p className="mt-4 leading-8 text-white/80">حتى لو عرف أحدهم كلمة المرور، لن يدخل دون رمز تطبيق المصادقة أو رمز استرداد محفوظ لديك.</p>
+        </div>
+        <p className="text-sm text-white/70">اتصال مشفر عبر HTTPS وصلاحيات حسب الدور</p>
+      </aside>
+      <div className="flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm">
+        <MobileBenefits items={["رمز من تطبيق المصادقة يتجدد كل 30 ثانية", "رموز استرداد بديلة عند فقدان الهاتف"]} />
+      <div className="card w-full p-8">
         <h1 className="font-display text-xl font-bold text-ink">التحقق بخطوتين</h1>
         <p className="mt-1 text-sm text-ink-400">
           {useRecovery
@@ -108,6 +128,8 @@ export default function LoginTwoFactorPage() {
             → العودة لتسجيل الدخول
           </Link>
         </form>
+      </div>
+      </div>
       </div>
     </main>
   );

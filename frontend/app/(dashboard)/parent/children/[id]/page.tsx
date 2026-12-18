@@ -1,4 +1,5 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -6,7 +7,6 @@ import { use } from "react";
 import { ProgressSummaryCard } from "@/components/students/ProgressSummaryCard";
 import { PageShell } from "@/components/ui/PageShell";
 import {
-  ATTENDANCE_STATUS_LABEL,
   ATTENDANCE_STATUS_STYLE,
   RELATIONSHIP_LABEL,
   getMyChild,
@@ -272,7 +272,7 @@ function StatCard({
 
 function AttendanceRow({ record }: { record: ParentChildRecentAttendance }) {
   const style = ATTENDANCE_STATUS_STYLE[record.status] ?? "bg-ink-50 text-ink-700";
-  const label = ATTENDANCE_STATUS_LABEL[record.status] ?? record.status;
+  const label = statusLabelAr(record.status);
 
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">

@@ -22,6 +22,10 @@ export interface ListPageFilter {
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
+  /** Label for the empty ("all") option. Pass null for filters that
+   *  always have a value (e.g. sort order) so no bogus "كل الترتيب"
+   *  option is rendered next to the real choices. */
+  allLabel?: string | null;
 }
 
 export interface ListPagePagination {
@@ -174,7 +178,7 @@ const showClearButton =
       >
         {/* ── Tabs ─────────────────────────────────────────── */}
         {tabs && tabs.length > 0 && onTabChange && (
-          <div className="flex flex-wrap gap-2">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible" role="tablist" aria-label="تصفية بالحالة">
             {tabs.map((tab) => {
               const isActive = tab.key === activeTab;
               return (
@@ -183,7 +187,7 @@ const showClearButton =
                   type="button"
                   onClick={() => onTabChange(tab.key)}
                   aria-pressed={isActive}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 ${
                     isActive
                       ? "bg-ink text-white dark:bg-accent dark:text-[#111827]"
                       : "bg-paper-muted text-ink hover:bg-paper-elevated"
@@ -209,9 +213,9 @@ const showClearButton =
 
         {/* ── Toolbar: search + filters ────────────────────── */}
         {showToolbar && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             {hasSearch && (
-              <div className="relative min-w-[240px] flex-1">
+              <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
                 <Search
                   size={16}
                   className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-400"
@@ -238,15 +242,17 @@ const showClearButton =
 
             {hasFilters &&
               filters.map((filter) => (
-                <span key={filter.key} className="flex flex-col gap-1">
+                <span key={filter.key} className="flex min-w-0 flex-1 basis-[calc(50%-0.25rem)] flex-col gap-1 sm:flex-none sm:basis-auto">
                 <select
                   value={filter.value}
                   onChange={(e) => filter.onChange(e.target.value)}
-                  className="rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-ink"
+                  className="w-full min-w-0 max-w-full truncate rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-ink sm:w-auto sm:max-w-[220px]"
                   aria-label={filter.label}
                 >
-                  <option value="">كل {filter.label}</option>
-                  {filter.options.map((opt) => (
+                  {filter.allLabel !== null && (
+                    <option value="">{filter.allLabel ?? `كل ${filter.label}`}</option>
+                  )}
+                  {[...new Map(filter.options.map((o) => [o.value, o])).values()].map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

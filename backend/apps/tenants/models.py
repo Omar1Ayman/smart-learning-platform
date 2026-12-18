@@ -30,6 +30,11 @@ def default_tenant_settings() -> dict:
             # Per-school monthly cap on AI-assistant generations (cost guard).
             "monthly_limit": 20,
         },
+        "finance_policy": {
+            # School fee currency (ISO code); fees API reports it on
+            # every row/summary/invoice instead of assuming EGP.
+            "currency": "EGP",
+        },
         "notification_policy": {
             "email_on_exam_publish": True,
             "email_on_result": True,

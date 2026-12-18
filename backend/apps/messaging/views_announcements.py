@@ -28,6 +28,23 @@ from .models import Announcement, AnnouncementRecipient
 
 GROUP_AUDIENCES = ("GROUP", "GROUP_PARENTS", "GROUP_ALL")
 
+# Defensive audience->roles map. Recipient rows are a snapshot, but a bad
+# seed / legacy row must never widen an audience: reads re-check the
+# caller's CURRENT role against the announcement's audience.
+AUDIENCE_ROLES = {
+    "SCHOOL": ("OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"),
+    "STUDENTS": ("STUDENT",),
+    "PARENTS": ("PARENT",),
+    "TEACHERS": ("TEACHER",),
+    "GROUP": ("STUDENT",),
+    "GROUP_PARENTS": ("PARENT",),
+    "GROUP_ALL": ("STUDENT", "PARENT"),
+}
+
+
+def audience_allows_role(audience, role):
+    return role in AUDIENCE_ROLES.get(audience, ())
+
 
 def _name(u):
     return f"{u.first_name} {u.last_name}".strip() or u.email
@@ -126,9 +143,10 @@ class AnnouncementListView(TenantContextMixin, APIView):
     def get(self, request):
         mine = {
             r.announcement_id: r.read_at
-            for r in AnnouncementRecipient.objects.for_tenant(request.tenant).filter(
-                user=request.user
-            )
+            for r in AnnouncementRecipient.objects.for_tenant(request.tenant)
+            .filter(user=request.user)
+            .select_related("announcement")
+            if audience_allows_role(r.announcement.audience, request.user.role)
         }
         qs = (
             Announcement.objects.for_tenant(request.tenant)
@@ -196,10 +214,19 @@ class AnnouncementReadView(TenantContextMixin, APIView):
 
     def post(self, request, pk):
         r = get_object_or_404(
-            AnnouncementRecipient.objects.for_tenant(request.tenant).filter(user=request.user),
+            AnnouncementRecipient.objects.for_tenant(request.tenant)
+            .filter(user=request.user)
+            .select_related("announcement"),
             announcement_id=pk,
         )
+        if not audience_allows_role(r.announcement.audience, request.user.role):
+            return Response({"detail": "غير موجود."}, status=status.HTTP_404_NOT_FOUND)
         if r.read_at is None:
             r.read_at = timezone.now()
             r.save(update_fields=["read_at", "updated_at"])
+        # Keep the bell badge in sync with the messages page.
+        Notification.objects.filter(
+            user=request.user, type=Notification.Type.ANNOUNCEMENT,
+            link=f"/messages?announcement={pk}", is_read=False,
+        ).update(is_read=True)
         return Response({"id": str(pk), "read_at": r.read_at})

@@ -1,4 +1,5 @@
 "use client";
+import { Glyph } from "@/components/ui/Glyph";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -236,7 +237,7 @@ export default function AttendanceKioskPage({
     return (
       <div className="flex min-h-screen items-center justify-center bg-ink-900 p-4 text-white">
         <div className="card max-w-md p-8 text-center">
-          <p className="font-display text-4xl">🔒</p>
+          <Glyph name="🔒" size={40} className="mx-auto text-ink-400" />
           <h1 className="mt-4 font-display text-xl font-bold text-ink">
             الجلسة غير مفتوحة
           </h1>
@@ -314,7 +315,7 @@ export default function AttendanceKioskPage({
           {!feedback ? (
             <div className="flex flex-col items-center gap-6 text-center">
               <div className="flex h-32 w-32 items-center justify-center rounded-full bg-white/5">
-                <span className="font-display text-7xl">📷</span>
+                <Glyph name="📷" size={64} className="text-white/70" />
               </div>
               <div>
                 <h1 className="font-display text-4xl font-bold">امسح بطاقتك</h1>
@@ -330,7 +331,7 @@ export default function AttendanceKioskPage({
             <div
               className={`flex flex-col items-center gap-4 rounded-card border-2 ${feedbackBg} p-12 text-center`}
             >
-              <span className="font-display text-8xl">{feedbackIcon}</span>
+              <Glyph name={feedbackIcon} size={72} className={feedbackColor} />
               <h2 className={`font-display text-3xl font-bold ${feedbackColor}`}>
                 {feedback.title}
               </h2>
@@ -365,7 +366,7 @@ export default function AttendanceKioskPage({
                         : "bg-success/20 text-success"
                     }`}
                   >
-                    <span>{s.status === "LATE" ? "⏰" : "✓"}</span>
+                    <span>{s.status === "LATE" ? "متأخر" : "حاضر"}</span>
                     <span className="font-medium">{s.student_name}</span>
                     <span className="text-[10px] opacity-60">{s.time}</span>
                   </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileQuestion, Home, Mail } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { ContactEmailLink } from "@/components/landing/ContactEmailLink";
 
 export default function NotFound() {
   return (
@@ -45,9 +46,7 @@ export default function NotFound() {
 
         <p className="mt-10 text-sm text-ink-400">
           تحتاج مساعدة؟{" "}
-          <a href="mailto:oa10003000@gmail.com" className="text-brand-teal dark:text-teal-300 font-bold hover:underline">
-            تواصل مع الدعم الفني
-          </a>
+          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-teal dark:text-teal-300 font-bold hover:underline" />
         </p>
       </div>
     </main>

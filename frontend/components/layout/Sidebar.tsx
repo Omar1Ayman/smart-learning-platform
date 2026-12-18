@@ -74,7 +74,10 @@ function createAdminNavigation(canViewReports: boolean): NavGroup[] {
     },
     {
       label: "إعدادات النظام",
-      items: [{ href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> }],
+      items: [
+        { href: "/subscription", label: "الاشتراك والباقة", icon: <Award size={16} /> },
+        { href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> },
+      ],
     },
   ];
 }

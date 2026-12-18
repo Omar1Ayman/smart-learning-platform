@@ -8,7 +8,6 @@ from django.urls import include, path
 from apps.common.views import HealthCheckView
 from apps.tenants.urls import tenant_urlpatterns
 
-
 urlpatterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
 ]

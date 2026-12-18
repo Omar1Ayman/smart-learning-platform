@@ -1,4 +1,5 @@
 "use client";
+import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel, questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -31,18 +32,6 @@ import type {
 } from "@/types";
 import { useState } from "react";
 
-const TYPE_LABEL: Record<string, string> = {
-  QUIZ: "اختبار قصير",
-  PRACTICE: "تدريب",
-  MONTHLY_EXAM: "امتحان شهري",
-  MIDTERM: "نصف العام",
-  HALF_YEAR_EXAM: "نصف العام",
-  FINAL: "نهائي",
-  END_OF_TERM: "نهاية الترم",
-  END_OF_YEAR: "نهاية العام",
-  MOCK_EXAM: "امتحان تجريبي",
-  ASSIGNMENT: "واجب",
-};
 
 const TARGET_LABEL: Record<string, string> = {
   TENANT: "كل المؤسسة",
@@ -85,7 +74,7 @@ export function Step1BasicInfo({ form }: { form: UseFormReturn<WizardBasicInfo> 
           {...register("assessment_type")}
         >
           <option value="">اختر النوع...</option>
-          {Object.entries(TYPE_LABEL).map(([v, l]) => (
+          {ASSESSMENT_TYPE_OPTIONS.map(({ value: v, label: l }) => (
             <option key={v} value={v}>
               {l}
             </option>
@@ -201,7 +190,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
                   <div className="flex-1">
                     <p className="text-sm text-ink">{q?.text ?? "—"}</p>
                     <p className="mt-1 text-xs text-ink-400">
-                      {q?.question_type} · {link.points_override ?? q?.points} نقطة
+                      {questionTypeLabel(q?.question_type)} · {link.points_override ?? q?.points} نقطة
                     </p>
                   </div>
                   <Button variant="ghost" onClick={() => handleRemove(link.id)}>
@@ -247,7 +236,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
                   <div className="flex-1">
                     <p className="text-sm line-clamp-2 text-ink">{q.text}</p>
                     <p className="mt-1 text-xs text-ink-400">
-                      {q.question_type} · {q.points} نقطة
+                      {questionTypeLabel(q.question_type)} · {q.points} نقطة
                     </p>
                   </div>
                   <Button variant="secondary" onClick={() => handleAdd(q.id)}>
@@ -692,7 +681,7 @@ export function Step6Review({
       <div className="p-4 border rounded-lg border-line bg-ink-50/50">
         <p className="text-base font-bold font-display text-ink">{assessment.title}</p>
         <p className="mt-1 text-xs text-ink-400">
-          {TYPE_LABEL[assessment.assessment_type] ?? assessment.assessment_type}
+          {assessmentTypeLabel(assessment.assessment_type)}
         </p>
         {assessment.description && (
           <p className="mt-3 text-sm text-ink-700">{assessment.description}</p>

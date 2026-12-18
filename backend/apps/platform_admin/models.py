@@ -62,7 +62,7 @@ class PlatformBranding(models.Model):
         max_length=320,
         default="الطلاب والمعلمون والامتحانات والحضور والرسوم والإعلانات — منظمة بوضوح لكل دور، من الإدارة إلى ولي الأمر.",
     )
-    contact_email = models.EmailField(blank=True, default="oa10003000@gmail.com")
+    contact_email = models.EmailField(blank=True, default="")
     contact_phone = models.CharField(max_length=30, blank=True, default="")
     announcements = models.JSONField(default=default_announcements, blank=True)
     # Public /about page copy (white-label editable by platform owner).
@@ -84,6 +84,9 @@ class PlatformBranding(models.Model):
 
     class Meta:
         db_table = "platform_branding"
+
+    def __str__(self):
+        return self.platform_name
 
     @classmethod
     def load(cls):

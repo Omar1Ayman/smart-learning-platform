@@ -14,7 +14,7 @@ const STATUS_META: Record<
 > = {
   ACTIVE: { label: "نشطة", cls: "bg-success/10 text-success" },
   CLOSING: { label: "قيد الإغلاق", cls: "bg-accent/20 text-accent-dark" },
-  ARCHIVED: { label: "📦 مؤرشفة", cls: "bg-ink-50 text-ink-400" },
+  ARCHIVED: { label: "مؤرشفة", cls: "bg-ink-50 text-ink-400" },
   DRAFT: { label: "إعداد", cls: "bg-ink-50 text-ink-400" },
 };
 
@@ -103,7 +103,7 @@ export function YearSwitcher() {
   if (role === "STUDENT") return null;
 
   if (isLoading) {
-    return <div className="h-8 w-32 animate-pulse rounded-lg bg-ink-50" />;
+    return <div className="h-8 w-16 animate-pulse rounded-lg bg-ink-50 sm:w-32" />;
   }
 
   const years = (data?.results ?? []).filter((y) => y.status !== "DRAFT");
@@ -113,8 +113,7 @@ export function YearSwitcher() {
     if (!active) return null;
     return (
       <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-2.5 py-1.5">
-        <span className="text-xs text-ink-400" aria-hidden="true">📅</span>
-        <span className="text-sm font-medium text-ink">{active.name}</span>
+        <span className="max-w-[64px] truncate text-sm font-medium text-ink sm:max-w-[120px]">{active.name}</span>
         <span className="hidden rounded-full bg-success/10 px-1.5 py-0.5 sm:inline text-[10px] font-medium text-success">
           {STATUS_META.ACTIVE.label}
         </span>
@@ -128,7 +127,7 @@ export function YearSwitcher() {
         href="/academic-years"
         className="flex items-center gap-1.5 rounded-lg bg-accent/10 px-2.5 py-1.5 text-xs font-medium text-accent-dark transition-colors hover:bg-accent/20"
       >
-        ⚠️ فعّل سنة دراسية أولًا
+        فعّل سنة دراسية أولًا
       </Link>
     );
   }
@@ -139,8 +138,7 @@ export function YearSwitcher() {
     const status = STATUS_META[only.status];
     return (
       <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-2.5 py-1.5">
-        <span className="text-xs text-ink-400">📅</span>
-        <span className="text-sm font-medium text-ink">{only.name}</span>
+        <span className="max-w-[64px] truncate text-sm font-medium text-ink sm:max-w-[120px]">{only.name}</span>
         <span
           className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:inline ${status.cls}`}
         >
@@ -163,8 +161,7 @@ export function YearSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="text-xs text-ink-400">📅</span>
-        <span className="max-w-[120px] truncate font-medium text-ink">
+        <span className="max-w-[64px] truncate font-medium text-ink sm:max-w-[120px]">
           {activeYearName ?? "اختر السنة"}
         </span>
         {currentStatus && (

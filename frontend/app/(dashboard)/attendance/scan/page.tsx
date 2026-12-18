@@ -1,4 +1,5 @@
 "use client";
+import { Glyph } from "@/components/ui/Glyph";
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
@@ -59,7 +60,7 @@ function ScanContent() {
   if (errorMsg) {
     return (
       <div className="card max-w-md p-8 text-center">
-        <p className="font-display text-5xl">⚠️</p>
+        <Glyph name="⚠️" size={48} className="mx-auto text-accent-dark" />
         <h1 className="mt-4 font-display text-xl font-bold text-ink">
           تعذّر التسجيل
         </h1>
@@ -77,9 +78,7 @@ function ScanContent() {
   if (record) {
     return (
       <div className="card max-w-md p-8 text-center">
-        <p className="font-display text-6xl">
-          {record.status === "PRESENT" ? "✅" : "⏰"}
-        </p>
+        <Glyph name={record.status === "PRESENT" ? "✅" : "⏰"} size={56} className="mx-auto text-success" />
         <h1 className="mt-4 font-display text-2xl font-bold text-ink">
           {record.status === "PRESENT" ? "تم تسجيل حضورك" : "تم تسجيلك متأخرًا"}
         </h1>

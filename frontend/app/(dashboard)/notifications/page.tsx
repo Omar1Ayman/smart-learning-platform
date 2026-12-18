@@ -20,7 +20,7 @@ import {
 import { useUrlEnumState } from "@/lib/hooks/useUrlEnumState";
 import { notifPrefs, updateNotifPrefs } from "@/lib/api/phase2";
 import { useUrlState } from "@/lib/hooks/useUrlState";
-import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { toastError, toastInfo, toastSuccess } from "@/lib/utils/toast";
 import type { Notification, NotificationType } from "@/types";
 import { Glyph } from "@/components/ui/Glyph";
 
@@ -42,11 +42,48 @@ const TYPE_META: Record<string, { icon: string; bg: string; text: string; label:
   HOMEWORK_GRADED: { icon: "✅", bg: "bg-success/10", text: "text-success", label: "تم تصحيح واجب" },
   FEE_DUE: { icon: "💰", bg: "bg-accent/10", text: "text-accent-dark", label: "رسوم مستحقة" },
   ADMISSION_UPDATE: { icon: "🎓", bg: "bg-info/10", text: "text-info", label: "طلب التحاق" },
+  MESSAGE: { icon: "💬", bg: "bg-info/10", text: "text-info", label: "رسالة جديدة" },
+  ATTENDANCE: { icon: "🗓️", bg: "bg-accent/10", text: "text-accent-dark", label: "حضور وغياب" },
 };
+
+/** Fallback destination by type when a notification has no (or a stale) link,
+ *  so a click is never dead. Only routes that exist in the dashboard. */
+const TYPE_FALLBACK_LINK: Record<string, string> = {
+  EXAM_PUBLISHED: "/assessments", EXAM_SUBMITTED: "/assessments",
+  EXAM_GRADED: "/assessments", EXAM_REOPENED: "/assessments",
+  QUESTION_APPROVED: "/questions", QUESTION_REJECTED: "/questions",
+  QUESTION_PENDING: "/questions",
+  ENROLLMENT_CREATED: "/enrollments",
+  ABSENCE_ALERT: "/absence-excuses",
+  ANNOUNCEMENT: "/messages", MESSAGE: "/messages",
+  HOMEWORK_NEW: "/homework", HOMEWORK_GRADED: "/homework",
+  FEE_DUE: "/fees", ADMISSION_UPDATE: "/admissions",
+  SYSTEM: "/dashboard",
+};
+const KNOWN_ROUTE_PREFIXES = [
+  "/dashboard", "/assessments", "/results", "/exam", "/questions", "/banks",
+  "/homework", "/fees", "/messages", "/notifications", "/parent",
+  "/absence-excuses", "/admissions", "/attendance", "/my-attendance",
+  "/students", "/groups", "/courses", "/content", "/gradebook", "/grades",
+  "/reports", "/timetable", "/team", "/settings", "/enrollments",
+  "/stages", "/subjects", "/teacher-assignments", "/academic-years",
+  "/terms", "/promotion", "/ai-assistant", "/setup", "/lessons",
+  "/curriculum",
+];
+function resolveNotificationLink(n: Notification): string | null {
+  const raw = (n.link ?? "").trim();
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    const path = raw.split(/[?#]/)[0];
+    if (KNOWN_ROUTE_PREFIXES.some((pre) => path === pre || path.startsWith(`${pre}/`))) {
+      return raw;
+    }
+  }
+  return TYPE_FALLBACK_LINK[n.type] ?? null;
+}
 
 // ---- Type filter groups (chips) -------------------------------------------
 
-type TypeFilter = "ALL" | "EXAM" | "QUESTION" | "ENROLLMENT" | "ABSENCE" | "SYSTEM";
+type TypeFilter = "ALL" | "EXAM" | "QUESTION" | "ENROLLMENT" | "ABSENCE" | "HOMEWORK" | "FEES" | "MESSAGES" | "SYSTEM";
 
 const TYPE_FILTERS: Array<{ key: TypeFilter; label: string; types: NotificationType[] | null }> = [
   { key: "ALL", label: "الكل", types: null },
@@ -62,6 +99,9 @@ const TYPE_FILTERS: Array<{ key: TypeFilter; label: string; types: NotificationT
   },
   { key: "ENROLLMENT", label: "التسجيلات", types: ["ENROLLMENT_CREATED"] },
   { key: "ABSENCE", label: "الغياب", types: ["ABSENCE_ALERT"] },
+  { key: "HOMEWORK", label: "الواجبات", types: ["HOMEWORK_NEW", "HOMEWORK_GRADED"] },
+  { key: "FEES", label: "الرسوم", types: ["FEE_DUE"] },
+  { key: "MESSAGES", label: "الرسائل والإعلانات", types: ["ANNOUNCEMENT"] },
   { key: "SYSTEM", label: "النظام", types: ["SYSTEM"] },
 ];
 
@@ -197,7 +237,36 @@ export default function NotificationsPage() {
   // ---- Mutations ----
   const markOne = useMutation({
     mutationFn: markNotificationRead,
-    onSuccess: () => {
+    // Optimistic: flip the row and decrement the shared unread badge
+    // (["notifications","unread-count"], also used by the header bell)
+    // immediately, then reconcile with the server.
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: ["notifications"] });
+      queryClient.setQueryData<number>(
+        ["notifications", "unread-count"],
+        (old) => Math.max(0, (old ?? 0) - 1)
+      );
+      queryClient.setQueriesData<{ results: Notification[] }>(
+        { queryKey: ["notifications", "list"] },
+        (old) => old && {
+          ...old,
+          results: old.results.map((n) =>
+            n.id === id ? { ...n, is_read: true } : n
+          ),
+        }
+      );
+      queryClient.setQueriesData<{ results: Notification[] }>(
+        { queryKey: ["notifications", "recent"] },
+        (old) => old && {
+          ...old,
+          results: old.results.map((n) =>
+            n.id === id ? { ...n, is_read: true } : n
+          ),
+        }
+      );
+    },
+    onError: (err) => toastError(err, "تعذّر تعليم الإشعار كمقروء."),
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
@@ -254,7 +323,16 @@ export default function NotificationsPage() {
   // ---- Handlers ----
   function handleOpen(n: Notification) {
     if (!n.is_read) markOne.mutate(n.id);
-    if (n.link) router.push(n.link);
+    const target = resolveNotificationLink(n);
+    if (target) {
+      router.push(target);
+    } else {
+      toastInfo(
+        n.is_read
+          ? "هذا الإشعار للاطلاع فقط، ولا توجد صفحة مرتبطة به."
+          : "عُلّم الإشعار كمقروء. لا توجد صفحة مرتبطة به."
+      );
+    }
   }
 
   function toggleOne(id: string) {
@@ -571,8 +649,9 @@ function NotificationRow({
     icon: "🔔",
     bg: "bg-ink-50",
     text: "text-ink-700",
-    label: notification.type,
+    label: notification.type_label || "إشعار",
   };
+  const target = resolveNotificationLink(notification);
 
   return (
     <div
@@ -620,8 +699,12 @@ function NotificationRow({
               {notification.message}
             </p>
           )}
-          <p className="mt-1.5 text-[11px] text-ink-400">
-            {relativeTime(notification.created_at)}
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-ink-400">
+            <span className={`rounded-full px-2 py-0.5 ${meta.bg} ${meta.text}`}>{meta.label}</span>
+            <span>{relativeTime(notification.created_at)}</span>
+            <span className="font-medium text-accent-dark">
+              {target ? "فتح ←" : notification.is_read ? "" : "تعليم كمقروء"}
+            </span>
           </p>
         </div>
       </button>

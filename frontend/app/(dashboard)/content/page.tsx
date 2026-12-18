@@ -21,6 +21,7 @@ import {
   type UploadProgress,
 } from "@/lib/api/content";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
+import { useAuthStore } from "@/lib/auth/store";
 import { useUrlEnumState } from "@/lib/hooks/useUrlEnumState";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
@@ -56,6 +57,10 @@ export default function ContentPage() {
   );
   const [status, setStatus] = useUrlState("status", "");
   const [search, setSearch] = useUrlState("q", "");
+  const [sort, setSort] = useUrlState("sort", "-created_at");
+  const tenantSlug = useAuthStore((s) => s.user?.tenant?.slug);
+  // Seeded demo school: everything in its library is demo content.
+  const isDemoTenant = tenantSlug === "demo-noor";
 
   const [editTarget, setEditTarget] = useState<ContentItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ContentItem | null>(null);
@@ -68,7 +73,7 @@ export default function ContentPage() {
     status === "published" ? true : status === "draft" ? false : undefined;
 
   const query = useQuery({
-    queryKey: ["content", pageNum, PAGE_SIZE, search, group, status],
+    queryKey: ["content", pageNum, PAGE_SIZE, search, group, status, sort],
     queryFn: () =>
       listContent({
         page: pageNum,
@@ -76,14 +81,15 @@ export default function ContentPage() {
         search: search || undefined,
         content_type__in: contentTypes?.join(","),
         is_published: publishedFilter,
-        ordering: "-created_at",
+        ordering: sort || "-created_at",
       }),
   });
 
   const items = query.data?.results ?? [];
   const total = query.data?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const hasActiveFilter = !!search || group !== "all" || !!status;
+  const hasActiveFilter =
+    !!search || group !== "all" || !!status || sort !== "-created_at";
 
   async function handleOpen(item: ContentItem) {
     setOpeningId(item.id);
@@ -182,7 +188,15 @@ export default function ContentPage() {
     setSearch("");
     setGroup("all");
     setStatus("");
+    setSort("-created_at");
     setPage("1");
+  }
+
+  function isDemoItem(item: ContentItem): boolean {
+    return (
+      isDemoTenant ||
+      /تجريبي|demo/i.test(`${item.title} ${item.description}`)
+    );
   }
 
   return (
@@ -209,8 +223,23 @@ export default function ContentPage() {
           setSearch(value);
           setPage("1");
         }}
-        filters={
-          canWrite
+        filters={[
+          {
+            key: "sort",
+            label: "الترتيب",
+            value: sort,
+            options: [
+              { value: "-created_at", label: "الأحدث أولًا" },
+              { value: "created_at", label: "الأقدم أولًا" },
+              { value: "title", label: "العنوان أ–ي" },
+              { value: "-updated_at", label: "آخر تحديث" },
+            ],
+            onChange: (value: string) => {
+              setSort(value || "-created_at");
+              setPage("1");
+            },
+          },
+          ...(canWrite
             ? [
                 {
                   key: "status",
@@ -220,14 +249,14 @@ export default function ContentPage() {
                     { value: "published", label: "منشور" },
                     { value: "draft", label: "مسودة" },
                   ],
-                  onChange: (value) => {
+                  onChange: (value: string) => {
                     setStatus(value);
                     setPage("1");
                   },
                 },
               ]
-            : []
-        }
+            : []),
+        ]}
         hasActiveFilter={hasActiveFilter}
         onClearFilters={clearFilters}
         isLoading={query.isLoading}
@@ -237,23 +266,65 @@ export default function ContentPage() {
         isEmpty={items.length === 0}
         emptyVariant={hasActiveFilter ? "no-results" : "no-data"}
         emptyIcon="📚"
-        emptyTitle={hasActiveFilter ? "لا توجد نتائج مطابقة" : "المكتبة فارغة"}
+        emptyTitle={hasActiveFilter ? "لا توجد نتائج مطابقة" : "المكتبة فارغة — ابدأ بأول مادة"}
         emptyDescription={
           hasActiveFilter
-            ? "غيّر كلمات البحث أو أزل الفلاتر."
+            ? "غيّر كلمات البحث أو أزل الفلاتر لعرض كل المواد."
             : canWrite
-              ? "أضف ملفًا أو نصًا أو رابطًا. ولإضافة مادة إلى درس، ابدأ من صفحة ذلك الدرس."
-              : "ستظهر هنا المواد التعليمية المتاحة لك."
+              ? "المكتبة هي مكان ملفاتك ونصوصك وروابطك التعليمية. اختر نوع المادة الأولى، وحدد من يشاهدها: كل المؤسسة أو صفًا أو مقررًا أو درسًا بعينه. ولإضافة مادة داخل درس، ابدأ من صفحة ذلك الدرس."
+              : "لم تُنشر مواد تعليمية متاحة لك بعد. ستظهر هنا فور نشرها من معلمك أو إدارة مؤسستك."
         }
         emptyAction={
           hasActiveFilter ? (
             <Button variant="secondary" onClick={clearFilters}>
-              مسح الفلاتر
+              مسح الفلاتر وعرض الكل
             </Button>
           ) : canWrite ? (
-            <Button onClick={() => router.push("/content/new")}>
-              إضافة مادة تعليمية
-            </Button>
+            <div className="flex w-full max-w-2xl flex-col items-center gap-4">
+              <div className="grid w-full gap-3 text-start sm:grid-cols-3">
+                {[
+                  {
+                    type: "PDF",
+                    icon: "📄",
+                    title: "ملف أو PDF",
+                    hint: "مذكرة، كتاب، أو ورقة عمل ترفعها من جهازك",
+                  },
+                  {
+                    type: "TEXT",
+                    icon: "✍️",
+                    title: "نص أو ملخص",
+                    hint: "شرح أو ملخص تكتبه مباشرة داخل المنصة",
+                  },
+                  {
+                    type: "EXTERNAL_LINK",
+                    icon: "🔗",
+                    title: "رابط خارجي",
+                    hint: "فيديو أو موقع تعليمي تربطه بطلابك",
+                  },
+                ].map((card) => (
+                  <button
+                    key={card.type}
+                    type="button"
+                    onClick={() => router.push(`/content/new?type=${card.type}`)}
+                    className="rounded-2xl border border-line bg-paper-elevated p-4 transition-colors hover:border-brand-teal hover:bg-brand-teal/5"
+                  >
+                    <span className="text-2xl" aria-hidden="true">{card.icon}</span>
+                    <span className="mt-2 block text-sm font-bold text-ink">
+                      {card.title}
+                    </span>
+                    <span className="mt-1 block text-xs leading-5 text-ink-500">
+                      {card.hint}
+                    </span>
+                    <span className="mt-2 block text-xs font-bold text-brand-teal dark:text-teal-300">
+                      إضافة الآن ←
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-ink-400">
+                يمكنك حفظ المادة كمسودة أولًا، ثم نشرها متى جاهزت — الطلاب لا يرون المسودات.
+              </p>
+            </div>
           ) : undefined
         }
         pagination={
@@ -269,16 +340,28 @@ export default function ContentPage() {
             : undefined
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="flex flex-col gap-4">
+          {isDemoTenant && items.length > 0 && (
+            <div
+              className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm leading-6 text-ink-700"
+              role="status"
+            >
+              🏫 هذه <strong>مدرسة تجريبية للعرض</strong> — المواد المعروضة هنا
+              محتوى تجريبي لاستكشاف المنصة، وليست مواد مدرسة حقيقية.
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
             <ContentCard
               key={item.id}
               item={item}
+              isDemo={isDemoItem(item)}
               actions={buildActions(item)}
               onOpen={() => handleOpen(item)}
               isOpening={openingId === item.id}
             />
           ))}
+          </div>
         </div>
       </ListPage>
 

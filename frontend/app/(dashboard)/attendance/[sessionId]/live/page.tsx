@@ -205,7 +205,7 @@ export default function LiveAttendancePage({
                           : "bg-success/15 text-success"
                       }`}
                     >
-                      {isLate ? "⏰" : "✓"}
+                      {isLate ? "متأخر" : "حاضر"}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-ink">

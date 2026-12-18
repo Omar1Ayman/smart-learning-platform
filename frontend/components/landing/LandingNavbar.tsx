@@ -46,10 +46,10 @@ export function LandingNavbar() {
           : "border-transparent bg-paper/80 backdrop-blur-sm"
       }`}
     >
-      <div className="flex items-center justify-between max-w-6xl gap-4 px-6 py-4 mx-auto">
-        <Link href="/" className="flex items-center gap-2">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+        <Link href="/" className="flex min-w-0 items-center gap-2">
           <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={38} />
-          <span className="max-w-[10rem] truncate text-base font-bold font-display text-ink sm:max-w-none">{branding.platform_name}</span>
+          <span className="max-w-[8.5rem] truncate font-display text-base font-bold text-ink min-[400px]:max-w-[11rem] sm:max-w-none">{branding.platform_name}</span>
         </Link>
 
         <nav className="items-center hidden gap-6 md:flex">
@@ -64,7 +64,7 @@ export function LandingNavbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle />
           {status === "anonymous" && (
             <Link
@@ -108,6 +108,13 @@ export function LandingNavbar() {
                 {link.label}
               </Link>
             ))}
+            <Link
+              href="/request-demo"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
+            >
+              اطلب عرضًا توضيحيًا
+            </Link>
             {status === "anonymous" && (
               <Link
                 href="/login"

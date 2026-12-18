@@ -32,6 +32,7 @@ def suggest_slots(tenant, *, group, teacher, minutes=45, room="", day_start=8 * 
     def t(m):
         return time(m // 60, m % 60)
 
+    days = tuple(d for d in days if d != 4)  # Friday is never suggested
     all_slots = list(TimetableSlot.objects.for_tenant(tenant).filter(weekday__in=days))
     out = []
     for d in days:

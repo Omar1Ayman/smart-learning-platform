@@ -10,10 +10,17 @@ import { apiMessage } from "@/lib/api/campus";
 import { aiEditDrafts, aiGenerate, aiHome, aiReview, type AIJob, type DraftQuestion } from "@/lib/api/phase2";
 import { listQuestionBanks } from "@/lib/api/questions";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastSuccess, toastWarning } from "@/lib/utils/toast";
 
 const JOB_STATUS: Record<string, string> = {
   PENDING_REVIEW: "بانتظار مراجعتك", APPROVED: "أُرسل لبنك الأسئلة", REJECTED: "مرفوض",
+};
+const QTYPE_LABEL: Record<string, string> = {
+  MCQ: "اختيار من متعدد", TRUE_FALSE: "صح / خطأ", SHORT_ANSWER: "إجابة قصيرة",
+  ESSAY: "سؤال مقالي", FILL_BLANK: "إكمال الفراغ", MATCHING: "مطابقة",
+};
+const DIFFICULTY_LABEL: Record<string, string> = {
+  EASY: "سهل", MEDIUM: "متوسط", HARD: "صعب",
 };
 
 export default function AIAssistantPage() {
@@ -22,6 +29,7 @@ export default function AIAssistantPage() {
   const [err, setErr] = useState("");
   const [f, setF] = useState({ source_title: "", source_text: "", count: "5", difficulty: "MEDIUM" });
   const [bankId, setBankId] = useState("");
+  const [lastRun, setLastRun] = useState<{ requested: number; got: number } | null>(null);
   const [edits, setEdits] = useState<Record<string, DraftQuestion[]>>({});
 
   const home = useQuery({ queryKey: ["ai-assistant"], queryFn: aiHome, enabled: !!user });
@@ -36,7 +44,18 @@ export default function AIAssistantPage() {
       source_title: f.source_title, source_text: f.source_text,
       count: Number(f.count) || 5, difficulty: f.difficulty,
     }),
-    onSuccess: () => { setErr(""); toastSuccess("وُلّدت مسودات أسئلة — راجعها قبل الاعتماد"); refresh(); },
+    onSuccess: (job) => {
+      setErr("");
+      const requested = Number(f.count) || 5;
+      const got = job.draft_questions?.length ?? 0;
+      setLastRun({ requested, got });
+      if (got < requested) {
+        toastWarning(`طلبت ${requested} أسئلة ووُلّد ${got} فقط — أضف جملًا كاملة من الدرس ثم ولّد المزيد.`);
+      } else {
+        toastSuccess(`وُلّدت ${got} مسودات أسئلة كما طلبت — راجعها قبل الاعتماد`);
+      }
+      refresh();
+    },
     onError: onErr,
   });
   const saveEdits = useMutation({
@@ -91,14 +110,32 @@ export default function AIAssistantPage() {
           <textarea className="mt-1 min-h-36 w-full rounded-lg border border-line bg-paper p-2 text-sm"
             value={f.source_text} onChange={(e) => setF({ ...f, source_text: e.target.value })}
             placeholder="الصق نص الدرس بجمل كاملة…" />
+          <span className="mt-1 block text-xs text-ink-500">
+            {f.source_text.trim().length} / 120 حرفًا كحد أدنى — كلما زادت الجمل الكاملة في النص، اقترب عدد الأسئلة المولّدة من العدد المطلوب.
+          </span>
         </label>
         <div>
           <Button type="submit" disabled={generate.isPending || f.source_text.trim().length < 120}>
-            توليد مسودات أسئلة
+            {generate.isPending ? "جارٍ توليد المسودات..." : `توليد ${f.count} مسودات أسئلة`}
           </Button>
         </div>
       </form>
 
+      {lastRun && (
+        <div className={`mb-4 rounded-xl border p-3 text-sm ${lastRun.got < lastRun.requested
+          ? "border-accent/50 bg-accent/10" : "border-success/40 bg-success/10"}`} role="status">
+          {lastRun.got < lastRun.requested ? (
+            <>
+              <b>طلبت {lastRun.requested} أسئلة ووُلّد {lastRun.got} فقط.</b>{" "}
+              يحدث هذا عندما لا تكفي الجمل الكاملة في نص الدرس لاستخراج العدد المطلوب.
+              راجع المسودات بالأسفل، وأضف فقرات أخرى من الدرس ثم ولّد دفعة جديدة لإكمال العدد —
+              لن يُنشر أي سؤال دون مراجعتك واعتمادك.
+            </>
+          ) : (
+            <><b>وُلّدت {lastRun.got} مسودات كما طلبت ({lastRun.requested}).</b> راجعها بالأسفل وعدّلها قبل الاعتماد.</>
+          )}
+        </div>
+      )}
       <div className="mb-4 max-w-md">
         <Select label="بنك الأسئلة الذي تُرسل إليه الأسئلة المعتمدة" placeholder="اختر البنك"
           value={bankId} onChange={(e) => setBankId(e.target.value)}
@@ -106,25 +143,33 @@ export default function AIAssistantPage() {
       </div>
 
       <div className="space-y-4">
+        {home.data && home.data.jobs.length === 0 && (
+          <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-500">
+            لا توجد مسودات بعد. الصق نص درس بالأعلى وولّد أول دفعة أسئلة لمراجعتها.
+          </p>
+        )}
         {(home.data?.jobs ?? []).map((job) => (
           <div key={job.id} className="rounded-xl border border-line bg-paper-elevated p-4">
             <div className="flex flex-wrap justify-between gap-2">
               <b>{job.source_title || "درس بدون عنوان"}</b>
               <span className="text-sm text-ink-500">
-                {JOB_STATUS[job.status] ?? job.status} · {new Date(job.created_at).toLocaleString("ar-EG")}
+                {JOB_STATUS[job.status] ?? "حالة غير معروفة"} · عدد المسودات: {draftsOf(job).length} · {new Date(job.created_at).toLocaleString("ar-EG")}
               </span>
             </div>
             <div className="mt-3 space-y-3">
               {draftsOf(job).map((d, i) => (
                 <div key={i} className="rounded-lg border border-line p-3 text-sm">
                   <div className="mb-1 text-xs text-ink-500">
-                    {d.question_type} · {d.difficulty}
+                    {QTYPE_LABEL[d.question_type] ?? "سؤال"} · الصعوبة: {DIFFICULTY_LABEL[d.difficulty] ?? "متوسط"}
                     {d.accepted_answers.length > 0 && <> · إجابات مقبولة: {d.accepted_answers.join("، ")}</>}
                   </div>
                   {job.status === "PENDING_REVIEW" ? (
                     <textarea className="min-h-16 w-full rounded-lg border border-line bg-paper p-2"
                       value={d.text} onChange={(e) => setDraftText(job, i, e.target.value)} />
                   ) : <p>{d.text}</p>}
+                  {d.explanation && (
+                    <p className="mt-1 text-xs text-ink-500">الشرح: {d.explanation}</p>
+                  )}
                   {d.options.length > 0 && (
                     <ul className="mt-1 list-inside list-disc">
                       {d.options.map((o, j) => (

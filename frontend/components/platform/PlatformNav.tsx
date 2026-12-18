@@ -15,12 +15,14 @@ import {
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
 import { userContactLabel } from "@/lib/utils/identity";
+import { useNewDemoRequestsCount } from "./useNewDemoRequests";
 
 interface NavItem {
   href: string;
   label: string;
   icon: React.ReactNode;
   exact?: boolean;
+  badge?: number;
 }
 
 const NAV: NavItem[] = [
@@ -38,6 +40,10 @@ export function PlatformNav() {
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const newLeads = useNewDemoRequestsCount();
+  const navItems = NAV.map((item) =>
+    item.href === "/platform/demo-requests" ? { ...item, badge: newLeads } : item,
+  );
 
   async function handleLogout() {
     try {
@@ -78,7 +84,7 @@ export function PlatformNav() {
             الإدارة
           </p>
           <div className="space-y-0.5">
-            {NAV.map((item) => (
+            {navItems.map((item) => (
               <PlatformNavLink
                 key={item.href}
                 item={item}
@@ -126,7 +132,7 @@ export function PlatformNav() {
         {mobileOpen && (
           <nav id="platform-mobile-navigation" className="max-h-[75vh] overflow-y-auto border-t border-line px-3 py-3">
             <div className="space-y-1">
-              {NAV.map((item) => (
+              {navItems.map((item) => (
                 <PlatformNavLink
                   key={item.href}
                   item={item}
@@ -173,6 +179,14 @@ function PlatformNavLink({
         {item.icon}
       </span>
       <span className="flex-1 truncate font-medium">{item.label}</span>
+      {!!item.badge && item.badge > 0 && (
+        <span
+          aria-label={`${item.badge} طلب جديد بانتظار المراجعة`}
+          className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold text-white"
+        >
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      )}
     </Link>
   );
 }

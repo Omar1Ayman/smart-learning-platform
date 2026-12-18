@@ -82,3 +82,6 @@ class NotificationPreference(models.Model):
 
     class Meta:
         db_table = "notifications_preference"
+
+    def __str__(self):
+        return f"تفضيلات إشعارات {self.user_id}"

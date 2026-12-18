@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -24,10 +25,22 @@ const LABEL: Record<string, [string, string]> = {
   OVERDUE: ["متأخر", "bg-danger/10 text-danger"],
 };
 
-const money = (v: string | number) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// No per-tenant currency is exposed by the API yet; fees are billed in EGP
+// (the platform default). Latin digits keep amounts scannable next to dates.
+const CURRENCY = "EGP";
+const money = (v: string | number) =>
+  new Intl.NumberFormat("ar-EG-u-nu-latn", {
+    style: "currency", currency: CURRENCY,
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(v) || 0);
+const METHOD_LABEL: Record<string, string> = {
+  CASH: "نقدًا", BANK: "تحويل بنكي", OTHER: "أخرى",
+};
+const methodLabel = (m: string) => METHOD_LABEL[m] ?? "طريقة دفع أخرى";
+const PAGE_SIZE = 20;
 
 function Badge({ s }: { s: string }) {
-  const [t, c] = LABEL[s] ?? [s, ""];
+  const [t, c] = LABEL[s] ?? ["حالة غير معروفة", "bg-ink-50 text-ink-700"];
   return <span className={`rounded-full px-2 py-0.5 text-xs ${c}`}>{t}</span>;
 }
 
@@ -46,6 +59,9 @@ export default function FeesPage() {
     due_date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
   }));
   const [pay, setPay] = useState<Record<string, string>>({});
+  const [payMethod, setPayMethod] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [invoiceId, setInvoiceId] = useState("");
   const [inst, setInst] = useState({ count: "3", interval_days: "30" });
   const invoice = useQuery({ queryKey: ["invoice", invoiceId], queryFn: () => getInvoice(invoiceId), enabled: !!invoiceId });
@@ -77,15 +93,35 @@ export default function FeesPage() {
     onError: (e) => setErr(apiMessage(e, "تعذّر الإنشاء")),
   });
   const payM = useMutation({
-    mutationFn: (r: FeeRow) => recordPayment(r.id, pay[r.id], "CASH"),
+    mutationFn: (r: FeeRow) => recordPayment(r.id, pay[r.id], payMethod[r.id] ?? "CASH"),
     onSuccess: () => { setErr(""); toastSuccess("سُجّلت الدفعة"); setPay({}); refresh(); },
     onError: (e) => setErr(apiMessage(e, "تعذّر تسجيل الدفعة")),
   });
 
+  const allRows = useMemo(() => rows.data ?? [], [rows.data]);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return allRows;
+    return allRows.filter((r) =>
+      [r.student, r.title, r.invoice_number ?? ""].some((v) => v.toLowerCase().includes(q))
+    );
+  }, [allRows, search]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const contactEmail = user?.tenant?.contact_email ?? "";
+  // Escape closes the invoice drawer.
+  useEffect(() => {
+    if (!invoiceId) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setInvoiceId(""); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [invoiceId]);
+
   return (
     <PageShell
       title={isStudent ? "رسومي" : "الرسوم الدراسية"}
-      description={isStudent ? "رسومك الدراسية وحالتها." : isParent ? "رسوم أبنائك وحالتها." : "تسجيل الرسوم والمدفوعات ومتابعة المتأخرات. لا يوجد دفع إلكتروني، السجلات فقط."}
+      description={isStudent ? "رسومك الدراسية وحالتها." : isParent ? "رسوم أبنائك وحالتها، وفاتورة كل رسم وطريقة سداده لدى إدارة المدرسة." : "تسجيل الرسوم والمدفوعات ومتابعة المتأخرات. لا يوجد دفع إلكتروني، السجلات فقط."}
       isLoading={rows.isLoading}
       isError={rows.isError}
       onRetry={() => rows.refetch()}
@@ -96,7 +132,7 @@ export default function FeesPage() {
             ["نسبة التحصيل", sum.data.collection_rate === null ? "-" : `${sum.data.collection_rate}%`]].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-line bg-paper-elevated p-3">
               <div className="text-xs text-ink-500">{k}</div>
-              <div className="text-lg font-bold" dir="ltr">{v}</div>
+              <div className="text-lg font-bold">{v}</div>
             </div>
           ))}
         </div>
@@ -149,7 +185,7 @@ export default function FeesPage() {
       )}
       {isParent && (children.data?.length ?? 0) > 1 && (
         <div className="mb-3 max-w-sm">
-          <Select label="عرض رسوم" value={child} onChange={(e) => setChild(e.target.value)}
+          <Select label="عرض رسوم" value={child} onChange={(e) => { setChild(e.target.value); setPage(1); }}
             options={[{ value: "", label: "كل الأبناء" },
               ...(children.data ?? []).map((c) => ({ value: c.id, label: userDisplayName(c) }))]} />
         </div>
@@ -158,61 +194,92 @@ export default function FeesPage() {
       {!readOnly && (
         <div className="mb-2 flex flex-wrap gap-2">
           {[["", "الكل"], ["OVERDUE", "متأخر"], ["PARTIAL", "جزئي"], ["UNPAID", "غير مدفوع"], ["PAID", "مدفوع"]].map(([v, l]) => (
-            <Button key={v} size="sm" variant={filter === v ? "primary" : "secondary"} onClick={() => setFilter(v)}>{l}</Button>
+            <Button key={v} size="sm" variant={filter === v ? "primary" : "secondary"} onClick={() => { setFilter(v); setPage(1); }}>{l}</Button>
           ))}
         </div>
       )}
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1 sm:max-w-sm">
+          <Input label="بحث" placeholder="ابحث باسم الطالب أو البند أو رقم الفاتورة..."
+            value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+        <p className="pb-2 text-sm text-ink-500">
+          عرض {pageRows.length} من {filtered.length} رسم
+          {search.trim() && filtered.length !== allRows.length ? ` (من أصل ${allRows.length})` : ""}
+        </p>
+      </div>
       <ul className="space-y-3 md:hidden">
-        {(rows.data ?? []).map((r) => (
+        {pageRows.map((r) => (
           <li key={r.id} className="notebook-card rounded-xl border border-line bg-paper-elevated p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-bold text-ink">{r.title}</p>
                 <p className="text-sm text-ink-500">{r.student}{r.invoice_number ? ` · ${r.invoice_number}` : ""}</p>
-                <Button size="sm" variant="secondary" onClick={() => setInvoiceId(r.id)}>الفاتورة والأقساط</Button>
+                <Button size="sm" variant="secondary" onClick={() => setInvoiceId(r.id)}>
+                  {readOnly ? "عرض الفاتورة وطريقة السداد" : "الفاتورة والأقساط"}
+                </Button>
               </div>
               <Badge s={r.status} />
             </div>
-            <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المبلغ</dt><dd className="mt-1 font-bold text-ink" dir="ltr">{money(r.amount)}</dd></div>
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink" dir="ltr">{money(r.paid)}</dd></div>
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink" dir="ltr">{r.due_date}</dd></div>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المبلغ</dt><dd className="mt-1 font-bold text-ink">{money(r.net_amount ?? r.amount)}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink">{money(r.paid)}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المتبقي</dt><dd className="mt-1 font-bold text-ink">{money(r.remaining)}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink">{new Date(r.due_date).toLocaleDateString("ar-EG")}</dd></div>
             </dl>
             {!readOnly && r.status !== "PAID" && (
-              <div className="mt-3 flex gap-2">
-                <input aria-label="مبلغ الدفعة" className="min-w-0 flex-1 rounded border border-line bg-transparent p-2" type="number" min="0.01" step="0.01"
+              <div className="mt-3 flex flex-wrap gap-2">
+                <input aria-label="مبلغ الدفعة" placeholder="مبلغ الدفعة" className="min-w-0 flex-1 rounded border border-line bg-transparent p-2" type="number" min="0.01" step="0.01"
                   value={pay[r.id] ?? ""} onChange={(e) => setPay({ ...pay, [r.id]: e.target.value })} />
-                <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => payM.mutate(r)}>تسجيل</Button>
+                <select aria-label="طريقة الدفع" className="rounded border border-line bg-transparent p-2 text-sm"
+                  value={payMethod[r.id] ?? "CASH"}
+                  onChange={(e) => setPayMethod({ ...payMethod, [r.id]: e.target.value })}>
+                  {Object.entries(METHOD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+                <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => payM.mutate(r)}>تسجيل الدفعة</Button>
               </div>
             )}
           </li>
         ))}
-        {(rows.data ?? []).length === 0 && <li className="p-4 text-ink-500">لا توجد رسوم.</li>}
+        {filtered.length === 0 && (
+          <li className="p-4 text-ink-500">
+            {search.trim() ? "لا توجد رسوم مطابقة لبحثك. جرّب كلمة أخرى أو امسح البحث." : "لا توجد رسوم."}
+          </li>
+        )}
       </ul>
       <div className="hidden overflow-x-auto rounded-xl border border-line md:block">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-paper-muted text-ink-600">
             <tr>
               <th className="p-2 text-start">الطالب</th><th className="p-2 text-start">البند</th>
-              <th className="p-2 text-start">المبلغ</th><th className="p-2 text-start">المدفوع</th>
+              <th className="p-2 text-start">المبلغ المستحق</th><th className="p-2 text-start">المدفوع</th>
+              <th className="p-2 text-start">المتبقي</th>
               <th className="p-2 text-start">الاستحقاق</th><th className="p-2 text-start">الحالة</th>
               {!readOnly && <th className="p-2 text-start">دفعة</th>}
             </tr>
           </thead>
           <tbody>
-            {(rows.data ?? []).map((r) => (
+            {pageRows.map((r) => (
               <tr key={r.id} className="border-t border-line">
                 <td className="p-2">{r.student}</td>
                 <td className="p-2">{r.title}{r.invoice_number ? <span className="block text-xs text-ink-500" dir="ltr">{r.invoice_number}</span> : null}
-                  <Button size="sm" variant="ghost" onClick={() => setInvoiceId(r.id)}>الفاتورة</Button></td>
-                <td className="p-2" dir="ltr">{money(r.amount)}</td><td className="p-2" dir="ltr">{money(r.paid)}</td>
-                <td className="p-2" dir="ltr">{r.due_date}</td><td className="p-2"><Badge s={r.status} /></td>
+                  <Button size="sm" variant="ghost" onClick={() => setInvoiceId(r.id)}>
+                    {readOnly ? "عرض الفاتورة وطريقة السداد" : "الفاتورة"}
+                  </Button></td>
+                <td className="p-2">{money(r.net_amount ?? r.amount)}</td><td className="p-2">{money(r.paid)}</td>
+                <td className="p-2 font-semibold">{money(r.remaining)}</td>
+                <td className="p-2">{new Date(r.due_date).toLocaleDateString("ar-EG")}</td><td className="p-2"><Badge s={r.status} /></td>
                 {!readOnly && (
                   <td className="p-2">
                     {r.status !== "PAID" && (
-                      <div className="flex gap-1">
-                        <input aria-label="مبلغ الدفعة" className="w-24 rounded border border-line bg-transparent p-1" type="number" min="0.01" step="0.01"
+                      <div className="flex flex-wrap gap-1">
+                        <input aria-label="مبلغ الدفعة" placeholder="المبلغ" className="w-24 rounded border border-line bg-transparent p-1" type="number" min="0.01" step="0.01"
                           value={pay[r.id] ?? ""} onChange={(e) => setPay({ ...pay, [r.id]: e.target.value })} />
+                        <select aria-label="طريقة الدفع" className="rounded border border-line bg-transparent p-1 text-sm"
+                          value={payMethod[r.id] ?? "CASH"}
+                          onChange={(e) => setPayMethod({ ...payMethod, [r.id]: e.target.value })}>
+                          {Object.entries(METHOD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        </select>
                         <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => payM.mutate(r)}>تسجيل</Button>
                       </div>
                     )}
@@ -222,64 +289,154 @@ export default function FeesPage() {
             ))}
           </tbody>
         </table>
-        {(rows.data ?? []).length === 0 && <p className="p-4 text-ink-500">لا توجد رسوم.</p>}
+        {filtered.length === 0 && (
+          <p className="p-4 text-ink-500">
+            {search.trim() ? "لا توجد رسوم مطابقة لبحثك. جرّب كلمة أخرى أو امسح البحث." : "لا توجد رسوم."}
+          </p>
+        )}
       </div>
-      {invoiceId && invoice.data && (
-        <section className="mt-4 rounded-xl border border-line bg-paper-elevated p-4" id="invoice-panel">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="font-bold">فاتورة {invoice.data.invoice_number} — {invoice.data.school}</h2>
-              <p className="text-sm text-ink-500">
-                {invoice.data.student} · {invoice.data.title} · الاستحقاق {invoice.data.due_date}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => window.print()}>طباعة / حفظ PDF</Button>
-              <Button size="sm" variant="ghost" onClick={() => setInvoiceId("")}>إغلاق</Button>
-            </div>
-          </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
-            {[["المبلغ", invoice.data.amount], ["الخصم", invoice.data.discount_amount],
-              ["المستحق", invoice.data.net_amount], ["المدفوع", invoice.data.paid],
-              ["المتبقي", invoice.data.remaining]].map(([k, v]) => (
-              <div key={k} className="rounded-lg bg-paper-muted p-2">
-                <dt className="text-ink-500">{k}</dt><dd className="font-bold" dir="ltr">{money(v)}</dd>
+      {totalPages > 1 && (
+        <nav className="mt-4 flex flex-wrap items-center justify-center gap-3" aria-label="صفحات الرسوم">
+          <Button size="sm" variant="secondary" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+            السابق
+          </Button>
+          <span className="text-sm text-ink-500">صفحة {safePage} من {totalPages} · {filtered.length} رسم</span>
+          <Button size="sm" variant="secondary" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
+            التالي
+          </Button>
+        </nav>
+      )}
+      {invoiceId && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="فاتورة الرسوم">
+          <style>{`@media print {
+            body * { visibility: hidden !important; }
+            #invoice-panel, #invoice-panel * { visibility: visible !important; }
+            #invoice-panel { position: absolute !important; inset: 0 auto auto 0 !important;
+              width: 100% !important; max-width: none !important; height: auto !important;
+              overflow: visible !important; box-shadow: none !important; }
+            .invoice-no-print { display: none !important; }
+          }`}</style>
+          <button aria-label="إغلاق الفاتورة" className="invoice-no-print absolute inset-0 h-full w-full bg-ink/50"
+            onClick={() => setInvoiceId("")} />
+          <section id="invoice-panel"
+            className="absolute inset-y-0 end-0 flex h-full w-full max-w-lg flex-col overflow-y-auto bg-paper-elevated p-4 shadow-xl sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="font-bold">
+                  {invoice.data ? `فاتورة ${invoice.data.invoice_number} — ${invoice.data.school}` : "الفاتورة"}
+                </h2>
+                {invoice.data && (
+                  <p className="text-sm text-ink-500">
+                    {invoice.data.student} · {invoice.data.title} · الاستحقاق{" "}
+                    {new Date(invoice.data.due_date).toLocaleDateString("ar-EG")} ·{" "}
+                    <Badge s={invoice.data.status} />
+                  </p>
+                )}
               </div>
-            ))}
-          </dl>
-          {invoice.data.discount_reason && <p className="mt-2 text-sm">سبب الخصم: {invoice.data.discount_reason}</p>}
-          {invoice.data.payments.length > 0 && (
-            <div className="mt-3 text-sm">
-              <b>إيصالات الدفع:</b>
-              {invoice.data.payments.map((payRow) => (
-                <div key={payRow.id} dir="rtl">
-                  {payRow.receipt_number} · {money(payRow.amount)} · {payRow.paid_on} · {payRow.method}
-                </div>
-              ))}
+              <div className="invoice-no-print flex gap-2">
+                {invoice.data && (
+                  <Button size="sm" variant="secondary" onClick={() => window.print()}>طباعة / حفظ PDF</Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={() => setInvoiceId("")}>إغلاق ✕</Button>
+              </div>
             </div>
-          )}
-          {invoice.data.installments.length > 0 ? (
-            <div className="mt-3 text-sm">
-              <b>جدول التقسيط:</b>
-              {invoice.data.installments.map((i) => (
-                <div key={i.id}>
-                  القسط {i.sequence}: {money(i.amount)} — استحقاق {i.due_date} — {LABEL[i.status]?.[0] ?? i.status}
-                  {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining)})` : ""}
-                </div>
-              ))}
-            </div>
-          ) : !readOnly && Number(invoice.data.paid) === 0 && (
-            <div className="mt-3 flex flex-wrap items-end gap-2">
-              <Input label="عدد الأقساط" type="number" min="2" max="24" value={inst.count}
-                onChange={(e) => setInst({ ...inst, count: e.target.value })} />
-              <Input label="كل كم يوم" type="number" min="1" value={inst.interval_days}
-                onChange={(e) => setInst({ ...inst, interval_days: e.target.value })} />
-              <Button size="sm" disabled={instM.isPending} onClick={() => instM.mutate()}>
-                تقسيط المستحق
-              </Button>
-            </div>
-          )}
-        </section>
+
+            {invoice.isLoading && <p className="mt-6 text-sm text-ink-500">جارٍ تحميل الفاتورة...</p>}
+            {invoice.isError && (
+              <div className="mt-6 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+                تعذّر تحميل الفاتورة.
+                <Button size="sm" variant="secondary" className="ms-2" onClick={() => invoice.refetch()}>
+                  إعادة المحاولة
+                </Button>
+              </div>
+            )}
+
+            {invoice.data && (
+              <>
+                <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+                  {[["المبلغ", invoice.data.amount], ["الخصم", invoice.data.discount_amount],
+                    ["المستحق", invoice.data.net_amount], ["المدفوع", invoice.data.paid],
+                    ["المتبقي", invoice.data.remaining]].map(([k, v]) => (
+                    <div key={k} className="rounded-lg bg-paper-muted p-2">
+                      <dt className="text-ink-500">{k}</dt><dd className="font-bold">{money(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {invoice.data.discount_reason && (
+                  <p className="mt-2 text-sm">سبب الخصم: {invoice.data.discount_reason}</p>
+                )}
+                {invoice.data.note && <p className="mt-2 text-sm">ملحوظة: {invoice.data.note}</p>}
+
+                {readOnly && (
+                  Number(invoice.data.remaining) > 0 ? (
+                    <div className="invoice-no-print mt-4 rounded-xl border border-accent/50 bg-accent/10 p-3 text-sm">
+                      <b>طريقة السداد:</b> لا يوجد دفع إلكتروني داخل المنصة حاليًا. سدّد المبلغ
+                      المتبقي ({money(invoice.data.remaining)}) لدى إدارة المدرسة نقدًا أو بتحويل
+                      بنكي، واذكر رقم الفاتورة <b dir="ltr">{invoice.data.invoice_number}</b> واسم
+                      الطالب، وسيظهر إيصال الدفع هنا فور تسجيله.
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Link href="/messages"
+                          className="inline-flex items-center rounded-lg bg-brand-teal px-3 py-2 text-sm font-medium text-white">
+                          مراسلة المدرسة عبر المنصة
+                        </Link>
+                        {contactEmail && (
+                          <a href={`mailto:${contactEmail}?subject=${encodeURIComponent(`استفسار عن فاتورة ${invoice.data.invoice_number}`)}`}
+                            className="inline-flex items-center rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm font-medium text-ink">
+                            مراسلة إدارة المدرسة بالبريد
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-4 rounded-xl border border-success/40 bg-success/10 p-3 text-sm">
+                      هذه الفاتورة مدفوعة بالكامل. شكرًا لكم.
+                    </p>
+                  )
+                )}
+
+                {invoice.data.payments.length > 0 && (
+                  <div className="mt-4 text-sm">
+                    <b>إيصالات الدفع:</b>
+                    <ul className="mt-1 space-y-1">
+                      {invoice.data.payments.map((payRow) => (
+                        <li key={payRow.id} className="rounded-lg bg-paper-muted p-2">
+                          إيصال <span dir="ltr">{payRow.receipt_number}</span> · {money(payRow.amount)} ·{" "}
+                          {new Date(payRow.paid_on).toLocaleDateString("ar-EG")} · {methodLabel(payRow.method)}
+                          {payRow.reference ? ` · مرجع: ${payRow.reference}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {invoice.data.installments.length > 0 ? (
+                  <div className="mt-4 text-sm">
+                    <b>جدول التقسيط:</b>
+                    <ul className="mt-1 space-y-1">
+                      {invoice.data.installments.map((i) => (
+                        <li key={i.id} className="rounded-lg bg-paper-muted p-2">
+                          القسط {i.sequence}: {money(i.amount)} — استحقاق{" "}
+                          {new Date(i.due_date).toLocaleDateString("ar-EG")} — {LABEL[i.status]?.[0] ?? "غير معروف"}
+                          {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining)})` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : !readOnly && Number(invoice.data.paid) === 0 && (
+                  <div className="invoice-no-print mt-4 flex flex-wrap items-end gap-2">
+                    <Input label="عدد الأقساط" type="number" min="2" max="24" value={inst.count}
+                      onChange={(e) => setInst({ ...inst, count: e.target.value })} />
+                    <Input label="كل كم يوم" type="number" min="1" value={inst.interval_days}
+                      onChange={(e) => setInst({ ...inst, interval_days: e.target.value })} />
+                    <Button size="sm" disabled={instM.isPending} onClick={() => instM.mutate()}>
+                      تقسيط المستحق
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </div>
       )}
     </PageShell>
   );

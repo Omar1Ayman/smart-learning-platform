@@ -74,8 +74,10 @@ function SlotCard({ s, isAdmin, onDelete }: { s: Slot; isAdmin: boolean; onDelet
 
 function WeekGrid({ slots, isAdmin, onDelete }: { slots: Slot[]; isAdmin: boolean; onDelete: (id: string) => void }) {
   const today = todayWeekday();
-  const days = DAYS.filter(([d]) => d !== 4 || slots.some((s) => s.weekday === 4));
-  const [sel, setSel] = useState<number>(() => (days.some(([d]) => d === today) ? today : days[0][0]));
+  // Friday is always shown: hiding an empty Friday made admins think
+  // Friday slots were impossible / lost.
+  const days = DAYS;
+  const [sel, setSel] = useState<number>(today);
   const tabsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -84,7 +86,7 @@ function WeekGrid({ slots, isAdmin, onDelete }: { slots: Slot[]; isAdmin: boolea
     return (
       <div className="card p-8 text-center text-ink-500">
         <p className="font-display text-lg font-bold text-ink">لا توجد حصص في الجدول بعد</p>
-        <p className="mt-1 text-sm">{isAdmin ? "أضف أول حصة من النموذج أعلاه." : "سيظهر جدولك هنا عندما تضيف الإدارة الحصص."}</p>
+        <p className="mt-1 text-sm">{isAdmin ? "افتح «إضافة حصة» أعلاه لإضافة أول حصة." : "سيظهر جدولك هنا عندما تضيف الإدارة الحصص."}</p>
       </div>
     );
   const byDay = (d: number) =>
@@ -117,7 +119,7 @@ function WeekGrid({ slots, isAdmin, onDelete }: { slots: Slot[]; isAdmin: boolea
         </ul>
       </div>
       {/* Desktop: the week at a glance */}
-      <div className="hidden gap-3 md:grid" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+      <div className="hidden gap-3 overflow-x-auto pb-1 md:grid" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(140px, 1fr))` }}>
         {days.map(([d, label]) => (
           <section key={d} className={`card overflow-hidden ${d === today ? "ring-2 ring-accent" : ""}`}>
             <h2
@@ -153,6 +155,7 @@ export default function TimetablePage() {
     group: "", course: "", teacher: "", weekday: "5", start_time: "09:00", end_time: "09:45", room: "",
   });
   const [err, setErr] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
   const [ideas, setIdeas] = useState<{ weekday: number; start_time: string; end_time: string }[]>([]);
   const groups = useQuery({ queryKey: ["tt-groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: isAdmin });
   const selectedGroup = (groups.data?.results ?? []).find((g) => g.id === form.group);
@@ -192,6 +195,14 @@ export default function TimetablePage() {
       onRetry={() => slots.refetch()}
     >
       {isAdmin && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-ink-500">الجدول أولًا — نموذج الإضافة يفتح عند الحاجة فقط.</p>
+          <Button type="button" variant={formOpen ? "secondary" : "primary"} aria-expanded={formOpen} onClick={() => setFormOpen((v) => !v)}>
+            {formOpen ? "إغلاق نموذج الإضافة" : "+ إضافة حصة"}
+          </Button>
+        </div>
+      )}
+      {isAdmin && formOpen && (
         <form
           className="mb-6 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={(e) => {

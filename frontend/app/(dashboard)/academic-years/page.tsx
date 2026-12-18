@@ -137,7 +137,7 @@ export default function AcademicYearsPage() {
     <>
       <ResourcePage<AcademicYearRow, AcademicYearFormValues>
         title="السنوات الدراسية"
-        description="كل سنة دراسية هي حاوية لبياناتها — مجموعات، كورسات، تسجيلات، وامتحانات. سنة ACTIVE واحدة فقط في كل وقت."
+        description="كل سنة دراسية هي حاوية لبياناتها — مجموعات، كورسات، تسجيلات، وامتحانات. سنة نشطة واحدة فقط في كل وقت."
         queryKey={["academic-years"]}
         queryFn={listAcademicYears}
         columns={[

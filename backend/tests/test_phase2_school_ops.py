@@ -15,14 +15,13 @@ from rest_framework.test import APIClient
 from apps.accounts.models import ParentChild, User
 from apps.notifications.models import Notification
 from apps.people.models import TeacherAssignment
-from apps.questions.models import Question, QuestionBank
+from apps.questions.models import Question
 
 from .factories import (
     CourseFactory,
     EnrollmentFactory,
     GroupFactory,
     QuestionBankFactory,
-    StudentUserFactory,
     TeacherUserFactory,
     UserFactory,
 )

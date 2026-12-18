@@ -47,7 +47,7 @@ export function CloseSessionDialog({
         bg: "bg-danger/5",
         border: "border-danger/30",
         text: "text-danger",
-        title: "⚠️ نسبة غياب عالية",
+        title: "نسبة غياب عالية",
         body: `غياب ${absentCount} من ${totalStudents} طالب. هل تريد الإغلاق على أي حال؟`,
       }
     : isUnmarked
@@ -62,7 +62,7 @@ export function CloseSessionDialog({
         bg: "bg-success/5",
         border: "border-success/30",
         text: "text-success",
-        title: "✅ الحضور مكتمل تقريبًا",
+        title: "الحضور مكتمل تقريبًا",
         body: "كل الطلاب تقريبًا سجلوا. يمكنك الإغلاق بأمان.",
       };
 

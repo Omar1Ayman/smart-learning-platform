@@ -1,7 +1,7 @@
 import pytest
 
 from apps.accounts.models import User
-from apps.billing.models import Plan, Subscription, SubscriptionEvent
+from apps.billing.models import Plan, Subscription
 from apps.tenants.models import Tenant
 
 from .conftest import login_as

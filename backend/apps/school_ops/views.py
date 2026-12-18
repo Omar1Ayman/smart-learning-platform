@@ -20,12 +20,12 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.accounts.models import ParentChild, User
 from apps.academics.models import Grade, Group, Lesson, Subject
+from apps.accounts.models import ParentChild, User
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
 from apps.messaging.views_announcements import teacher_group_ids
-from apps.notifications.services import notify, notify_many
+from apps.notifications.services import notify_many
 from apps.people.models import Enrollment
 from apps.questions.models import Question, QuestionBank, QuestionOption
 from apps.tenants.models import Tenant
@@ -312,6 +312,20 @@ class HomeworkGradeView(TenantContextMixin, APIView):
 
 
 # ---------------------------------------------------------------- admissions
+def _norm_name(value: str) -> str:
+    return " ".join((value or "").strip().lower().split())
+
+
+def _norm_phone(value: str) -> str:
+    digits = "".join(ch for ch in (value or "") if ch.isdigit())
+    if digits.startswith("0020"):
+        digits = "0" + digits[4:]
+    elif digits.startswith("20") and len(digits) == 12:
+        digits = "0" + digits[2:]
+    elif digits.startswith("966") and len(digits) == 12:
+        digits = "0" + digits[3:]
+    return digits
+
 class AdmissionPublicView(APIView):
     """POST /admissions/apply/<slug>/ — public application for one school."""
 
@@ -342,6 +356,27 @@ class AdmissionPublicView(APIView):
             group = Group.objects.for_tenant(tenant).filter(pk=d["desired_group_id"]).first()
             if group is None:
                 return Response({"detail": "المجموعة المختارة غير موجودة."}, status=400)
+        # Duplicate guard: same child + guardian phone with a live
+        # application at this school -> 409, no second row, no tracking
+        # code leaked (phone is unverified on a public form).
+        live = AdmissionApplication.objects.for_tenant(tenant).exclude(
+            status__in=[
+                AdmissionApplication.Status.REJECTED,
+            ]
+        )
+        for existing in live.filter(guardian_phone__isnull=False).iterator():
+            if (
+                _norm_phone(existing.guardian_phone) == _norm_phone(guardian_phone)
+                and _norm_name(existing.student_name) == _norm_name(student_name)
+            ):
+                return Response(
+                    {
+                        "detail": "يوجد طلب التحاق مسجل بالفعل لهذا الطالب برقم الهاتف نفسه. "
+                        "تابع حالة الطلب برقم المتابعة أو تواصل مع المدرسة.",
+                        "duplicate": True,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
         app = AdmissionApplication.objects.create(
             tenant=tenant, student_name=student_name[:200], guardian_name=guardian_name[:200],
             guardian_phone=guardian_phone[:30],

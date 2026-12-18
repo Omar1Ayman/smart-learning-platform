@@ -23,6 +23,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel } from "@/lib/utils/enumLabels";
 import type {
   AssessmentStatus,
   StaffAssessment,
@@ -31,18 +32,6 @@ import type {
 
 const PAGE_SIZE = 20;
 
-const TYPE_LABEL: Record<string, string> = {
-  QUIZ: "اختبار قصير",
-  PRACTICE: "تدريب",
-  MONTHLY_EXAM: "امتحان شهري",
-  MIDTERM: "نصف العام",
-  HALF_YEAR_EXAM: "نصف العام",
-  FINAL: "نهائي",
-  END_OF_TERM: "نهاية الترم",
-  END_OF_YEAR: "نهاية العام",
-  MOCK_EXAM: "امتحان تجريبي",
-  ASSIGNMENT: "واجب",
-};
 
 const SORT_OPTIONS = [
   { value: "-created_at", label: "الأحدث أولاً" },
@@ -407,7 +396,7 @@ function StaffAssessments() {
                 ☰
               </button>
             </div>
-            <Link href="/assessments/new">
+            <Link href="/assessments/new" className="shrink-0">
               <Button>+ إنشاء امتحان</Button>
             </Link>
           </>
@@ -427,10 +416,7 @@ function StaffAssessments() {
             key: "type",
             label: "الأنواع",
             value: typeFilter,
-            options: Object.entries(TYPE_LABEL).map(([value, label]) => ({
-              value,
-              label,
-            })),
+            options: ASSESSMENT_TYPE_OPTIONS,
             onChange: (v) => {
               setTypeFilter(v);
               setPage("1");
@@ -439,6 +425,7 @@ function StaffAssessments() {
           {
             key: "sort",
             label: "الترتيب",
+            allLabel: null,
             value: sort,
             options: SORT_OPTIONS,
             onChange: (v) => {
@@ -496,7 +483,7 @@ function StaffAssessments() {
           </div>
         ) : (
           <div className="overflow-x-auto card">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[620px] text-sm">
               <thead className="border-b border-line bg-ink-50 text-ink-700">
                 <tr>
                   <th className="px-4 py-3 font-medium text-start">العنوان</th>
@@ -515,16 +502,16 @@ function StaffAssessments() {
                     key={a.id}
                     className="border-b border-line transition-colors last:border-0 hover:bg-ink-50/30"
                   >
-                    <td className="px-4 py-3 font-medium text-ink">
+                    <td className="max-w-[220px] px-4 py-3 font-medium text-ink">
                       <Link
                         href={`/assessments/${a.id}/edit`}
-                        className="hover:underline"
+                        className="block truncate hover:underline"
                       >
                         {a.title}
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-ink-400">
-                      {TYPE_LABEL[a.assessment_type] ?? a.assessment_type}
+                      {assessmentTypeLabel(a.assessment_type)}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge variant={statusVariant(a.status)}>

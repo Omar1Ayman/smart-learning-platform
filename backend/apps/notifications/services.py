@@ -18,6 +18,36 @@ from .models import Notification, NotificationPreference
 # Notification model grows a few fields later.
 _BULK_CHUNK_SIZE = 500
 
+# Fallback landing page per type, used when a caller/seed row has no link
+# (or an unsafe one) so every bell item is clickable to somewhere real.
+DEFAULT_LINKS = {
+    "EXAM_PUBLISHED": "/assessments",
+    "EXAM_SUBMITTED": "/assessments",
+    "EXAM_GRADED": "/assessments",
+    "EXAM_REOPENED": "/assessments",
+    "QUESTION_APPROVED": "/questions",
+    "QUESTION_REJECTED": "/questions",
+    "QUESTION_PENDING": "/questions",
+    "ENROLLMENT_CREATED": "/dashboard",
+    "SYSTEM": "/notifications",
+    "ABSENCE_ALERT": "/my-attendance",
+    "ANNOUNCEMENT": "/messages",
+    "HOMEWORK_NEW": "/homework",
+    "HOMEWORK_GRADED": "/homework",
+    "FEE_DUE": "/fees",
+    "ADMISSION_UPDATE": "/admissions",
+}
+
+
+def safe_link(link: str, notif_type: str = "") -> str:
+    """Only same-site absolute paths survive; anything else (empty,
+    protocol-relative //host, external URL, javascript:) falls back to
+    the type's landing page."""
+    link = (link or "").strip()
+    if link.startswith("/") and not link.startswith("//") and "\\" not in link:
+        return link[:500]
+    return DEFAULT_LINKS.get(str(notif_type), "/notifications")
+
 
 def _wants(user, notif_type: str) -> bool:
     pref = NotificationPreference.objects.filter(user=user).first()
@@ -37,7 +67,7 @@ def notify(user, notif_type: str, title: str, message: str = "", link: str = "")
         type=notif_type,
         title=title,
         message=message,
-        link=link,
+        link=safe_link(link, notif_type),
     )
     _maybe_telegram(user, title, message, link)
     return n
@@ -73,7 +103,7 @@ def notify_many(users, notif_type: str, title: str, message: str = "", link: str
                 type=notif_type,
                 title=title,
                 message=message,
-                link=link,
+                link=safe_link(link, notif_type),
             )
             for u in chunk
         ]

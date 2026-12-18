@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/Input";
 import { apiClient } from "@/lib/api/client";
 import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { CampusSkyline, MobileCampusBanner } from "@/components/landing/CampusScene";
+import { MobileBenefits } from "@/components/landing/MobileBenefits";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { Spinner } from "@/components/ui/States";
 
@@ -179,6 +180,7 @@ function ResetForm() {
       <div className="flex flex-col justify-center w-full lg:w-[55%] px-6 sm:px-12 lg:px-20 py-12 relative">
         <div className="w-full max-w-md mx-auto">
           <MobileCampusBanner primaryColor={branding.primary_color} title="خطوة واحدة وتعود لحسابك" />
+          <MobileBenefits items={["كلمة مرور قوية من 10 أحرف على الأقل", "رابط التفعيل لمرة واحدة وينتهي بعد الاستخدام", "صلاحيات حسب الدور بعد تسجيل الدخول"]} />
           
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">

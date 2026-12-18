@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import DecimalField, F, OuterRef, Subquery, Sum, Value
+from django.db.models import DecimalField, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -39,7 +39,48 @@ def _annotated(qs):
     )
 
 
-def _row(c, today):
+def tenant_currency(tenant) -> str:
+    """School currency from tenant settings (finance_policy.currency),
+    never hardcoded per-row; EGP default for existing tenants."""
+    policy = {}
+    if tenant is not None and hasattr(tenant, "get_policy"):
+        policy = tenant.get_policy("finance_policy") or {}
+    raw = str(policy.get("currency") or "").strip().upper()
+    return raw if len(raw) == 3 and raw.isalpha() else "EGP"
+
+
+def _search(qs, request):
+    q = (request.query_params.get("q") or request.query_params.get("search") or "").strip()
+    if q:
+        qs = qs.filter(
+            Q(title__icontains=q) | Q(invoice_number__icontains=q)
+            | Q(student__first_name__icontains=q) | Q(student__last_name__icontains=q)
+            | Q(student__student_code__icontains=q)
+        )
+    return qs
+
+
+def _paginate(qs, request, today, currency):
+    """List by default (back-compat); envelope when page/page_size given."""
+    qs = qs.order_by("due_date", "created_at")
+    if "page" not in request.query_params and "page_size" not in request.query_params:
+        return Response([_row(c, today, currency) for c in qs[:500]])
+    try:
+        page = max(int(request.query_params.get("page", 1)), 1)
+        page_size = min(max(int(request.query_params.get("page_size", 50)), 1), 200)
+    except (TypeError, ValueError):
+        return Response({"detail": "ترقيم صفحات غير صالح."}, status=400)
+    total = qs.count()
+    start = (page - 1) * page_size
+    rows = [_row(c, today, currency) for c in qs[start:start + page_size]]
+    return Response({
+        "count": total, "page": page, "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size if total else 0,
+        "currency": currency, "results": rows,
+    })
+
+
+def _row(c, today, currency="EGP"):
     return {
         "id": str(c.id),
         "student_id": str(c.student_id),
@@ -54,6 +95,8 @@ def _row(c, today):
         "remaining": str(c.net_amount - c.paid),
         "due_date": c.due_date.isoformat(),
         "status": c.status_for(c.paid, today),
+        "currency": currency,
+        "student_code": c.student.student_code or "",
     }
 
 
@@ -102,7 +145,7 @@ class ChargesView(TenantContextMixin, APIView):
             qs = qs.filter(paid__gt=0, paid__lt=F("amount") - F("discount_amount"), due_date__gte=today)
         elif st == "UNPAID":
             qs = qs.filter(paid=0, due_date__gte=today)
-        return Response([_row(c, today) for c in qs.order_by("due_date")[:500]])
+        return _paginate(_search(qs, request), request, today, tenant_currency(t))
 
     @transaction.atomic
     def post(self, request):
@@ -242,7 +285,8 @@ class SummaryView(TenantContextMixin, APIView):
                 "outstanding": str(billed - collected),
                 "collection_rate": round(float(100 * collected / billed), 1) if billed else None,
                 "by_status": by_status,
-                "top_overdue": [_row(c, today) for c in overdue[:10]],
+                "currency": tenant_currency(t),
+                "top_overdue": [_row(c, today, tenant_currency(t)) for c in overdue[:10]],
             }
         )
 
@@ -274,7 +318,17 @@ class MyFeesView(TenantContextMixin, APIView):
             .filter(student_id__in=student_ids)
             .select_related("student")
         )
-        return Response([_row(c, today) for c in qs.order_by("due_date")])
+        st = request.query_params.get("status")
+        if st == "PAID":
+            qs = qs.filter(paid__gte=F("amount") - F("discount_amount"))
+        elif st == "OVERDUE":
+            qs = qs.filter(paid__lt=F("amount") - F("discount_amount"), due_date__lt=today)
+        elif st == "PARTIAL":
+            qs = qs.filter(paid__gt=0, paid__lt=F("amount") - F("discount_amount"),
+                           due_date__gte=today)
+        elif st == "UNPAID":
+            qs = qs.filter(paid=0, due_date__gte=today)
+        return _paginate(_search(qs, request), request, today, tenant_currency(t))
 
 
 class ReminderDraftsView(TenantContextMixin, APIView):
@@ -319,7 +373,7 @@ class ReminderDraftsView(TenantContextMixin, APIView):
                 + "\n".join(lines)
                 + f"\nالإجمالي المتبقي: {total}.\nنرجو التفضل بالسداد أو التواصل مع الإدارة إن كان هناك أي استفسار. شكرًا لكم."
             )
-            drafts.append({"parent_id": str(p["parent"].id), "parent": pname, "total": str(total),
+            drafts.append({"parent_id": str(p["parent"].id), "parent": pname, "total": str(total), "currency": tenant_currency(t),
                            "message": text, "sent": False})  # fmt: skip
         drafts.sort(key=lambda d: Decimal(d["total"]), reverse=True)
         return Response(
@@ -373,9 +427,26 @@ class InvoiceView(TenantContextMixin, APIView):
         if not allowed:
             return Response({"detail": "غير مسموح."}, status=status.HTTP_403_FORBIDDEN)
         today = timezone.localdate()
-        row = _row(charge, today)
+        currency = tenant_currency(request.tenant)
+        row = _row(charge, today, currency)
+        guardian = ""
+        if role == "PARENT":
+            guardian = (f"{request.user.first_name} {request.user.last_name}".strip()
+                        or request.user.email or request.user.phone or "")
+        else:
+            link = ParentChild.objects.filter(
+                tenant=request.tenant, student_id=charge.student_id, is_primary=True
+            ).select_related("parent").first() or ParentChild.objects.filter(
+                tenant=request.tenant, student_id=charge.student_id
+            ).select_related("parent").first()
+            if link:
+                guardian = (f"{link.parent.first_name} {link.parent.last_name}".strip()
+                            or link.parent.email or link.parent.phone or "")
         row.update({
             "school": request.tenant.name,
+            "currency": currency,
+            "guardian": guardian,
+            "issued_on": charge.created_at.date().isoformat(),
             "note": charge.note,
             "payments": [
                 {

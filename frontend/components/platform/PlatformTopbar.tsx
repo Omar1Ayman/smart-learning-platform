@@ -6,6 +6,7 @@ import { Settings, UserRound } from "lucide-react";
 import { useAuthStore } from "@/lib/auth/store";
 import { userContactLabel } from "@/lib/utils/identity";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { useNewDemoRequestsCount } from "./useNewDemoRequests";
 
 const PAGE_LABELS = [
   { href: "/platform/tenants", label: "المؤسسات" },
@@ -20,6 +21,7 @@ const PAGE_LABELS = [
 export function PlatformTopbar() {
   const pathname = usePathname();
   const user = useAuthStore((state) => state.user);
+  const newLeads = useNewDemoRequestsCount();
   const currentPage =
     PAGE_LABELS.find(
       (item) => pathname === item.href || pathname.startsWith(item.href + "/"),
@@ -32,6 +34,14 @@ export function PlatformTopbar() {
         <p className="text-xs text-ink-400">إدارة وتشغيل المنصة</p>
       </div>
       <div className="flex items-center gap-2">
+        {newLeads > 0 && (
+          <Link
+            href="/platform/demo-requests"
+            className="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1.5 text-xs font-bold text-danger transition-colors hover:bg-danger/15"
+          >
+            📬 {newLeads} طلب عرض جديد بانتظار المراجعة
+          </Link>
+        )}
         <span className="max-w-56 truncate px-2 text-xs text-ink-500">
           {user ? userContactLabel(user) : ""}
         </span>

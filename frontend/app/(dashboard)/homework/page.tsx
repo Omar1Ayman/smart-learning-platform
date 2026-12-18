@@ -5,7 +5,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import Link from "next/link";
 import { PageShell } from "@/components/ui/PageShell";
+import { EmptyState } from "@/components/ui/States";
 import { apiMessage } from "@/lib/api/campus";
 import { listGroups } from "@/lib/api/groups";
 import {
@@ -18,6 +20,10 @@ import { toastSuccess } from "@/lib/utils/toast";
 const SUB_LABEL: Record<string, string> = {
   SUBMITTED: "تم التسليم", LATE: "سُلّم متأخرًا", GRADED: "تم التصحيح", RETURNED: "أُعيد",
 };
+const HW_STATUS_LABEL: Record<string, string> = {
+  PUBLISHED: "منشور", CLOSED: "مغلق التسليم", DRAFT: "مسودة",
+};
+const subLabel = (s: string) => SUB_LABEL[s] ?? "حالة تسليم غير معروفة";
 
 export default function HomeworkPage() {
   const user = useAuthStore((s) => s.user);
@@ -48,7 +54,11 @@ export default function HomeworkPage() {
       due_at: new Date(f.due_at).toISOString(), max_score: f.max_score,
       allow_late: f.allow_late,
     }),
-    onSuccess: () => { setErr(""); toastSuccess("أُنشئ الواجب وأُشعر الطلاب وأولياء الأمور"); refresh(); },
+    onSuccess: () => {
+      setErr(""); toastSuccess("أُنشئ الواجب وأُشعر الطلاب وأولياء الأمور");
+      setF({ title: "", description: "", group_id: f.group_id, max_score: "10", due_at: "", allow_late: true });
+      refresh();
+    },
     onError: onErr,
   });
   const submit = useMutation({
@@ -67,20 +77,33 @@ export default function HomeworkPage() {
     onSuccess: refresh, onError: onErr,
   });
 
+  const scrollToCreate = () => {
+    document.getElementById("homework-create")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("homework-title")?.focus({ preventScroll: true });
+  };
+  const noGroups = isStaff && !groups.isLoading && (groups.data?.results ?? []).length === 0;
+
   return (
     <PageShell
       title="الواجبات المنزلية"
       description={isStaff ? "أنشئ واجبًا لمجموعاتك، تابع التسليم، وصحّح مع تعليق." : role === "PARENT" ? "واجبات أبنائك وحالة تسليمهم ودرجاتهم." : "واجباتك ومواعيدها وحالة تسليمك."}
       isLoading={rows.isLoading} isError={rows.isError} onRetry={() => rows.refetch()}
-      isEmpty={(rows.data ?? []).length === 0}
-      emptyTitle="لا واجبات بعد" emptyDescription="ستظهر الواجبات هنا فور نشرها."
+      actions={isStaff ? <Button onClick={scrollToCreate}>+ واجب جديد</Button> : undefined}
     >
       {err && <div className="mb-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{err}</div>}
       {isStaff && (
-        <form className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-3"
+        <form id="homework-create" className="mb-4 grid scroll-mt-24 gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-3"
           onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-          <Input label="عنوان الواجب" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-          <Select label="المجموعة" required placeholder="اختر المجموعة" value={f.group_id}
+          <h2 className="font-bold sm:col-span-2 lg:col-span-3">إنشاء واجب جديد</h2>
+          {noGroups && (
+            <p className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm sm:col-span-2 lg:col-span-3">
+              لا توجد مجموعات متاحة لك بعد، والواجب يُنشر لمجموعة.{" "}
+              <Link href="/groups" className="font-semibold underline">إنشاء أو مراجعة المجموعات</Link>
+              {" "}ثم ارجع هنا لإنشاء الواجب.
+            </p>
+          )}
+          <Input id="homework-title" label="عنوان الواجب" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <Select label="المجموعة" required placeholder={groups.isLoading ? "جارٍ تحميل المجموعات..." : "اختر المجموعة"} value={f.group_id}
             onChange={(e) => setF({ ...f, group_id: e.target.value })}
             options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
           <Input label="الموعد النهائي" type="datetime-local" value={f.due_at}
@@ -102,6 +125,16 @@ export default function HomeworkPage() {
         </form>
       )}
 
+      {(rows.data ?? []).length === 0 && (
+        <EmptyState
+          icon="📚"
+          title="لا واجبات بعد"
+          description={isStaff
+            ? "لم تنشر أي واجب بعد. أنشئ أول واجب من النموذج بالأعلى وسيصل إشعار للطلاب وأولياء الأمور."
+            : "ستظهر الواجبات هنا فور نشرها."}
+          action={isStaff ? <Button onClick={scrollToCreate}>+ إنشاء أول واجب</Button> : undefined}
+        />
+      )}
       <div className="space-y-3">
         {(rows.data ?? []).map((h) => (
           <div key={h.id} className="rounded-xl border border-line bg-paper-elevated p-4">
@@ -111,7 +144,7 @@ export default function HomeworkPage() {
                 <div className="text-sm text-ink-500">
                   {h.group}{h.subject ? ` · ${h.subject}` : ""} · الموعد النهائي{" "}
                   {new Date(h.due_at).toLocaleString("ar-EG")} · الدرجة من {h.max_score}
-                  {h.status === "CLOSED" ? " · مغلق" : ""}
+                  {HW_STATUS_LABEL[h.status] ? ` · ${HW_STATUS_LABEL[h.status]}` : ""}
                 </div>
                 {h.description && <p className="mt-1 text-sm">{h.description}</p>}
               </div>
@@ -127,7 +160,7 @@ export default function HomeworkPage() {
               <div className="mt-3">
                 {h.my_submission ? (
                   <div className="text-sm">
-                    حالتك: <b>{SUB_LABEL[h.my_submission.status] ?? h.my_submission.status}</b>
+                    حالتك: <b>{subLabel(h.my_submission.status)}</b>
                     {h.my_submission.score !== null && <> · درجتك {h.my_submission.score}/{h.max_score}</>}
                     {h.my_submission.feedback && <> · تعليق المعلم: {h.my_submission.feedback}</>}
                   </div>
@@ -152,7 +185,7 @@ export default function HomeworkPage() {
                   ? "لم يسلّم ابنك/ابنتك بعد."
                   : h.children_submissions!.map((s) => (
                     <div key={s.id}>
-                      {s.student}: <b>{SUB_LABEL[s.status] ?? s.status}</b>
+                      {s.student}: <b>{subLabel(s.status)}</b>
                       {s.score !== null && <> · الدرجة {s.score}/{h.max_score}</>}
                       {s.feedback && <> · {s.feedback}</>}
                     </div>
@@ -178,7 +211,7 @@ export default function HomeworkPage() {
                     {row.submission ? (
                       <>
                         <span className="text-ink-500">
-                          {SUB_LABEL[row.submission.status]} · {new Date(row.submission.submitted_at).toLocaleString("ar-EG")}
+                          {subLabel(row.submission.status)} · {new Date(row.submission.submitted_at).toLocaleString("ar-EG")}
                         </span>
                         <p className="mt-1 whitespace-pre-wrap">{row.submission.text}</p>
                         <div className="mt-2 flex flex-wrap items-end gap-2">

@@ -37,6 +37,11 @@ class TimetableSlotSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"course": "المادة غير موجودة."})
         if t.tenant_id != tenant.id or t.role != User.Role.TEACHER:
             raise serializers.ValidationError({"teacher": "المعلم غير صالح."})
+        weekday = attrs.get("weekday", getattr(inst, "weekday", None))
+        if weekday == 4:  # Friday — weekend, no lessons
+            raise serializers.ValidationError(
+                {"weekday": "يوم الجمعة إجازة — لا تُجدول حصص فيه."}
+            )
         if start >= end:
             raise serializers.ValidationError({"end_time": "وقت النهاية يجب أن يكون بعد البداية."})
         msgs = find_conflicts(
@@ -44,7 +49,7 @@ class TimetableSlotSerializer(serializers.ModelSerializer):
             group=g,
             teacher=t,
             room=attrs.get("room", getattr(inst, "room", "")),
-            weekday=attrs.get("weekday", getattr(inst, "weekday", None)),
+            weekday=weekday,
             start_time=start,
             end_time=end,
             exclude_id=inst.pk if inst else None,

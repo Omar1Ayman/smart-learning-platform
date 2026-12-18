@@ -307,7 +307,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
             onClick={handleSubmit}
             disabled={!selectedGroupId || startMutation.isPending}
           >
-            {startMutation.isPending ? "جارٍ البدء..." : "🚀 ابدأ الحصة الآن"}
+            {startMutation.isPending ? "جارٍ البدء..." : "ابدأ الحصة الآن"}
           </Button>
         </div>
       </div>

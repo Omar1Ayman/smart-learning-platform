@@ -1,9 +1,10 @@
 "use client";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
 import { PageShell } from "@/components/ui/PageShell";
 import { myAttendance } from "@/lib/api/campus";
-import { ATTENDANCE_STATUS_LABEL, ATTENDANCE_STATUS_STYLE } from "@/lib/api/parent";
+import { ATTENDANCE_STATUS_STYLE } from "@/lib/api/parent";
 
 export default function MyAttendancePage() {
   const q = useQuery({ queryKey: ["my-attendance"], queryFn: () => myAttendance() });
@@ -42,7 +43,7 @@ export default function MyAttendancePage() {
               <span dir="ltr" className="text-ink-500">{r.start_time} - {r.end_time}</span>
             </div>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ATTENDANCE_STATUS_STYLE[r.status] ?? ""}`}>
-              {ATTENDANCE_STATUS_LABEL[r.status] ?? r.status}
+              {statusLabelAr(r.status)}
             </span>
           </li>
         ))}

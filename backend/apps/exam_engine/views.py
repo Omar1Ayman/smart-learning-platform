@@ -18,7 +18,6 @@ from apps.tenants.permissions import user_can
 
 from .models import ExamAttempt
 from .serializers import (
-    effective_points_map,
     AttemptDetailSerializer,
     AttemptEventInputSerializer,
     AttemptEventSerializer,
@@ -26,6 +25,7 @@ from .serializers import (
     EssayAnswerForGradingSerializer,
     GradeEssayInputSerializer,
     SaveAnswerSerializer,
+    effective_points_map,
 )
 from .services import (
     finalize_attempt,

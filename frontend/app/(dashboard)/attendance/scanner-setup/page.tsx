@@ -1,4 +1,5 @@
 "use client";
+import { Glyph } from "@/components/ui/Glyph";
 
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
@@ -112,7 +113,7 @@ export default function ScannerSetupPage() {
 
       {/* Hint banner */}
       <div className="rounded-lg border border-info/20 bg-info/5 px-4 py-3 text-sm text-info">
-        <p className="font-medium">ℹ️ كيف تستخدم هذه الصفحة؟</p>
+        <p className="font-medium">كيف تستخدم هذه الصفحة؟</p>
         <p className="mt-1 text-xs text-ink-700">
           وصّل الماسح بالكمبيوتر عبر USB، ثم امسح أي بطاقة طالب. سيظهر
           الكود المستلم من الماسح أدناه. إن لم يظهر أي شيء، انقر في أي مكان
@@ -125,7 +126,7 @@ export default function ScannerSetupPage() {
         {!lastResult && !lookupMutation.isPending && (
           <div className="flex flex-col items-center gap-4 py-8 text-center">
             <div className="flex h-24 w-24 items-center justify-center rounded-full bg-ink-50">
-              <span className="text-5xl">📷</span>
+              <Glyph name="📷" size={48} className="text-ink-400" />
             </div>
             <div>
               <p className="font-display text-xl font-bold text-ink">
@@ -159,7 +160,7 @@ export default function ScannerSetupPage() {
                 </code>
                 {lastResult.has_whitespace && (
                   <span className="rounded-full bg-accent/10 px-2 py-1 text-[10px] font-medium text-accent-dark">
-                    ⚠️ يحتوي مسافات
+                    يحتوي مسافات
                   </span>
                 )}
               </div>
@@ -172,7 +173,7 @@ export default function ScannerSetupPage() {
             {lastResult.found && lastResult.student ? (
               <div className="rounded-lg border border-success/30 bg-success/5 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl">✅</span>
+                  <Glyph name="✅" size={24} className="shrink-0 text-success" />
                   <div className="flex-1">
                     <p className="font-display text-base font-bold text-success">
                       الماسح يعمل بشكل صحيح
@@ -193,7 +194,7 @@ export default function ScannerSetupPage() {
             ) : (
               <div className="rounded-lg border border-danger/30 bg-danger/5 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl">❌</span>
+                  <Glyph name="❌" size={24} className="shrink-0 text-danger" />
                   <div className="flex-1">
                     <p className="font-display text-base font-bold text-danger">
                       لم يتم العثور على طالب بهذا الكود
@@ -228,7 +229,7 @@ export default function ScannerSetupPage() {
       {/* Troubleshooting */}
       <div className="card p-5">
         <h2 className="mb-3 font-display text-base font-bold text-ink">
-          🔧 حل المشاكل الشائعة
+          حل المشاكل الشائعة
         </h2>
         <details className="mb-2 rounded-lg border border-line p-3">
           <summary className="cursor-pointer text-sm font-medium text-ink-700">

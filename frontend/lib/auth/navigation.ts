@@ -9,6 +9,7 @@ const RESTRICTED_ROUTES: {
   { prefix: "/reports/attendance", roles: ["OWNER", "ADMIN", "TEACHER"] },
   { prefix: "/reports", roles: ["OWNER"] },
   { prefix: "/team", roles: ["OWNER", "ADMIN"] },
+  { prefix: "/subscription", roles: ["OWNER", "ADMIN"] },
   { prefix: "/fees", roles: ["OWNER", "ADMIN"] },
   { prefix: "/admissions", roles: ["OWNER", "ADMIN"] },
   { prefix: "/ai-assistant", roles: ["OWNER", "ADMIN", "TEACHER"] },

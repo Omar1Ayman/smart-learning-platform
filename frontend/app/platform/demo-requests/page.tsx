@@ -11,6 +11,7 @@ import {
   updateDemoRequestStatus,
 } from "@/lib/api/platformAdmin";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { useNewDemoRequestsCount } from "@/components/platform/useNewDemoRequests";
 import type { DemoRequest, DemoRequestStatus } from "@/types";
 
 const FILTERS: { key: "ALL" | DemoRequestStatus; label: string }[] = [
@@ -41,6 +42,7 @@ export default function DemoRequestsPage() {
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [declineReason, setDeclineReason] = useState("");
   const queryClient = useQueryClient();
+  const newCount = useNewDemoRequestsCount();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["platform-demo-requests", filter, search, page],
@@ -75,12 +77,39 @@ export default function DemoRequestsPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-ink">طلبات العرض</h1>
-        <p className="mt-1 text-sm text-ink-400">
-          الطلبات الواردة من صفحة /request-demo
-          {data ? ` · ${data.count} طلب` : ""}
+        <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
+          صندوق طلبات العرض
+          {newCount > 0 && (
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-danger px-1.5 text-xs font-bold text-white">
+              {newCount > 99 ? "99+" : newCount}
+            </span>
+          )}
+        </h1>
+        <p className="mt-1 text-sm leading-6 text-ink-400">
+          كل طلب يُرسل من صفحة «اطلب عرضًا توضيحيًا» العامة يصل إلى هنا مباشرة.
+          هذا صندوقك أنت كصاحب منصة فقط — مالك أي مدرسة لا يرى هذه الطلبات، ولا
+          يُنشأ للطالب حساب إلا بعد اعتمادك وتحويله إلى مؤسسة.
+          {data ? ` · ${data.count} طلب في هذا العرض` : ""}
         </p>
       </div>
+
+      {newCount > 0 && filter !== "NEW" && (
+        <button
+          type="button"
+          onClick={() => {
+            setFilter("NEW");
+            setPage(1);
+          }}
+          className="flex items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-4 text-start transition-colors hover:bg-danger/10"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-danger text-sm font-bold text-white">
+            {newCount > 99 ? "99+" : newCount}
+          </span>
+          <span className="text-sm font-bold text-ink">
+            لديك {newCount} طلب جديد لم يُراجع بعد — اضغط لعرضها أولًا
+          </span>
+        </button>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => (
@@ -97,6 +126,11 @@ export default function DemoRequestsPage() {
             }`}
           >
             {f.label}
+            {f.key === "NEW" && newCount > 0 && (
+              <span className="ms-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
+                {newCount > 99 ? "99+" : newCount}
+              </span>
+            )}
           </button>
         ))}
         <input
@@ -114,7 +148,14 @@ export default function DemoRequestsPage() {
       {isLoading && <Spinner />}
       {isError && <ErrorState message="تعذّر تحميل الطلبات." />}
       {!isLoading && !isError && data?.results.length === 0 && (
-        <EmptyState title="لا توجد طلبات" description="لا توجد طلبات مطابقة." />
+        <EmptyState
+          title={filter === "NEW" && !search ? "صندوقك نظيف 🎉" : "لا توجد طلبات"}
+          description={
+            filter === "NEW" && !search
+              ? "لا توجد طلبات جديدة بانتظار المراجعة. أي طلب جديد من صفحة طلب العرض العامة سيظهر هنا فورًا مع شارة تنبيه في القائمة."
+              : "لا توجد طلبات مطابقة للفلتر أو البحث الحالي."
+          }
+        />
       )}
 
       {!isLoading && !isError && data && data.results.length > 0 && (
@@ -123,7 +164,10 @@ export default function DemoRequestsPage() {
             const plan = planSummary(d);
             const convertible = d.status === "NEW" || d.status === "CONTACTED";
             return (
-              <div key={d.id} className="card p-5">
+              <div
+                key={d.id}
+                className={`card p-5 ${d.status === "NEW" ? "border-danger/40 ring-1 ring-danger/20" : ""}`}
+              >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-lg font-bold text-ink">
@@ -138,8 +182,14 @@ export default function DemoRequestsPage() {
                       <p className="mt-1 text-sm font-medium text-ink-700">{plan}</p>
                     )}
                   </div>
-                  <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700">
-                    {demoStatusLabel(d.status)}
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                      d.status === "NEW"
+                        ? "bg-danger text-white"
+                        : "bg-ink-50 font-medium text-ink-700"
+                    }`}
+                  >
+                    {d.status === "NEW" ? "● جديد — لم يُراجع" : demoStatusLabel(d.status)}
                   </span>
                 </div>
 
