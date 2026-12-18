@@ -4,7 +4,7 @@ import { statusLabelAr } from "@/lib/utils/enumLabels";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { ErrorState, Spinner } from "@/components/ui/States";
+import { ErrorState } from "@/components/ui/States";
 import { getTeacherDashboard, type DashboardRange } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
@@ -60,10 +60,22 @@ export function TeacherDashboardView({ name }: { name?: string }) {
     queryKey: ["dashboard", "teacher", days],
     queryFn: () => getTeacherDashboard(days),
     // Refresh every 30s so pending grading updates as students submit.
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
   });
 
-  if (isLoading) return <Spinner />;
+  if (isLoading) return (
+    <div className="flex flex-col gap-6" aria-busy="true">
+      <div className="school-hero">
+        <h1 className="text-2xl font-bold font-display text-white">مرحبًا{name ? `، ${name}` : ""}</h1>
+        <p className="mt-1 text-sm text-white/75">أداء طلابك وامتحاناتك — جارٍ التحميل…</p>
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-paper-muted/60" />))}
+      </div>
+      <div className="card h-48 animate-pulse bg-paper-muted/60" />
+    </div>
+  );
   if (isError || !data) return <ErrorState message="تعذّر تحميل اللوحة." />;
 
   const hasPending = data.metrics.pending_grading > 0;

@@ -209,19 +209,29 @@ def teacher_dashboard(tenant, teacher, days=30):
         "range_days": days,
     }
 
+    # Annotate counts/averages in ONE query (was 2 queries per row = N+1).
+    recent_qs = my_assessments.annotate(
+        attempts_count=Count("attempts"),
+        avg_pct=Avg(
+            Case(
+                When(attempts__status="GRADED", attempts__score__isnull=False,
+                     attempts__max_score__gt=0,
+                     then=F("attempts__score") * 100.0 / F("attempts__max_score")),
+                default=None, output_field=FloatField(),
+            )
+        ),
+    ).order_by("-created_at")[:5]
     recent_assessments = [
         {
             "id": a.id,
             "title": a.title,
             "assessment_type": a.assessment_type,
             "status": a.status,
-            "attempts_count": a.attempts.count(),
-            "avg_percentage": _avg_percentage(
-                ExamAttempt.objects.for_tenant(tenant).filter(assessment=a)
-            ),
+            "attempts_count": a.attempts_count,
+            "avg_percentage": round(float(a.avg_pct), 1) if a.avg_pct is not None else None,
             "created_at": a.created_at,
         }
-        for a in my_assessments.order_by("-created_at")[:5]
+        for a in recent_qs
     ]
 
     # Batch 14: pending grading items — oldest first (FIFO fairness:

@@ -13,6 +13,7 @@ import { useAuthStore } from "@/lib/auth/store";
 export default function DashboardPage() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const status = useAuthStore((s) => s.status);
 
   // Parents have their own landing page (/parent). Redirect before
   // rendering any staff/student dashboard — those call endpoints that
@@ -25,6 +26,24 @@ export default function DashboardPage() {
 
   if (!user) return <Spinner />;
   if (user.role === "PARENT") return <Spinner />;
+  if (status !== "authenticated") {
+    // Meaningful first paint on reload: greeting + skeleton cards while
+    // the session refreshes, instead of a bare spinner for 20-40s cold.
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <div className="school-hero">
+          <h1 className="text-2xl font-bold font-display text-white">
+            مرحبًا{user.first_name ? `، ${user.first_name}` : ""}
+          </h1>
+          <p className="mt-1 text-sm text-white/75">جارٍ تجهيز لوحتك…</p>
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-paper-muted/60" />))}
+        </div>
+        <div className="card h-48 animate-pulse bg-paper-muted/60" />
+      </div>
+    );
+  }
 
   const name = user.first_name || undefined;
 

@@ -33,27 +33,46 @@ interface AuthState {
   setAuth: (token: string, user: CurrentUser | null, sessionId?: string | null) => void;
 }
 
+const SNAPSHOT_KEY = "smart-profile-snapshot";
+function loadSnapshot(): CurrentUser | null {
+  try {
+    const raw = sessionStorage.getItem(SNAPSHOT_KEY);
+    return raw ? (JSON.parse(raw) as CurrentUser) : null;
+  } catch { return null; }
+}
+function saveSnapshot(user: CurrentUser | null) {
+  try {
+    if (user) sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(user));
+    else sessionStorage.removeItem(SNAPSHOT_KEY);
+  } catch { /* private mode */ }
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
-  user: null,
+  // Profile snapshot (NO token) so reload paints the shell/hero instantly
+  // while the httpOnly-cookie refresh validates in the background.
+  user: typeof window !== "undefined" ? loadSnapshot() : null,
   status: "idle",
   pending2faToken: null,
   sessionId: null,
 
-  setAuth: (token, user, sessionId = null) =>
+  setAuth: (token, user, sessionId = null) => {
+    saveSnapshot(user);
     set({
       accessToken: token,
       user,
       sessionId,
       status: "authenticated",
       pending2faToken: null,
-    }),
+    });
+  },
 
-  setUser: (user) => set({ user }),
+  setUser: (user) => { saveSnapshot(user); set({ user }); },
   setStatus: (status) => set({ status }),
   setPending2faToken: (pending2faToken) => set({ pending2faToken }),
 
-  clearAuth: () =>
+  clearAuth: () => {
+    saveSnapshot(null);
     set({
       accessToken: null,
       user: null,
@@ -62,5 +81,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       // C-8: must clear sessionId too, or the sessions page will keep
       // pointing at a dead session as "this device".
       sessionId: null,
-    }),
+    });
+  },
 }));
