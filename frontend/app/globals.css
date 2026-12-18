@@ -235,8 +235,9 @@
   /* Anti-flash: loading skeletons only appear if loading actually takes
      a moment, so fast navigations never flash a placeholder screen. */
   .skeleton-delayed {
-    opacity: 0;
-    animation: skeleton-in 0.2s ease-out 0.35s forwards;
+    /* Visible from first paint: an invisible skeleton reads as a
+       blank beige page on cold loads (click audit 2026-12-18). */
+    opacity: 1;
   }
   @keyframes skeleton-in { to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {

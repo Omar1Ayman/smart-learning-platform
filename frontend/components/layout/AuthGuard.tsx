@@ -1,16 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { bootstrapAuth } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
-import { Spinner } from "@/components/ui/States";
+import { AppShellSkeleton } from "@/components/ui/AppShellSkeleton";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const status = useAuthStore((s) => s.status);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isPlatformAdmin = useAuthStore((s) => s.user?.is_platform_admin ?? false);
-  const hasSnapshot = useAuthStore((s) => s.user !== null);
+  const firstName = useAuthStore((s) => s.user?.first_name ?? null);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     if (status === "anonymous") {
@@ -26,11 +28,30 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [status, isPlatformAdmin, router]);
 
-  // Reload: with a profile snapshot, paint the shell immediately while
-  // refresh validates; data queries wait for the token (dashboard page).
-  if ((status === "idle" || status === "checking") && !hasSnapshot) return <Spinner />;
-  if (status !== "authenticated") return null;
-  if (!accessToken) return <Spinner />;
-  if (isPlatformAdmin) return <Spinner />;
+  // After 6s of checking, tell the user it's slow (cold backend)
+  // instead of leaving a silent skeleton.
+  useEffect(() => {
+    if (status !== "checking" && status !== "idle") return;
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, [status]);
+
+  // First paint / reload: branded shell (also what the server renders),
+  // never blank beige. Snapshot name personalizes it when available.
+  if (status === "idle" || status === "checking") {
+    return <AppShellSkeleton name={firstName} slow={slow} />;
+  }
+  if (status === "unreachable") {
+    return (
+      <AppShellSkeleton
+        name={firstName}
+        error
+        onRetry={() => void bootstrapAuth()}
+      />
+    );
+  }
+  if (status !== "authenticated") return <AppShellSkeleton name={firstName} />;
+  if (!accessToken) return <AppShellSkeleton name={firstName} slow={slow} />;
+  if (isPlatformAdmin) return <AppShellSkeleton name={firstName} />;
   return <>{children}</>;
 }

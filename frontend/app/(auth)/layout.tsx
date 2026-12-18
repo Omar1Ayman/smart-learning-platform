@@ -4,7 +4,7 @@ import { safeReturnTo } from "@/lib/auth/navigation";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuthStore } from "@/lib/auth/store";
-import { Spinner } from "@/components/ui/States";
+import { AppShellSkeleton } from "@/components/ui/AppShellSkeleton";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 /**
@@ -40,7 +40,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   }, [status, pathname, router, user]);
 
   if (pathname !== "/reset-password" && (status === "idle" || status === "checking" || status === "authenticated")) {
-    return <Spinner />;
+    return <AppShellSkeleton />;
   }
   return (
     <>

@@ -36,15 +36,16 @@ async function refreshAccessToken(): Promise<RefreshResult | null> {
     );
     return { access: data.access, sessionId: data.session_id ?? null, user: data.user };
   } catch (err) {
-    // DEBUG: log so the user can see WHY refresh failed in dev.
+    const status = (err as AxiosError)?.response?.status;
     if (process.env.NODE_ENV === "development") {
-      console.warn(
-        "[auth] refresh failed:",
-        (err as AxiosError)?.response?.status,
-        (err as AxiosError)?.response?.data
-      );
+      console.warn("[auth] refresh failed:", status, (err as AxiosError)?.response?.data);
     }
-    return null;
+    // Only a definitive auth rejection means "no session". A timeout /
+    // network failure / 5xx (cold backend waking up) must NOT log the
+    // user out or bounce them to /login — surface it as unreachable
+    // so the shell can offer retry with the session intact.
+    if (status === 401 || status === 403) return null;
+    throw err;
   }
 }
 
@@ -71,7 +72,14 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && original && !original._retried && !isAuthEndpoint) {
       original._retried = true;
 
-      const refreshed = await getRefreshedToken();
+      let refreshed: RefreshResult | null = null;
+      try {
+        refreshed = await getRefreshedToken();
+      } catch {
+        // Backend unreachable (cold/timeout): keep the session, let the
+        // caller surface a retryable error instead of clearing auth.
+        return Promise.reject(error);
+      }
 
       if (refreshed) {
         useAuthStore.setState({
@@ -115,7 +123,17 @@ export async function bootstrapAuth() {
 
   useAuthStore.getState().setStatus("checking");
 
-  const refreshed = await getRefreshedToken();
+  let refreshed: RefreshResult | null;
+  try {
+    refreshed = await getRefreshedToken();
+  } catch {
+    // Cold backend / timeout: keep the profile snapshot and show the
+    // retry shell — never clearAuth() for a transient failure.
+    if (!useAuthStore.getState().accessToken) {
+      useAuthStore.getState().setStatus("unreachable");
+    }
+    return;
+  }
 
   if (!refreshed) {
     // No token from refresh. Only clear if we truly have nothing.
@@ -143,6 +161,8 @@ export async function bootstrapAuth() {
     if (process.env.NODE_ENV === "development") {
       console.warn("[auth] /auth/me/ failed after refresh:", err);
     }
-    useAuthStore.getState().clearAuth();
+    const st = (err as AxiosError)?.response?.status;
+    if (st === 401 || st === 403) useAuthStore.getState().clearAuth();
+    else useAuthStore.getState().setStatus("unreachable");
   }
 }

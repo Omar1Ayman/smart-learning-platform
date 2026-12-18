@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { bootstrapAuth } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
-import { Spinner } from "@/components/ui/States";
+import { AppShellSkeleton } from "@/components/ui/AppShellSkeleton";
 
 /**
  * Auth guard for /platform/* — requires is_platform_admin=True AND
@@ -36,8 +36,9 @@ export function PlatformGuard({ children }: { children: React.ReactNode }) {
     }
   }, [status, user, router]);
 
-  if (status === "idle" || status === "checking") return <Spinner />;
-  if (status !== "authenticated" || !user) return null;
-  if (!user.is_platform_admin) return <Spinner />;
+  if (status === "idle" || status === "checking") return <AppShellSkeleton />;
+  if (status === "unreachable") return <AppShellSkeleton error onRetry={() => void bootstrapAuth()} />;
+  if (status !== "authenticated" || !user) return <AppShellSkeleton />;
+  if (!user.is_platform_admin) return <AppShellSkeleton />;
   return <>{children}</>;
 }

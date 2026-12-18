@@ -17,7 +17,7 @@ import type { CurrentUser } from "@/types";
 interface AuthState {
   accessToken: string | null;
   user: CurrentUser | null;
-  status: "idle" | "checking" | "authenticated" | "anonymous";
+  status: "idle" | "checking" | "authenticated" | "anonymous" | "unreachable";
   /** Short-lived pre-auth token issued by /auth/login/ when the user
    *  has 2FA enabled. Exchanged at /auth/login/2fa/ for real tokens. */
   pending2faToken: string | null;

@@ -38,9 +38,9 @@ export default function DashboardPage() {
           <p className="mt-1 text-sm text-white/75">جارٍ تجهيز لوحتك…</p>
         </div>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-paper-muted/60" />))}
+          {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-ink-100 border-line-strong" />))}
         </div>
-        <div className="card h-48 animate-pulse bg-paper-muted/60" />
+        <div className="card h-48 animate-pulse bg-ink-100 border-line-strong" />
       </div>
     );
   }

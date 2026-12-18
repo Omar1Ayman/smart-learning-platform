@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { ErrorState, Spinner } from "@/components/ui/States";
+import { ErrorState } from "@/components/ui/States";
 import { startAssessment } from "@/lib/api/assessments";
 import {
   getStudentDashboard,
@@ -79,7 +79,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard", "student", days],
     queryFn: () => getStudentDashboard(days),
     // F-20: refresh every 60s so "opens in 30 seconds" becomes "open now"
@@ -92,8 +92,19 @@ export function StudentDashboardView({ name }: { name?: string }) {
     [data]
   );
 
-  if (isLoading) return <Spinner />;
-  if (isError || !data) return <ErrorState message="تعذّر تحميل اللوحة." />;
+  if (isLoading) return (
+    <div className="flex flex-col gap-6" aria-busy="true">
+      <div className="school-hero">
+        <h1 className="text-2xl font-bold font-display text-white">مرحبًا{name ? `، ${name}` : ""}</h1>
+        <p className="mt-1 text-sm text-white/85">يومك الدراسي — جارٍ التحميل…</p>
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse border-line-strong bg-ink-100" />))}
+      </div>
+      <div className="card h-48 animate-pulse border-line-strong bg-ink-100" />
+    </div>
+  );
+  if (isError || !data) return <ErrorState message="تعذّر تحميل اللوحة — قد يكون الخادم يستيقظ. حاول مرة أخرى." onRetry={() => void refetch()} />;
 
   const remaining = priority
     ? data.upcoming.filter((a) => a.id !== priority.exam.id)

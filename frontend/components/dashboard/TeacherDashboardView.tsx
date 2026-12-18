@@ -56,7 +56,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard", "teacher", days],
     queryFn: () => getTeacherDashboard(days),
     // Refresh every 30s so pending grading updates as students submit.
@@ -71,12 +71,12 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         <p className="mt-1 text-sm text-white/75">أداء طلابك وامتحاناتك — جارٍ التحميل…</p>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-paper-muted/60" />))}
+        {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-ink-100 border-line-strong" />))}
       </div>
-      <div className="card h-48 animate-pulse bg-paper-muted/60" />
+      <div className="card h-48 animate-pulse bg-ink-100 border-line-strong" />
     </div>
   );
-  if (isError || !data) return <ErrorState message="تعذّر تحميل اللوحة." />;
+  if (isError || !data) return <ErrorState message="تعذّر تحميل اللوحة — قد يكون الخادم يستيقظ. حاول مرة أخرى." onRetry={() => void refetch()} />;
 
   const hasPending = data.metrics.pending_grading > 0;
   const firstPending = data.pending_grading_items[0];
