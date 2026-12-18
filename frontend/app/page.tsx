@@ -66,17 +66,18 @@ export default function LandingPage() {
       {/* HERO — premium international-school campus */}
       <section className="relative isolate overflow-hidden text-slate-950" style={{background:"radial-gradient(900px 520px at 85% -10%, rgba(124,58,237,.22), transparent 60%), radial-gradient(800px 600px at 0% 110%, rgba(37,99,235,.20), transparent 55%), linear-gradient(160deg,#eff6ff 0%,#f5f3ff 52%,#ecfeff 100%)"}}>
         <div className="pointer-events-none absolute inset-0 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(37,99,235,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.35) 1px,transparent 1px)",backgroundSize:"72px 72px",maskImage:"radial-gradient(ellipse at center,black,transparent 75%)"}} aria-hidden="true"/>
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.02fr_.98fr] lg:pb-28 lg:pt-20">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 pb-16 pt-8 sm:px-8 sm:pt-16 lg:grid-cols-[1.02fr_.98fr] lg:pb-28 lg:pt-20">
           <div className="wow-rise text-center lg:text-start">
             <span className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-blue-200 bg-white/80 px-4 py-2 text-xs font-extrabold tracking-wide text-blue-700 shadow-sm backdrop-blur sm:text-sm">
               <span className="h-2 w-2 shrink-0 rotate-45 bg-violet-500"/>{branding.hero_eyebrow}
             </span>
-            <h1 className="mx-auto mt-7 max-w-[12ch] font-display text-[2.75rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.4rem] lg:leading-[1.15]">
+            <h1 className="mx-auto mt-7 max-w-[12ch] font-display text-[2.35rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.4rem] lg:leading-[1.15]">
               {branding.hero_title.split(" ").slice(0,-2).join(" ")}{" "}
               <span className="bg-gradient-to-l from-blue-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">{branding.hero_title.split(" ").slice(-2).join(" ")}</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-slate-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
-            <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+            <p className="mx-auto mt-4 max-w-xl text-base leading-8 text-slate-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
+            <div className="mx-auto mt-6 w-full max-w-[34rem] px-1 lg:hidden"><PremiumHeroVisual primaryColor={branding.primary_color} heroImageUrl={branding.hero_image_url}/></div>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-extrabold text-white shadow-[0_18px_40px_-14px_rgba(124,58,237,.75)] transition hover:-translate-y-0.5 active:scale-[.98]">
                 {branding.hero_cta_label} <ArrowLeft size={19}/>
               </Link>
@@ -92,8 +93,8 @@ export default function LandingPage() {
             </ul>
             <div className="mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
           </div>
-          <div className="wow-rise wow-rise-1 relative px-1 pt-4 sm:px-4">
-            {branding.hero_image_url ? <div className="overflow-hidden rounded-[2rem] border border-white/70 shadow-[0_35px_80px_-30px_rgba(37,64,175,.45)]"><img src={branding.hero_image_url} alt="" className="aspect-[4/3] w-full object-cover" /></div> : <PremiumHeroVisual primaryColor={branding.primary_color}/>}
+          <div className="wow-rise wow-rise-1 relative hidden px-1 pt-4 sm:px-4 lg:block">
+            <PremiumHeroVisual primaryColor={branding.primary_color} heroImageUrl={branding.hero_image_url}/>
           </div>
         </div>
         <SubjectTicker primaryColor={branding.primary_color}/>

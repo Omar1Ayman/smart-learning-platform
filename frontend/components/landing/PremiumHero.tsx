@@ -1,8 +1,9 @@
 "use client";
+import { HERO_STUDENT_IMAGE } from "./heroStudentImage";
 import { BellRing, CalendarCheck2, ClipboardCheck, GraduationCap, TrendingUp, Users } from "lucide-react";
 
 /** Bright premium hero: student learning visual + honest illustrative KPI preview. Original SVG, no fake customers/stats claims. */
-export function PremiumHeroVisual({ primaryColor }: { primaryColor: string }) {
+export function PremiumHeroVisual({ primaryColor, heroImageUrl }: { primaryColor: string; heroImageUrl?: string }) {
   const spark = (pts: string, color: string) => (
     <svg viewBox="0 0 100 28" className="h-7 w-full" aria-hidden="true"><polyline points={pts} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><polyline points={`${pts} 100,28 0,28`} fill={color} opacity=".12" stroke="none"/></svg>
   );
@@ -10,24 +11,13 @@ export function PremiumHeroVisual({ primaryColor }: { primaryColor: string }) {
     <div className="relative mx-auto w-full max-w-[36rem]" role="img" aria-label="طالب يتعلم على حاسوب بجانب لوحة مؤشرات مدرسية توضيحية">
       <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-bl from-blue-400/25 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true"/>
       <div className="relative overflow-hidden rounded-[2rem] border border-white/70 bg-white/80 shadow-[0_35px_80px_-30px_rgba(37,64,175,.45)] backdrop-blur">
-        <div className="relative bg-gradient-to-bl from-[#dbeafe] via-[#ede9fe] to-[#cffafe] px-5 pt-6 sm:px-7">
-          <div className="absolute end-6 top-5 rounded-2xl bg-white/85 px-3 py-2 text-xs font-extrabold text-blue-700 shadow-lg">تعليم أفضل<br/><span className="text-violet-600">لمستقبل أروع</span></div>
-          <svg viewBox="0 0 560 300" className="block w-full" aria-hidden="true">
-            <defs><linearGradient id="bh-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#bfdbfe"/><stop offset="1" stopColor="#ddd6fe"/></linearGradient><linearGradient id="bh-shirt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset="1" stopColor="#dbeafe"/></linearGradient></defs>
-            <rect width="560" height="300" fill="url(#bh-sky)" rx="24"/>
-            <circle cx="468" cy="62" r="38" fill="#fff" opacity=".55"/><circle cx="92" cy="58" r="54" fill="#fff" opacity=".45"/>
-            <g opacity=".9"><rect x="382" y="118" width="132" height="112" rx="14" fill="#fff"/><path d="M374 124 448 76l74 48Z" fill="#2563eb"/><rect x="430" y="166" width="36" height="64" rx="16" fill="#7c3aed"/><g fill="#93c5fd">{[0,1,2,3].map(i=><rect key={i} x={398+(i%2)*72} y={138+Math.floor(i/2)*42} width="24" height="28" rx="7"/>)}</g><path d="M448 76V48" stroke="#1e3a8a" strokeWidth="5" strokeLinecap="round"/><path d="M448 48l34 9-34 10Z" fill="#f59e0b"/></g>
-            {/* student */}
-            <circle cx="190" cy="104" r="48" fill="#f2c29b"/><path d="M142 102c2-44 34-66 58-58 30 9 42 34 36 66-18-28-34-34-52-30-18 3-30 12-42 22Z" fill="#3b2416"/>
-            <path d="M132 112a58 58 0 0 1 116 0" fill="none" stroke="#1e293b" strokeWidth="13" strokeLinecap="round"/><rect x="122" y="104" width="24" height="42" rx="12" fill="#2563eb"/><rect x="234" y="104" width="24" height="42" rx="12" fill="#7c3aed"/>
-            <circle cx="172" cy="106" r="5" fill="#1e293b"/><circle cx="208" cy="106" r="5" fill="#1e293b"/><path d="M174 128q16 14 34 0" fill="none" stroke="#9a3412" strokeWidth="5" strokeLinecap="round"/><circle cx="154" cy="122" r="8" fill="#fda4af" opacity=".7"/><circle cx="226" cy="122" r="8" fill="#fda4af" opacity=".7"/>
-            <path d="M116 300c4-78 34-118 74-118s70 40 74 118Z" fill="url(#bh-shirt)"/><path d="M164 184l26 28 26-28-8 44h-36Z" fill="#dbeafe"/>
-            <path d="M126 238q54 28 108 6l14 34H112Z" fill="#334155"/><rect x="132" y="204" width="116" height="76" rx="10" fill="#1e293b" transform="rotate(-3 190 242)"/><rect x="142" y="214" width="96" height="56" rx="6" fill="#eff6ff" transform="rotate(-3 190 242)"/><path d="M154 252l24-18 18 10 30-24" fill="none" stroke="#7c3aed" strokeWidth="6" strokeLinecap="round"/><circle cx="226" cy="220" r="7" fill="#2563eb"/>
-            <g><rect x="286" y="188" width="92" height="58" rx="16" fill="#fff"/><path d="M302 228l18-18 14 10 26-24" fill="none" stroke="#2563eb" strokeWidth="6" strokeLinecap="round"/><path d="M348 190l14 4-6 13" fill="none" stroke="#7c3aed" strokeWidth="6" strokeLinecap="round"/></g>
-          </svg>
+        <div className="relative">
+          <img src={heroImageUrl || HERO_STUDENT_IMAGE} alt="طالب يتعلم على حاسوب محمول في مدرسة حديثة" className="aspect-[16/10] w-full object-cover" />
+          <div className="absolute end-4 top-4 rounded-2xl bg-white/90 px-3 py-2 text-xs font-extrabold text-blue-700 shadow-lg backdrop-blur">تعليم أفضل<br/><span className="text-violet-600">لمستقبل أروع</span></div>
         </div>
         <div className="p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between"><p className="font-display font-extrabold text-slate-900">لوحة مدرستك في نظرة</p><span className="rounded-full bg-violet-50 px-3 py-1 text-[11px] font-extrabold text-violet-700">معاينة توضيحية</span></div>
+          <div className="mb-3 flex items-center justify-between"><p className="font-display font-extrabold text-slate-900">لوحة التحكم · مدرستك في نظرة</p><span className="rounded-full bg-violet-50 px-3 py-1 text-[11px] font-extrabold text-violet-700">معاينة توضيحية</span></div>
+          <div className="mb-3 grid grid-cols-[3.2rem_1fr] overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 text-start"><div className="space-y-1 bg-[#11184d] p-2 text-[9px] font-bold text-white/80"><p className="rounded-lg bg-gradient-to-l from-blue-600 to-violet-600 px-1.5 py-1.5 text-white">الرئيسية</p><p className="px-1.5 py-1">الطلاب</p><p className="px-1.5 py-1">الحضور</p><p className="px-1.5 py-1">الامتحانات</p><p className="px-1.5 py-1">الرسوم</p></div><div className="p-3"><div className="mb-2 flex items-center justify-between gap-2"><b className="text-xs text-slate-800">مرحبًا بك في لوحة التحكم</b><span className="rounded-full bg-white px-2 py-1 text-[9px] font-bold text-slate-500">بحث في المنصة…</span></div><div className="flex h-14 items-end gap-1.5" aria-hidden="true">{[42,68,55,82,64,95,76].map((h,i)=><span key={i} className="flex-1 rounded-t-md" style={{height:`${h}%`,background:i%2?'#7c3aed':'#2563eb',opacity:.55+i*.06}}/>)}</div><p className="mt-1 text-[9px] font-bold text-slate-500">أداء الطلاب · الحضور · الامتحانات</p></div></div>
           <div className="grid grid-cols-3 gap-2.5">
             {[
               {icon:Users,label:"الطلاب والمعلمون",pts:"0,22 20,18 40,20 60,12 80,14 100,6",color:"#7c3aed",bg:"bg-violet-50 text-violet-600"},
