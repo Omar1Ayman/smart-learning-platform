@@ -238,6 +238,9 @@ class PlatformPlanViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         plan = serializer.save()
+        from django.core.cache import cache
+
+        cache.delete("public-plans-v1")
         log_action(
             actor=self.request.user,
             action="platform.plan_created",
@@ -247,6 +250,9 @@ class PlatformPlanViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         plan = serializer.save()
+        from django.core.cache import cache
+
+        cache.delete("public-plans-v1")
         log_action(
             actor=self.request.user,
             action="platform.plan_updated",
@@ -263,6 +269,9 @@ class PlatformPlanViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
             )
 
         plan_key = plan.key
+        from django.core.cache import cache
+
+        cache.delete("public-plans-v1")
         try:
             plan.delete()
         except ProtectedError:
