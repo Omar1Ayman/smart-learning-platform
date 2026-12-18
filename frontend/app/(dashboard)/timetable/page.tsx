@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -211,6 +212,7 @@ export default function TimetablePage() {
             add.mutate();
           }}
         >
+            <FormHint className="sm:col-span-full">بعد إضافة الحصة ستظهر في الجدول الأسبوعي للمجموعة والمعلم والطلاب وأولياء الأمور، وسيمنع النظام أي تعارض في الوقت أو القاعة.</FormHint>
           <Select label="المجموعة" required placeholder="اختر المجموعة أولًا" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value, course: "" })} options={opts(groups.data?.results)} />
           <Select label="المادة / المقرر" required placeholder={form.group ? "اختر مادة من صف وسنة المجموعة" : "اختر المجموعة أولًا"} value={form.course} onChange={set("course")} options={opts(courses.data?.results)} />
           <Select label="المعلم" required placeholder="اختر" value={form.teacher} onChange={set("teacher")} options={opts(teachers.data?.results)} />

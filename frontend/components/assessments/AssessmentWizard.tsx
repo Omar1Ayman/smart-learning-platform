@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/Button";
+import { FormHint } from "@/components/ui/FormHint";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
   createAssessment,
@@ -345,6 +346,7 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
           <h1 className="mt-1 text-2xl font-bold font-display text-ink">
             {assessmentId ? assessment?.title ?? "..." : "امتحان جديد"}
           </h1>
+          <FormHint className="mt-3">ستمر بخطوات: الأساسيات ثم الأسئلة ثم الفئات والجدولة والإعدادات والمراجعة. لن يصل الامتحان إلى الطلاب إلا بعد نشره في الخطوة الأخيرة، وبعد النشر ستجده في قائمة الامتحانات.</FormHint>
           {assessment && (
             <span className="mt-1 inline-block rounded-full bg-accent/20 px-2 py-0.5 text-xs font-medium text-ink-700">
               {assessment.status === "DRAFT"

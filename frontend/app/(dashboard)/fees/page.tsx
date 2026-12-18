@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -142,6 +143,7 @@ export default function FeesPage() {
           className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
         >
+            <FormHint className="sm:col-span-full">بعد تسجيل الرسم سيظهر في قائمة الرسوم أدناه وفي حساب الطالب وولي أمره مع فاتورته، لتتابع السداد لدى إدارة المدرسة. لا يتم خصم أي مبلغ إلكترونيًا من هنا.</FormHint>
           <Input label="البند" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Input label="المبلغ" type="number" min="0.01" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
           <Input label="خصم (اختياري)" type="number" min="0" step="0.01" value={f.discount_amount} onChange={(e) => setF({ ...f, discount_amount: e.target.value })} />

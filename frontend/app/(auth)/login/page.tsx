@@ -1,6 +1,7 @@
 "use client";
 
 import { safeReturnTo } from "@/lib/auth/navigation";
+import { FormHint } from "@/components/ui/FormHint";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -179,6 +180,7 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+            <FormHint className="sm:col-span-full">بعد الضغط على «دخول للمنصة» ستنتقل مباشرة إلى لوحة التحكم الخاصة بدورك (طالب أو معلم أو ولي أمر أو إدارة).</FormHint>
             <Input
               label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
               type="text"

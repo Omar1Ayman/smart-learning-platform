@@ -1,6 +1,7 @@
 "use client";
 
 import { safeReturnTo } from "@/lib/auth/navigation";
+import { FormHint } from "@/components/ui/FormHint";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -85,6 +86,7 @@ export default function LoginTwoFactorPage() {
           className="mt-6 flex flex-col gap-4"
           noValidate
         >
+            <FormHint className="sm:col-span-full">بعد إدخال الرمز الصحيح ستكمل تسجيل الدخول وتنتقل إلى لوحة التحكم الخاصة بحسابك.</FormHint>
           {useRecovery ? (
             <Input
               label="رمز الاسترداد"

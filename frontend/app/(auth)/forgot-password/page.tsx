@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -152,6 +153,7 @@ export default function ForgotPasswordPage() {
             className="space-y-5"
             noValidate
           >
+            <FormHint className="sm:col-span-full">بعد الإرسال سنرسل رابط إعادة تعيين كلمة المرور إلى بريدك إن كان لحسابك بريد مسجل، ثم تعود لتسجيل الدخول بكلمة المرور الجديدة.</FormHint>
             <Input
               label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
               type="text"

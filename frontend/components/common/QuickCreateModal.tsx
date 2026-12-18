@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
+import { FormHint } from "@/components/ui/FormHint";
 import { ModalDirtyContext } from "@/lib/hooks/useModalDirty";
 
 /**
@@ -56,6 +57,10 @@ export function QuickCreateModal({
     <>
       <Modal open={open} onClose={requestClose} title={title}>
         <ModalDirtyContext.Provider value={contextValue}>
+          <FormHint className="mb-4">
+            بعد الحفظ ستُغلق هذه النافذة وتعود إلى الصفحة التي كنت فيها،
+            وسيظهر ما أضفته في القائمة مباشرة.
+          </FormHint>
           {children}
         </ModalDirtyContext.Provider>
       </Modal>

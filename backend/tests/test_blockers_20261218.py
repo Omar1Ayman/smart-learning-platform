@@ -298,3 +298,46 @@ def test_demo_parent_meeting_mislabeled_school_migration():
     assert [x["title"] for x in _client(parent).get(ANN).json()] == [a.title]
     assert _client(student).get(ANN).json() == []
     assert not Notification.objects.filter(user=student, type="ANNOUNCEMENT").exists()
+
+
+def test_notification_audience_filtering_and_purge_migration():
+    g, t, owner, teacher, student, parent = _world()
+    a = Announcement.objects.create(
+        tenant=t, sender=owner, title="اجتماع أولياء الأمور الشهري",
+        body="دعوة", audience="PARENTS", recipient_count=2,
+    )
+    # Bad legacy rows: student addressed + notified (specific + generic).
+    for u in (parent, student):
+        AnnouncementRecipient.objects.create(tenant=t, announcement=a, user=u)
+        Notification.objects.create(
+            user=u, tenant=t, type="ANNOUNCEMENT", title=f"إعلان: {a.title}",
+            message="دعوة", link=f"/messages?announcement={a.id}",
+        )
+        Notification.objects.create(
+            user=u, tenant=t, type="ANNOUNCEMENT", title="إعلان جديد",
+            message=f"{a.title} يوم الخميس", link="/messages",
+        )
+    # Read path hides both leaks from student; parent sees both + list.
+    sc, pc = _client(student), _client(parent)
+    srows = sc.get("/api/v1/notifications/").json()
+    srows = srows["results"] if isinstance(srows, dict) else srows
+    assert [r for r in srows if r["type"] == "ANNOUNCEMENT"] == []
+    assert sc.get("/api/v1/notifications/unread_count/").json() == {"count": 0}
+    assert sc.get("/api/v1/notifications/center/").json()["unread_total"] == 0
+    prows = pc.get("/api/v1/notifications/").json()
+    prows = prows["results"] if isinstance(prows, dict) else prows
+    assert len([r for r in prows if r["type"] == "ANNOUNCEMENT"]) == 2
+    assert [x["audience"] for x in pc.get(ANN).json()] == ["PARENTS"]
+    assert sc.get(ANN).json() == []
+    # Migration purges student rows, rewrites parent generic link specific.
+    mig = importlib.import_module(
+        "apps.messaging.migrations.0005_purge_mismatched_announcement_notifications")
+    mig.purge(django_apps, None)
+    assert not Notification.objects.filter(user=student, type="ANNOUNCEMENT").exists()
+    assert not AnnouncementRecipient.objects.filter(
+        announcement=a, user=student).exists()
+    parent_links = set(Notification.objects.filter(
+        user=parent, type="ANNOUNCEMENT").values_list("link", flat=True))
+    assert parent_links == {f"/messages?announcement={a.id}"}
+    a.refresh_from_db()
+    assert a.recipient_count == 1

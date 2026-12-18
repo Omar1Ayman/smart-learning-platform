@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FormHint } from "@/components/ui/FormHint";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -234,6 +235,7 @@ function RequestDemoForm() {
             className="space-y-5"
             noValidate
           >
+            <FormHint className="sm:col-span-full">بعد الإرسال يصل طلبك إلى صاحب المنصة لمراجعته، ثم يتواصل معك لجدولة العرض التوضيحي. هذا النموذج لا ينشئ حسابًا ولا يبدأ اشتراكًا تلقائيًا.</FormHint>
             <Input
               label="اسم المؤسسة"
               required

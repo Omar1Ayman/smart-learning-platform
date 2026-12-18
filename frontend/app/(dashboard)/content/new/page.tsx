@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { ContentForm } from "@/components/content/ContentForm";
 import { Button } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/PageShell";
+import { FormHint } from "@/components/ui/FormHint";
 import {
   createContent,
   type ContentType,
@@ -73,6 +74,7 @@ function NewContentForm() {
         </Link>
       }
     >
+      <FormHint className="mx-auto mb-4 w-full max-w-3xl">بعد الضغط على زر الإضافة ستنتقل إلى المكتبة التعليمية وستجد المادة هناك، وستصل إلى الطلاب الذين حددتهم حسب إعدادات الظهور.</FormHint>
       <div className="card mx-auto w-full max-w-3xl p-4 sm:p-6">
         <ContentForm
           onSubmit={handleCreate}

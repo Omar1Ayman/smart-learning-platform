@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FormHint } from "@/components/ui/FormHint";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -204,6 +205,7 @@ function NewTenantForm() {
         className="card flex flex-col gap-4 p-6"
         noValidate
       >
+            <FormHint className="sm:col-span-full">بعد الإنشاء ستُنشأ المؤسسة وحساب مالكها، وستنتقل إلى صفحة المؤسسات لمتابعة اشتراكها وتجربتها وإعداداتها.</FormHint>
         <Input
           label="اسم المؤسسة"
           placeholder="مثال: مدرسة النيل الدولية"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -198,6 +199,7 @@ function ResetForm() {
             className="space-y-5"
             noValidate
           >
+            <FormHint className="sm:col-span-full">بعد حفظ كلمة المرور الجديدة ستنتقل إلى صفحة تسجيل الدخول لتدخل بها إلى لوحة التحكم.</FormHint>
             <Input
               label="كلمة المرور الجديدة"
               type="password"

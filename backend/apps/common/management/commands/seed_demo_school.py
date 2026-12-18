@@ -1073,7 +1073,7 @@ class Command(BaseCommand):
 
     def _build_announcements_and_messages(self):
         t = self.tenant
-        self._announce(
+        self._meeting_announcement = self._announce(
             self.owner, "اجتماع أولياء الأمور الشهري",
             "يسرّ إدارة مدارس النور الأهلية دعوتكم لحضور الاجتماع الشهري "
             "لأولياء الأمور يوم الخميس القادم الساعة الخامسة مساءً في قاعة "
@@ -1189,7 +1189,8 @@ class Command(BaseCommand):
             (self.parents[0], Notification.Type.EXAM_GRADED, "نتيجة يوسف",
              "نُشرت نتيجة يوسف في امتحان الرياضيات الشهري."),
             (self.parents[0], Notification.Type.ANNOUNCEMENT, "إعلان جديد",
-             "اجتماع أولياء الأمور الشهري يوم الخميس القادم."),
+             "اجتماع أولياء الأمور الشهري يوم الخميس القادم.",
+             f"/messages?announcement={self._meeting_announcement.id}"),
             (self.teachers["physics"], Notification.Type.EXAM_SUBMITTED, "محاولات بانتظار التصحيح",
              "توجد إجابات مقالية بانتظار تصحيحك في اختبار الفيزياء القصير."),
             (self.teachers["math"], Notification.Type.QUESTION_PENDING, "أسئلة بانتظار المراجعة",
@@ -1207,10 +1208,12 @@ class Command(BaseCommand):
             Notification.Type.QUESTION_PENDING: "/questions",
             Notification.Type.SYSTEM: "/fees",
         }
-        for user, ntype, title, message in items:
+        for item in items:
+            user, ntype, title, message = item[:4]
+            link = item[4] if len(item) > 4 else links.get(ntype, "/notifications")
             Notification.objects.create(
                 user=user, tenant=t, type=ntype, title=title, message=message,
-                link=links.get(ntype, "/notifications"),
+                link=link,
             )
 
     # ------------------------------------------------------------------

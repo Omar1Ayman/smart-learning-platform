@@ -1,9 +1,10 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { AuthBootstrap } from "@/components/layout/AuthBootstrap";
+import { useAuthStore } from "@/lib/auth/store";
 import { z } from "zod";
 
 // Default validation messages in Arabic everywhere (no English leaks
@@ -19,6 +20,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       })
   );
+
+  // Privacy: cached queries are per-account data (announcements,
+  // notifications, fees...). When the signed-in identity changes —
+  // logout, or logging in as a different user on a shared device —
+  // drop the whole cache so the next account never sees the previous
+  // account's data while queries refetch.
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const prevUserId = useRef<string | null>(userId);
+  useEffect(() => {
+    if (prevUserId.current !== userId) {
+      prevUserId.current = userId;
+      client.clear();
+    }
+  }, [userId, client]);
 
   return (
     <QueryClientProvider client={client}>

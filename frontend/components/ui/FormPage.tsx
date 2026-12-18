@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FormHint } from "@/components/ui/FormHint";
 
 interface FormPageProps {
   title: string;
@@ -59,6 +60,11 @@ export function FormPage({
           <p className="mt-1 text-sm text-ink-400">{description}</p>
         )}
       </div>
+
+      <FormHint>
+        بعد حفظ هذا النموذج ستعود إلى {backLabel} وستجد ما أضفته أو عدّلته
+        ظاهرًا هناك مباشرة.
+      </FormHint>
 
       {/* Form container */}
       <div className="card p-6">{children}</div>

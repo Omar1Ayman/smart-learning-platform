@@ -2,6 +2,24 @@ from django.db import models
 
 from apps.common.models import TenantScopedModel
 
+# Defensive audience->roles map. Recipient rows are a snapshot, but a bad
+# seed / legacy row must never widen an audience: every read path
+# (announcements list AND bell notifications) re-checks the caller's
+# CURRENT role against the announcement's audience.
+AUDIENCE_ROLES = {
+    "SCHOOL": ("OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"),
+    "STUDENTS": ("STUDENT",),
+    "PARENTS": ("PARENT",),
+    "TEACHERS": ("TEACHER",),
+    "GROUP": ("STUDENT",),
+    "GROUP_PARENTS": ("PARENT",),
+    "GROUP_ALL": ("STUDENT", "PARENT"),
+}
+
+
+def audience_allows_role(audience, role):
+    return role in AUDIENCE_ROLES.get(audience, ())
+
 
 class Thread(TenantScopedModel):
     """A conversation between ONE teacher and ONE parent about ONE student."""

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -178,6 +179,7 @@ export default function ApplyPage() {
               className="mt-6 grid gap-4 rounded-2xl border border-line bg-paper-elevated p-5 sm:grid-cols-2 sm:p-6"
               onSubmit={(e) => { e.preventDefault(); if (canSubmit) apply.mutate(); }}
             >
+                <FormHint className="sm:col-span-full">بعد إرسال طلب الالتحاق ستصلك هنا مباشرة صفحة تأكيد برقم متابعة، ويراجع الطلب إدارة المدرسة ثم تتواصل معك. هذا النموذج لا ينشئ حساب طالب تلقائيًا.</FormHint>
               <Input label="اسم الطالب" required value={f.student_name} autoComplete="name"
                 onChange={(e) => setF({ ...f, student_name: e.target.value })} />
               <Input label="اسم ولي الأمر" required value={f.guardian_name}
@@ -224,6 +226,7 @@ export default function ApplyPage() {
               className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
               onSubmit={(e) => { e.preventDefault(); check.mutate(); }}
             >
+                <FormHint className="sm:col-span-full">بعد الضغط على «عرض الحالة» ستظهر هنا مباشرة حالة طلبك الحالية لدى إدارة المدرسة، دون الحاجة لإرسال طلب جديد.</FormHint>
               <Input label="رقم المتابعة" dir="ltr" value={track.code}
                 onChange={(e) => setTrack({ ...track, code: e.target.value })} />
               <Input label="رقم هاتف ولي الأمر" type="tel" dir="ltr" value={track.phone}

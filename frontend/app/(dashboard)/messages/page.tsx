@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -29,6 +30,7 @@ const AUDIENCE_LABEL: Record<string, string> = {
 function AnnouncementsSection() {
   const qc = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
+  const userId = useAuthStore((s) => s.user?.id);
   const canSend = role === "OWNER" || role === "ADMIN" || role === "TEACHER";
   const [showForm, setShowForm] = useState(false);
   const [err, setErr] = useState("");
@@ -37,7 +39,7 @@ function AnnouncementsSection() {
   });
   const highlight = typeof window === "undefined" ? null
     : new URLSearchParams(window.location.search).get("announcement");
-  const list = useQuery({ queryKey: ["announcements"], queryFn: listAnnouncements, refetchInterval: 15000, refetchOnWindowFocus: true });
+  const list = useQuery({ queryKey: ["announcements", userId], queryFn: listAnnouncements, refetchInterval: 15000, refetchOnWindowFocus: true });
   const needsGroup = form.audience.startsWith("GROUP");
   const groups = useQuery({
     queryKey: ["announcement-groups"],
@@ -90,6 +92,7 @@ function AnnouncementsSection() {
           className="mb-4 grid gap-3 rounded-lg border border-line bg-paper-muted/40 p-3 sm:grid-cols-2"
           onSubmit={(e) => { e.preventDefault(); send.mutate(); }}
         >
+            <FormHint className="sm:col-span-full">بعد إرسال الإعلان سيصل إلى الجمهور المختار فقط داخل صفحة الرسائل والإعلانات مع إشعار داخل المنصة، ولن يراه أي دور آخر.</FormHint>
           <Input label="عنوان الإعلان" required maxLength={200} value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <Select label="الجمهور المستهدف" required value={form.audience}
@@ -120,7 +123,7 @@ function AnnouncementsSection() {
           const unread = a.is_recipient && !a.read_at;
           return (
             <li key={a.id} id={`announcement-${a.id}`}
-              className={`scroll-mt-24 rounded-lg border p-3 ${a.id === highlight || unread ? "border-accent bg-accent/5" : "border-line"}`}>
+              className={`scroll-mt-24 rounded-lg border p-3 ${a.id === highlight ? "border-accent bg-accent/10 ring-2 ring-accent/40" : unread ? "border-accent bg-accent/5" : "border-line"}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-ink">{a.title}</span>
                 {unread && <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] text-white">جديد</span>}
@@ -158,6 +161,7 @@ function AnnouncementsSection() {
 export default function MessagesPage() {
   const qc = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
+  const userId = useAuthStore((s) => s.user?.id);
   const isStudent = role === "STUDENT";
   const isOversight = role === "OWNER" || role === "ADMIN";
   const canStart = role === "TEACHER" || role === "PARENT";
@@ -167,8 +171,8 @@ export default function MessagesPage() {
   const [text, setText] = useState("");
   const [contact, setContact] = useState("");
   const [err, setErr] = useState("");
-  const threads = useQuery({ queryKey: ["threads"], queryFn: listThreads, refetchInterval: 30000, enabled: !!role && !isStudent });
-  const contacts = useQuery({ queryKey: ["contacts"], queryFn: listContacts, enabled: canStart });
+  const threads = useQuery({ queryKey: ["threads", userId], queryFn: listThreads, refetchInterval: 30000, enabled: !!role && !isStudent });
+  const contacts = useQuery({ queryKey: ["contacts", userId], queryFn: listContacts, enabled: canStart });
   const detail = useQuery({
     queryKey: ["thread", open],
     queryFn: () => getThread(open as string),

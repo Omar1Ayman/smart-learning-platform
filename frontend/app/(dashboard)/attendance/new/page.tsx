@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -123,6 +124,7 @@ export default function NewAttendanceSessionPage() {
         className="flex flex-col gap-4 p-6 card"
         noValidate
       >
+            <FormHint className="sm:col-span-full">بعد إنشاء جلسة الحضور ستنتقل إلى صفحة تسجيل حضور الطلاب لهذه الحصة، ثم تظهر النتائج في تقارير الحضور وحسابات أولياء الأمور.</FormHint>
         <Select
           label="المجموعة"
           required

@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -9,6 +10,70 @@ from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 
 from .models import Notification, NotificationPreference
 from .serializers import NotificationSerializer
+
+_ANNOUNCEMENT_LINK_RE = r"^/messages\?announcement=[0-9a-fA-F-]{36}$"
+
+
+def visible_notifications(user):
+    """Own notifications, with announcement-audience defense in depth.
+
+    An ANNOUNCEMENT bell item pointing at a specific announcement is
+    visible only to a role-valid recipient of that announcement (or its
+    sender). A bad seed / legacy recipient row therefore cannot leak a
+    parents-only announcement into a student's bell even before the
+    purge migration runs. Generic /messages announcement items (seeded
+    before specific links) are matched by announcement title in the
+    title/message and hidden the same way.
+    """
+    from apps.messaging.models import (
+        Announcement,
+        AnnouncementRecipient,
+        audience_allows_role,
+    )
+
+    valid_ids = {
+        str(r.announcement_id)
+        for r in AnnouncementRecipient.objects.filter(user=user).select_related(
+            "announcement"
+        )
+        if audience_allows_role(r.announcement.audience, user.role)
+    }
+    valid_ids |= {
+        str(i)
+        for i in Announcement.objects.filter(sender=user).values_list("id", flat=True)
+    }
+    valid_links = [f"/messages?announcement={i}" for i in valid_ids]
+    qs = Notification.objects.filter(user=user).filter(
+        ~Q(type=Notification.Type.ANNOUNCEMENT, link__regex=_ANNOUNCEMENT_LINK_RE)
+        | Q(link__in=valid_links)
+    )
+    # Generic-link announcement items: hide when they name an announcement
+    # (in the same tenant) this user is not a role-valid recipient/sender of.
+    generic = list(
+        qs.filter(type=Notification.Type.ANNOUNCEMENT)
+        .exclude(link__regex=_ANNOUNCEMENT_LINK_RE)
+        .values("id", "tenant_id", "title", "message")
+    )
+    if generic:
+        tenant_ids = {g["tenant_id"] for g in generic if g["tenant_id"]}
+        anns = list(
+            Announcement.objects.filter(tenant_id__in=tenant_ids).values(
+                "id", "tenant_id", "title"
+            )
+        ) if tenant_ids else []
+        bad = []
+        for g in generic:
+            text = f"{g['title']} {g['message']}"
+            named = [
+                a for a in anns
+                if a["tenant_id"] == g["tenant_id"] and a["title"] and a["title"] in text
+            ]
+            if named and not any(str(a["id"]) in valid_ids for a in named):
+                bad.append(g["id"])
+        if bad:
+            qs = qs.exclude(id__in=bad)
+    return qs
+
 
 
 class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelViewSet):
@@ -29,7 +94,7 @@ class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelView
     http_method_names = ["get", "post"]
 
     def get_queryset(self):
-        qs = Notification.objects.filter(user=self.request.user)
+        qs = visible_notifications(self.request.user)
 
         # Batch 12: type__in filter (comma-separated list).
         is_read = self.request.query_params.get("is_read")
@@ -72,17 +137,15 @@ class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelView
     @action(detail=False, methods=["post"])
     def mark_all_read(self, request):
         """Mark every unread notification as read."""
-        unread = list(
-            Notification.objects.filter(user=request.user, is_read=False)
-            .values("type", "link")
-        )
-        count = Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+        unread_qs = visible_notifications(request.user).filter(is_read=False)
+        unread = list(unread_qs.values("type", "link"))
+        count = unread_qs.update(is_read=True)
         _sync_announcement_read(request.user, unread)
         return Response({"marked_read": count})
 
     @action(detail=False, methods=["get"])
     def unread_count(self, request):
-        count = Notification.objects.filter(user=request.user, is_read=False).count()
+        count = visible_notifications(request.user).filter(is_read=False).count()
         return Response({"count": count})
 
     @action(detail=False, methods=["post"], url_path="bulk_delete")
@@ -128,7 +191,7 @@ class NotificationCenterView(TenantContextMixin, APIView):
         from django.db.models import Count
 
         rows = (
-            Notification.objects.filter(user=request.user, is_read=False)
+            visible_notifications(request.user).filter(is_read=False)
             .values("type")
             .annotate(count=Count("id"))
         )

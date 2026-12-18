@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -74,6 +75,7 @@ export default function AbsenceExcusesPage() {
           className="mb-5 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}
         >
+            <FormHint className="sm:col-span-full">بعد إرسال العذر يصل إلى إدارة المدرسة لمراجعته، وستظهر حالة القبول أو الرفض هنا في صفحة أعذار الغياب.</FormHint>
           <Select
             label="الابن/الابنة" required placeholder="اختر الطالب"
             value={form.student_id}

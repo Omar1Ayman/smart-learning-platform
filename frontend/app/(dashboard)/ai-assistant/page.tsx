@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -97,6 +98,7 @@ export default function AIAssistantPage() {
       )}
       <form className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2"
         onSubmit={(e) => { e.preventDefault(); generate.mutate(); }}>
+            <FormHint className="sm:col-span-full">بعد التوليد ستظهر مسودات الأسئلة هنا لمراجعتها وتعديلها، ولن تصل إلى بنك الأسئلة إلا بعد اعتمادك، ولن تُنشر للطلاب تلقائيًا أبدًا.</FormHint>
         <Input label="عنوان الدرس" value={f.source_title}
           onChange={(e) => setF({ ...f, source_title: e.target.value })} />
         <div className="grid grid-cols-2 gap-3">

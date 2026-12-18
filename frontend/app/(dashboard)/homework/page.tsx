@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -94,6 +95,7 @@ export default function HomeworkPage() {
       {isStaff && (
         <form id="homework-create" className="mb-4 grid scroll-mt-24 gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-3"
           onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+            <FormHint className="sm:col-span-full">بعد إنشاء الواجب سيظهر فورًا لطلاب المجموعة المختارة ولأولياء أمورهم، ويصلهم إشعار، ثم تتابع التسليم والتصحيح من هذه الصفحة نفسها.</FormHint>
           <h2 className="font-bold sm:col-span-2 lg:col-span-3">إنشاء واجب جديد</h2>
           {noGroups && (
             <p className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm sm:col-span-2 lg:col-span-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormHint } from "@/components/ui/FormHint";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -134,6 +135,7 @@ function NewPlanCard({
 
   return (
     <form onSubmit={create} className="card flex flex-col gap-3 p-4">
+            <FormHint className="sm:col-span-full">بعد إنشاء الباقة ستظهر في كتالوج الباقات ويمكن تعيينها للمؤسسات، وستظهر للزوار في صفحة الأسعار إذا كانت مفعّلة.</FormHint>
       <h3 className="font-display font-bold text-ink">إضافة باقة</h3>
       <label className="flex flex-col gap-1 text-xs text-ink-700">
         المعرّف (بالإنجليزية)
