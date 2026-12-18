@@ -88,7 +88,7 @@ export default function ApplyPage() {
     f.guardian_phone.trim().length >= 7;
 
   return (
-    <main className="min-h-screen bg-paper text-ink">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
           <Link href={`/s/${slug}`} className="flex min-w-0 items-center gap-3">

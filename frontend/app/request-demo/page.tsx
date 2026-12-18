@@ -146,7 +146,7 @@ function RequestDemoForm() {
 
   // ============ FORM STATE ============
   return (
-    <main className="flex min-h-screen bg-paper">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen bg-paper">
       
       {/* ============ LEFT SIDE: Value Prop (Desktop) ============ */}
       <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>

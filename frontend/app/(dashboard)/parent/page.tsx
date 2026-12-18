@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { WeeklyDigestCard } from "@/components/dashboard/WeeklyDigestCard";
+import { RoleOnboarding } from "@/components/dashboard/RoleOnboarding";
 import { PageShell } from "@/components/ui/PageShell";
 import { listMyChildren, RELATIONSHIP_LABEL } from "@/lib/api/parent";
 import { listNotifications } from "@/lib/api/notifications";
@@ -29,6 +30,7 @@ export default function ParentHomePage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <RoleOnboarding />
       <PageShell
         title={`مرحبًا${parentName ? `، ${parentName}` : ""}`}
         description={

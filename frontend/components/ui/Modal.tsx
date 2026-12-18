@@ -51,7 +51,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="rounded-md p-1 text-ink-400 hover:bg-paper-muted hover:text-ink"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-500 hover:bg-paper-muted hover:text-ink"
           >
             ✕
           </button>

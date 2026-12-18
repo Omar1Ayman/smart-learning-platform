@@ -103,7 +103,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen bg-paper">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen bg-paper">
 
       {/* ============ LEFT SIDE: Branding Panel (Desktop Only) ============ */}
       <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden p-12 text-white lg:flex" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>

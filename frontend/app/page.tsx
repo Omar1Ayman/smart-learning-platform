@@ -8,6 +8,7 @@ import { BulletinBoard, TimetablePreview } from "@/components/landing/SchoolScen
 import { PricingSection } from "@/components/landing/PricingSection";
 import { Reveal } from "@/components/landing/Motion";
 import { ProductMock } from "@/components/landing/ProductMock";
+import { ProductTour } from "@/components/landing/ProductTour";
 import { StickyCta } from "@/components/landing/StickyCta";
 import { CampusSkyline, HeroChips, SubjectTicker } from "@/components/landing/CampusScene";
 import { InstallAppButton } from "@/components/layout/InstallAppButton";
@@ -53,7 +54,7 @@ export default function LandingPage() {
   const { branding } = usePlatformBranding();
   const vars = { "--brand-primary": branding.primary_color } as CSSProperties;
   return (
-    <main className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0" style={vars}>
+    <main id="main-content" tabIndex={-1} className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0" style={vars}>
       <LandingNavbar />
 
       {/* HERO — international-school campus, product visual, one primary CTA */}
@@ -115,6 +116,14 @@ export default function LandingPage() {
               <ul className="mt-4 space-y-2 text-sm font-medium">{r.points.map((p) => <li key={p} className="flex gap-2"><Check size={16} className="mt-1 shrink-0" style={{ color: branding.primary_color }} />{p}</li>)}</ul>
             </article>
           ))}
+        </div>
+      </section>
+
+      {/* PRODUCT TOUR by role (labeled preview, not a screenshot) */}
+      <section id="tour" className="scroll-mt-24 pb-16 sm:pb-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <Heading eyebrow="جولة داخل المنصة" title="شاهد يوم كل دور" text="اختر الدور لترى ما يفتحه أولًا كل صباح، وما لا يراه أبدًا." />
+          <ProductTour primaryColor={branding.primary_color} />
         </div>
       </section>
 

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { FormHint } from "@/components/ui/FormHint";
 import { Input } from "@/components/ui/Input";
 import { useAuthStore } from "@/lib/auth/store";
 import { disableTwoFactor, enableTwoFactor, setupTwoFactor } from "@/lib/api/twoFactor";
@@ -72,6 +73,10 @@ export function SecuritySettings({
         <Heading className="text-2xl font-bold font-display text-ink">الأمان</Heading>
         <p className="mt-1 text-sm text-ink-400">حماية إضافية لحسابك عبر المصادقة الثنائية وتغيير كلمة المرور.</p>
       </div>
+      <FormHint>
+        تغيير كلمة المرور هنا ينهي جلساتك على الأجهزة الأخرى، وستبقى مسجلًا على هذا الجهاز.
+        تفعيل المصادقة الثنائية يطلب رمزًا إضافيًا عند كل تسجيل دخول جديد.
+      </FormHint>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card p-6 flex flex-col justify-between">

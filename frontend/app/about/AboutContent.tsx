@@ -44,6 +44,8 @@ export function AboutContent() {
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0"
       style={vars}
     >
