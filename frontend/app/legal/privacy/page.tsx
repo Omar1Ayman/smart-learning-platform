@@ -71,7 +71,7 @@ export default function PrivacyPage() {
                 <a 
                   key={s.id} 
                   href={`#${s.id}`}
-                  className="block text-sm text-ink-500 hover:text-accent transition-colors py-1"
+                  className="block text-sm text-ink-500 hover:text-brand-teal dark:hover:text-teal-300 transition-colors py-1"
                 >
                   {s.title}
                 </a>
@@ -99,7 +99,7 @@ export default function PrivacyPage() {
                   { title: "بيانات الاستخدام", desc: "الصفحات المزارة، الأخطاء، الأجهزة." }
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <Database size={18} className="text-accent shrink-0 mt-0.5" />
+                    <Database size={18} className="text-brand-teal dark:text-teal-300 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold text-ink">{item.title}: </span>
                       <span className="text-ink-600">{item.desc}</span>
@@ -173,7 +173,7 @@ export default function PrivacyPage() {
                   "الاعتراض على استخدام بياناتك لأغراض تسويقية"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <UserCheck size={18} className="text-accent shrink-0 mt-0.5" />
+                    <UserCheck size={18} className="text-brand-teal dark:text-teal-300 shrink-0 mt-0.5" />
                     <span className="text-ink-600">{item}</span>
                   </li>
                 ))}
@@ -206,7 +206,7 @@ export default function PrivacyPage() {
               {/* Added suppressHydrationWarning to ignore browser extension interference */}
               <a 
                 href="mailto:oa10003000@gmail.com" 
-                className="inline-flex items-center gap-2 text-accent font-bold hover:underline"
+                className="inline-flex items-center gap-2 text-brand-teal dark:text-teal-300 font-bold hover:underline"
                 suppressHydrationWarning
               >
                 <Mail size={18} />

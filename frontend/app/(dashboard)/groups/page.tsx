@@ -84,7 +84,7 @@ export default function GroupsPage() {
     const { queryFn: yearScopedQueryFn, enabled: yearEnabled } =
     useYearScopedQuery(listGroups);
   return (
-    <div className="page-enter">
+    <div >
       <ResourcePage<GroupRow, GroupFormValues>
         title="المجموعات"
         description="إدارة المجموعات أو الشعب الدراسية وتوزيع الطلاب والمعلمين عليها."

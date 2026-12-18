@@ -71,12 +71,12 @@ export function BottomNav() {
                 href={t.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                  active ? "text-accent-dark dark:text-accent-light" : "text-ink-500"
+                  active ? "text-brand-teal dark:text-teal-300" : "text-ink-500"
                 }`}
               >
                 <span
                   className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${
-                    active ? "bg-accent/20" : ""
+                    active ? "bg-brand-teal/15" : ""
                   }`}
                 >
                   {t.icon}

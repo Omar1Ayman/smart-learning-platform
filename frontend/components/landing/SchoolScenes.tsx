@@ -16,7 +16,6 @@ export function ClassroomHero({
     >
       {/* wall */}
       <div className="relative bg-[#f6ead2] px-4 pb-0 pt-5 dark:bg-[#2a2f3a] sm:px-8 sm:pt-8">
-        <div className="absolute inset-x-0 top-0 h-2 school-stripe" aria-hidden="true" />
         {/* window + clock row */}
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="grid h-20 w-28 grid-cols-2 gap-1 rounded-lg border-4 border-[#b98a54] bg-[#8fd0f0] p-1 dark:border-[#7a5b36] dark:bg-[#1b2f55] sm:h-24 sm:w-36">
@@ -68,11 +67,11 @@ export function ClassroomHero({
 
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
 const COL = [
-  "border-s-red-500 bg-red-500/10",
-  "border-s-sky-500 bg-sky-500/10",
-  "border-s-emerald-500 bg-emerald-500/10",
-  "border-s-amber-500 bg-amber-500/10",
-  "border-s-violet-500 bg-violet-500/10",
+  "border-s-[#0e7c86] bg-[#0e7c86]/10",
+  "border-s-[#102a43] bg-[#102a43]/10 dark:border-s-slate-300 dark:bg-slate-300/10",
+  "border-s-teal-500 bg-teal-500/10",
+  "border-s-cyan-700 bg-cyan-700/10",
+  "border-s-slate-500 bg-slate-500/10",
 ];
 const GRID: [string, number][][] = [
   [["رياضيات", 0], ["عربي", 1], ["علوم", 2], ["إنجليزي", 3], ["حاسب", 4]],

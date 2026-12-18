@@ -94,7 +94,7 @@ export const GroupedSelect = forwardRef<HTMLDivElement, GroupedSelectProps>(
               id={`${generatedId}-options`}
               role="listbox"
               aria-labelledby={labelId}
-              className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-paper-elevated py-1 shadow-lg animate-fade-in-scale"
+              className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-paper-elevated py-1 shadow-lg"
             >
               {groups.map((group) => (
                 <div key={group.label}>

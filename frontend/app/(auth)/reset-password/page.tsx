@@ -71,7 +71,7 @@ function ResetForm() {
   if (!uidb64 || !token) {
     return (
       <main className="flex min-h-screen bg-paper items-center justify-center p-6">
-        <div className="w-full max-w-lg card p-10 text-center animate-fade-in relative overflow-hidden">
+        <div className="w-full max-w-lg card p-10 text-center relative overflow-hidden">
           <div className="mx-auto flex items-center justify-center w-20 h-20 bg-danger/10 rounded-full mb-6 border border-danger/20">
             <AlertCircle size={40} className="text-danger" />
           </div>
@@ -83,7 +83,7 @@ function ResetForm() {
           </p>
           <Link 
             href="/forgot-password" 
-            className="inline-flex items-center justify-center w-full rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-accent-dark hover:-translate-y-0.5 shadow-lg shadow-accent/20"
+            className="inline-flex items-center justify-center w-full rounded-xl bg-brand-teal px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-[#0a636c] hover:-translate-y-0.5 shadow-lg shadow-brand-teal/20"
           >
             طلب رابط جديد
             <ArrowRight size={16} className="ml-2" />
@@ -97,7 +97,7 @@ function ResetForm() {
   if (done) {
     return (
       <main className="flex min-h-screen bg-paper items-center justify-center p-6">
-        <div className="w-full max-w-lg card p-10 text-center animate-fade-in relative overflow-hidden">
+        <div className="w-full max-w-lg card p-10 text-center relative overflow-hidden">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-sm h-32 bg-success/10 blur-[80px] pointer-events-none" />
           
           <div className="relative z-10">
@@ -113,7 +113,7 @@ function ResetForm() {
                   : "أصبحت كلمة المرور الجديدة جاهزة للاستخدام. يمكنك الآن تسجيل الدخول إلى حسابك بأمان."}
             </p>
             <Button 
-              className="w-full h-12 text-base font-bold shadow-lg shadow-accent/20 transition-all hover:-translate-y-0.5"
+              className="w-full h-12 text-base font-bold shadow-lg shadow-brand-teal/20 transition-all hover:-translate-y-0.5"
               onClick={() => router.push("/login")}
             >
               تسجيل الدخول للمنصة
@@ -130,7 +130,7 @@ function ResetForm() {
       
       {/* LEFT SIDE: Branding (Desktop) */}
       <div className="hidden lg:flex flex-col justify-between w-[45%] bg-ink p-12 text-paper relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-accent/20 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-teal/15 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
@@ -159,7 +159,7 @@ function ResetForm() {
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-paper/90">
                 <div className="w-8 h-8 rounded-lg bg-paper/10 flex items-center justify-center">
-                  <f.icon className="text-accent" size={16} />
+                  <f.icon className="text-brand-teal dark:text-teal-300" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
               </div>
@@ -220,7 +220,7 @@ function ResetForm() {
             </div>
 
             {serverError && (
-              <div className="rounded-xl bg-danger/10 border border-danger/20 px-4 py-3 text-sm font-medium text-danger flex items-start gap-2 animate-fade-in">
+              <div className="rounded-xl bg-danger/10 border border-danger/20 px-4 py-3 text-sm font-medium text-danger flex items-start gap-2">
                 <AlertCircle size={18} className="shrink-0 mt-0.5" />
                 <span>{serverError}</span>
               </div>
@@ -229,7 +229,7 @@ function ResetForm() {
             <Button 
               type="submit" 
               disabled={mutation.isPending} 
-              className="w-full h-12 text-base font-bold shadow-lg shadow-accent/20 transition-all hover:-translate-y-0.5 mt-2"
+              className="w-full h-12 text-base font-bold shadow-lg shadow-brand-teal/20 transition-all hover:-translate-y-0.5 mt-2"
             >
               {mutation.isPending
                 ? "جارٍ الحفظ..."
@@ -242,7 +242,7 @@ function ResetForm() {
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               تذكرت كلمة المرور؟{" "}
-              <Link href="/login" className="font-bold text-ink hover:text-accent transition-colors">
+              <Link href="/login" className="font-bold text-ink hover:text-brand-teal dark:hover:text-teal-300 transition-colors">
                 تسجيل الدخول
               </Link>
             </p>

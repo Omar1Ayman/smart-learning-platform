@@ -195,7 +195,7 @@ export default function LiveAttendancePage({
               return (
                 <li
                   key={r.id}
-                  className="flex items-center justify-between gap-3 py-2.5 animate-fade-in"
+                  className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span

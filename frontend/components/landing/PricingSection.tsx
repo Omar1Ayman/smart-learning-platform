@@ -86,7 +86,7 @@ export function PricingSection() {
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold text-accent">الأسعار</p>
+          <p className="text-sm font-semibold text-brand-teal dark:text-teal-300">الأسعار</p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
             أسعار واضحة، بدون مفاجآت
           </h2>
@@ -107,7 +107,7 @@ export function PricingSection() {
                 onClick={() => setCycle(value)}
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   cycle === value
-                    ? "bg-ink text-white dark:bg-accent dark:text-[#111827]"
+                    ? "bg-brand-teal text-white"
                     : "text-ink-500 hover:text-ink"
                 }`}
               >
@@ -139,7 +139,7 @@ export function PricingSection() {
             </button>
             <Link
               href="/request-demo"
-              className="mt-4 inline-flex rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper"
+              className="mt-4 inline-flex rounded-lg bg-brand-teal px-4 py-2 text-sm font-semibold text-white"
             >
               تواصل معنا
             </Link>
@@ -175,7 +175,7 @@ export function PricingSection() {
                   key={plan.id}
                   className={`relative flex flex-col rounded-2xl border p-6 transition-all sm:p-7 ${
                     isFeatured
-                      ? "border-[#102a43] bg-[#102a43] text-white shadow-xl dark:border-accent/40 dark:bg-[#16283f]"
+                      ? "border-[#102a43] bg-[#102a43] text-white shadow-xl dark:border-teal-400/40 dark:bg-[#16283f]"
                       : "border-line bg-paper-elevated text-ink hover:-translate-y-1 hover:shadow-card-hover"
                   }`}
                 >
@@ -214,7 +214,7 @@ export function PricingSection() {
                         <Check
                           size={17}
                           className={`mt-0.5 shrink-0 ${
-                            isFeatured ? "text-accent" : "text-success"
+                            isFeatured ? "text-teal-300" : "text-brand-teal dark:text-teal-300"
                           }`}
                           aria-hidden="true"
                         />
@@ -227,7 +227,7 @@ export function PricingSection() {
                     href={`/request-demo?plan=${plan.key}&cycle=${cycle}`}
                     className={`mt-8 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
                       isFeatured
-                        ? "bg-accent text-slate-950 hover:bg-accent-light"
+                        ? "bg-white text-[#0a636c] hover:bg-teal-50"
                         : "border border-line bg-paper text-ink hover:bg-paper-muted"
                     }`}
                   >

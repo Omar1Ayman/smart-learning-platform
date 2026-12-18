@@ -21,7 +21,7 @@ export default function GlobalError({
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md h-[300px] bg-danger/10 blur-[100px] rounded-full pointer-events-none" />
       
-      <div className="relative z-10 w-full max-w-lg text-center animate-fade-in">
+      <div className="relative z-10 w-full max-w-lg text-center">
         <div className="mx-auto flex items-center justify-center w-24 h-24 bg-danger/10 rounded-3xl border border-danger/20 mb-8 shadow-sm">
           <AlertTriangle size={48} className="text-danger" />
         </div>
@@ -44,7 +44,7 @@ export default function GlobalError({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Button 
             onClick={reset} 
-            className="w-full sm:w-auto h-12 px-8 rounded-xl font-bold shadow-lg shadow-accent/20 hover:-translate-y-0.5"
+            className="w-full sm:w-auto h-12 px-8 rounded-xl font-bold shadow-lg shadow-brand-teal/20 hover:-translate-y-0.5"
           >
             <RefreshCw size={18} className="ml-2" />
             إعادة المحاولة
@@ -60,7 +60,7 @@ export default function GlobalError({
 
         <p className="mt-10 text-sm text-ink-400">
           استمرت المشكلة؟{" "}
-          <a href="mailto:oa10003000@gmail.com" className="text-accent font-bold hover:underline">
+          <a href="mailto:oa10003000@gmail.com" className="text-brand-teal dark:text-teal-300 font-bold hover:underline">
             تواصل مع الدعم الفني
           </a>
         </p>

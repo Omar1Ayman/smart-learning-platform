@@ -18,7 +18,7 @@ export function FormErrorSummary({ messages }: FormErrorSummaryProps) {
   return (
     <div
       role="alert"
-      className="rounded-lg border border-danger/30 bg-danger/5 p-3 animate-fade-in"
+      className="rounded-lg border border-danger/30 bg-danger/5 p-3"
     >
       <div className="flex items-start gap-2">
         <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />

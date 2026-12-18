@@ -166,7 +166,7 @@ export default function DataSettingsPage() {
 
           {/* ============ PREVIEW SECTION ============ */}
           {preview && (
-            <div className="mt-4 flex flex-col gap-4 animate-fade-in">
+            <div className="mt-4 flex flex-col gap-4">
               {/* Summary Metric Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="card p-4 text-center border-line bg-paper-muted/30">

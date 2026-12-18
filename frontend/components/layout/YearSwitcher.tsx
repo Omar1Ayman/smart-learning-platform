@@ -185,7 +185,7 @@ export function YearSwitcher() {
       {open && (
         <div
           role="listbox"
-          className="absolute end-0 z-30 mt-1 min-w-[240px] overflow-hidden rounded-lg border border-line bg-paper-elevated shadow-dropdown animate-fade-in-scale"
+          className="absolute end-0 z-30 mt-1 min-w-[240px] overflow-hidden rounded-lg border border-line bg-paper-elevated shadow-dropdown"
         >
           <div className="border-b border-line px-3 py-2">
             <p className="text-[10px] font-medium uppercase tracking-wide text-ink-400">

@@ -166,7 +166,7 @@ export default function CoursesPage() {
   };
 
   return (
-    <div className="page-enter">
+    <div >
       <ResourcePage<CourseRow, CourseFormValues>
         title="المقررات الدراسية"
         description="التدرج: مادة + صف + سنة = مقرر؛ المقرر يحتوي فصول المنهج، وكل فصل يحتوي دروسًا. أضف الملفات والفيديوهات من صفحة الدرس."

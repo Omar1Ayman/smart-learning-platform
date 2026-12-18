@@ -55,7 +55,7 @@ export function ThemeToggle() {
       {open && (
         <div
           role="menu"
-          className="absolute end-0 z-30 mt-1 min-w-[140px] overflow-hidden rounded-lg border border-line bg-paper-elevated shadow-dropdown animate-fade-in-scale"
+          className="absolute end-0 z-30 mt-1 min-w-[140px] overflow-hidden rounded-lg border border-line bg-paper-elevated shadow-dropdown"
         >
           {(Object.keys(LABEL) as Theme[]).map((t) => {
             const Icon = ICON[t];

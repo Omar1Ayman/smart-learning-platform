@@ -609,7 +609,7 @@ export default function TenantSettingsPage() {
 
       {/* Sticky Save Bar (يظهر فقط عند وجود تغييرات) */}
       {hasUnsavedChanges && !isReadOnly && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 animate-fade-in-up">
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
           <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-elevated px-5 py-3 shadow-2xl">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />

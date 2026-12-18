@@ -5,9 +5,10 @@ import { use, useEffect, useState } from "react";
 import { GraduationCap, Notebook, MapPin, Phone, Mail, LogIn } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { BulletinBoard, ClassroomHero, TimetablePreview } from "@/components/landing/SchoolScenes";
+import { PlatformLogo } from "@/components/landing/PlatformLogo";
 import { fetchPublicSchool, type PublicSchool } from "@/lib/api/publicSite";
 
-const COVERS = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899"];
+const COVERS = ["#0e7c86", "#102a43", "#0a636c", "#155e75", "#164e63", "#334155"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export default function PublicSchoolPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -50,7 +51,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
           <GraduationCap className="mx-auto text-ink-400" size={40} aria-hidden="true" />
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">الصفحة غير متاحة</h1>
           <p className="mt-2 text-ink-500">لم تفعّل هذه المدرسة صفحتها العامة بعد.</p>
-          <Link href="/login" className="mt-6 inline-block rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white dark:bg-accent dark:text-slate-950">تسجيل الدخول</Link>
+          <Link href="/login" className="mt-6 inline-block rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white dark:bg-brand-teal dark:text-white">تسجيل الدخول</Link>
         </div>
       </main>
     );
@@ -66,14 +67,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            {school.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={school.logo_url} alt="" className="h-10 w-10 rounded-lg object-contain" />
-            ) : (
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg font-bold text-white" style={{ background: brand }}>
-                {school.name.charAt(0)}
-              </span>
-            )}
+            <PlatformLogo logoUrl={school.logo_url} primaryColor={brand} size={40} />
             <span className="truncate font-display text-lg font-bold">{school.name}</span>
           </div>
           <nav className="hidden items-center gap-5 text-sm font-medium text-ink-600 md:flex">
@@ -90,7 +84,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
             </Link>
           </div>
         </div>
-        <div className="h-1" style={{ background: `linear-gradient(to left, ${brand}, ${accent})` }} aria-hidden="true" />
+        <div className="h-1" style={{ background: brand }} aria-hidden="true" />
       </header>
 
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2">

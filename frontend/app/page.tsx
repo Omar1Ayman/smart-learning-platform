@@ -1,12 +1,14 @@
 "use client";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowLeft, BarChart3, BellRing, BookOpen, CalendarDays, Check, CheckCircle2, ChevronDown, ClipboardList, GraduationCap, KeyRound, Megaphone, QrCode, ShieldCheck, Smartphone, Sparkles, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardList, GraduationCap, Megaphone, QrCode, ShieldCheck, Smartphone, Sparkles, Users, Wallet } from "lucide-react";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { BulletinBoard, TimetablePreview } from "@/components/landing/SchoolScenes";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { Reveal } from "@/components/landing/Motion";
+import { ProductMock } from "@/components/landing/ProductMock";
+import { StickyCta } from "@/components/landing/StickyCta";
 import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -48,14 +50,14 @@ function Heading({ eyebrow, title, text }: { eyebrow: string; title: string; tex
 
 export default function LandingPage() {
   const { branding } = usePlatformBranding();
-  const vars = { "--brand-primary": branding.primary_color, "--brand-accent": branding.accent_color } as CSSProperties;
+  const vars = { "--brand-primary": branding.primary_color } as CSSProperties;
   return (
-    <main className="min-h-screen overflow-x-clip bg-paper pb-24 text-ink md:pb-0" style={vars}>
+    <main className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0" style={vars}>
       <LandingNavbar />
 
       {/* HERO — value first, product visual, one primary CTA */}
       <section className="relative isolate overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-70" style={{ background: `radial-gradient(ellipse at top right, ${branding.accent_color}33, transparent 55%), radial-gradient(ellipse at bottom left, ${branding.primary_color}30, transparent 55%)` }} />
+        <div className="pointer-events-none absolute inset-0 -z-10 opacity-70" style={{ background: `radial-gradient(ellipse at top right, ${branding.primary_color}26, transparent 55%), radial-gradient(ellipse at bottom left, ${branding.primary_color}1a, transparent 55%)` }} />
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-14 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2 lg:pb-20">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-elevated/90 px-4 py-2 text-xs font-bold sm:text-sm" style={{ color: branding.primary_color }}>
@@ -79,40 +81,8 @@ export default function LandingPage() {
             </ul>
           </div>
 
-          {/* Original product visual: app-like dashboard card */}
-          <div className="relative mx-auto w-full max-w-xl" role="img" aria-label="معاينة توضيحية للوحة المنصة على الجوال والحاسوب">
-            <div className="rounded-[2rem] border border-line bg-paper-elevated p-4 shadow-card-hover sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl font-display font-extrabold text-white" style={{ background: `linear-gradient(135deg, ${branding.primary_color}, ${branding.accent_color})` }}>{branding.platform_name.charAt(0)}</span>
-                  <div><p className="font-display font-bold">{branding.platform_name}</p><p className="text-xs text-ink-500">لوحة اليوم · مدرسة تجريبية</p></div>
-                </div>
-                <span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: branding.accent_color }}>مباشر</span>
-              </div>
-              <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-                {[["الحضور اليوم", "٩٤٪"], ["امتحان جارٍ", "١"], ["إعلانات", "٣"]].map(([a, b]) => (
-                  <div key={a} className="rounded-2xl bg-paper-muted p-3"><p className="font-display text-xl font-extrabold sm:text-2xl">{b}</p><p className="mt-1 text-[11px] text-ink-500 sm:text-xs">{a}</p></div>
-                ))}
-              </div>
-              <div className="mt-4 space-y-3">
-                {[
-                  { icon: CalendarDays, t: "الحصة القادمة", d: "رياضيات · الصف الأول · ٩:٠٠" },
-                  { icon: ClipboardList, t: "امتحان العلوم", d: "يُصحح تلقائيًا · النتيجة فور التسليم" },
-                  { icon: KeyRound, t: "دخول بلا بريد", d: "كود للطالب · جوال للمعلم وولي الأمر" },
-                ].map((r) => (
-                  <div key={r.t} className="flex items-center gap-3 rounded-2xl border border-line p-3.5">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: branding.primary_color }}><r.icon size={19} /></span>
-                    <div className="min-w-0"><p className="truncate text-sm font-bold">{r.t}</p><p className="truncate text-xs text-ink-500">{r.d}</p></div>
-                    <Check className="ms-auto shrink-0 text-success" size={18} />
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 grid grid-cols-5 gap-1 rounded-2xl bg-paper-muted p-2 text-center text-[10px] font-bold text-ink-500" aria-hidden="true">
-                {["الرئيسية", "الطلاب", "الحضور", "الجدول", "الإشعارات"].map((x, i) => (
-                  <span key={x} className={`rounded-xl px-1 py-2 ${i === 0 ? "text-white" : ""}`} style={i === 0 ? { background: branding.primary_color } : undefined}>{x}</span>
-                ))}
-              </div>
-            </div>
+          <div className="relative mx-auto w-full max-w-xl">
+            <ProductMock platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
           </div>
         </div>
       </section>
@@ -137,7 +107,7 @@ export default function LandingPage() {
               <span className="grid h-12 w-12 place-items-center rounded-2xl text-white" style={{ background: branding.primary_color }}><r.icon size={23} /></span>
               <h3 className="mt-5 font-display text-xl font-bold">{r.title}</h3>
               <p className="mt-2 text-sm leading-7 text-ink-500">{r.text}</p>
-              <ul className="mt-4 space-y-2 text-sm font-medium">{r.points.map((p) => <li key={p} className="flex gap-2"><Check size={16} className="mt-1 shrink-0" style={{ color: branding.accent_color }} />{p}</li>)}</ul>
+              <ul className="mt-4 space-y-2 text-sm font-medium">{r.points.map((p) => <li key={p} className="flex gap-2"><Check size={16} className="mt-1 shrink-0" style={{ color: branding.primary_color }} />{p}</li>)}</ul>
             </article>
           ))}
         </div>
@@ -177,7 +147,7 @@ export default function LandingPage() {
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map(([t, d], i) => (
               <li key={t} className="rounded-3xl border border-line bg-paper-elevated p-6">
-                <span className="grid h-10 w-10 place-items-center rounded-full font-display font-extrabold text-white" style={{ background: i % 2 ? branding.accent_color : branding.primary_color }}>{i + 1}</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full font-display font-extrabold text-white" style={{ background: branding.primary_color }}>{i + 1}</span>
                 <h3 className="mt-4 font-display text-lg font-bold">{t}</h3><p className="mt-2 text-sm leading-7 text-ink-500">{d}</p>
               </li>
             ))}
@@ -214,13 +184,7 @@ export default function LandingPage() {
 
       <LandingFooter />
 
-      {/* App-like sticky CTA on phones */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper-elevated/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-        <div className="mx-auto flex max-w-lg gap-3">
-          <Link href="/request-demo" className="flex min-h-12 flex-1 items-center justify-center rounded-2xl font-bold text-white active:scale-[.98]" style={{ background: branding.primary_color }}>اطلب عرضًا</Link>
-          <Link href="/login" className="flex min-h-12 flex-1 items-center justify-center rounded-2xl border border-line font-bold active:scale-[.98]">تسجيل الدخول</Link>
-        </div>
-      </div>
+      <StickyCta primaryColor={branding.primary_color} />
     </main>
   );
 }

@@ -85,7 +85,7 @@ export function ReviewPanel({
         role="dialog"
         aria-modal="true"
         aria-label="مراجعة الامتحان"
-        className="w-full max-w-2xl overflow-hidden border rounded-card-lg border-line bg-paper-elevated shadow-modal animate-fade-in-scale"
+        className="w-full max-w-2xl overflow-hidden border rounded-card-lg border-line bg-paper-elevated shadow-modal"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

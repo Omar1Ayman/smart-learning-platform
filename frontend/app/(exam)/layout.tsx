@@ -41,7 +41,6 @@ export default function ExamLayout({ children }: { children: React.ReactNode }) 
     <AuthGuard>
       <StudentOnly>
         <div className="school-ruled min-h-screen">
-          <div className="school-stripe h-1.5" aria-hidden="true" />
           {children}
         </div>
       </StudentOnly>

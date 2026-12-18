@@ -26,7 +26,7 @@
     --c-ink: 15 43 70;
     --c-side: 13 38 63;
     --c-side-text: 226 232 245;
-    --c-marker: 252 211 77;
+    --c-marker: 94 234 212;
     --c-margin: 239 68 68;
 
     color-scheme: light;
@@ -50,7 +50,7 @@
     --c-ink: 235 241 250;
     --c-side: 7 15 28;
     --c-side-text: 205 218 238;
-    --c-marker: 251 191 36;
+    --c-marker: 45 212 191;
     --c-margin: 248 113 113;
 
     color-scheme: dark;
@@ -74,7 +74,7 @@
   }
 
   ::selection {
-    background-color: theme("colors.accent.DEFAULT" / 15%);
+    background-color: rgb(14 124 134 / 0.18);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -89,7 +89,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid theme("colors.accent.DEFAULT");
+    outline: 2px solid #0e7c86;
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -193,20 +193,14 @@
     position: absolute;
     inset-inline: 0;
     top: 0;
-    height: 5px;
-    background-image: linear-gradient(to right, #ef4444 0 20%, #f59e0b 20% 40%, #10b981 40% 60%, #3b82f6 60% 80%, #8b5cf6 80% 100%);
+    height: 4px;
+    background: #0e7c86;
   }
 
   .school-ruled {
     background-image: linear-gradient(rgb(var(--c-line) / 0.55) 1px, transparent 1px);
     background-size: 100% 34px;
     background-attachment: local;
-  }
-  .school-stripe {
-    background-image: linear-gradient(
-      to right,
-      #ef4444 0 20%, #f59e0b 20% 40%, #10b981 40% 60%, #3b82f6 60% 80%, #8b5cf6 80% 100%
-    );
   }
   .title-marker {
     padding-block-end: 0.08em;
@@ -248,241 +242,11 @@
   @media (prefers-reduced-motion: reduce) {
     .skeleton-delayed { animation-duration: 0.01s; }
   }
-  .page-enter {
-    @apply animate-fade-in;
-  }
 }
-/* ============================================================================
-   LANDING PAGE ANIMATIONS (additive — landing only, lp- prefix)
-   All motion is transform/opacity based. The global
-   prefers-reduced-motion rule above neutralises durations; the explicit
-   block at the end also forces revealed/final states so nothing stays hidden.
-   ============================================================================ */
-
-@layer utilities {
-  /* Scroll reveal (IntersectionObserver adds .lp-in) */
-  /* Visible by default; JS arms only below-viewport elements (.lp-armed)
-     so content is never ghosted if JS/IntersectionObserver is unavailable. */
-  .lp-reveal {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: var(--lp-delay, 0ms);
-  }
-  .lp-reveal.lp-armed { opacity: 0; transform: translateY(28px); will-change: opacity, transform; }
-  .lp-reveal-start.lp-armed { transform: translateX(36px); }
-  .lp-reveal-end.lp-armed { transform: translateX(-36px); }
-  .lp-reveal-zoom.lp-armed { transform: translateY(16px) scale(0.98); }
-  .lp-reveal.lp-armed.lp-in { opacity: 1; transform: none; }
-
-  /* Hero entrance (plays on load, staggered via --lp-delay) */
-  .lp-rise {
-    opacity: 0;
-    animation: lp-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    animation-delay: var(--lp-delay, 0ms);
-  }
-  @keyframes lp-rise {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Gentle floating (cards, badges, icons) */
-  .lp-float { animation: lp-float 5s ease-in-out infinite; }
-  .lp-float-slow { animation: lp-float 7.5s ease-in-out infinite; }
-  .lp-float-delay { animation: lp-float 6s ease-in-out -2.5s infinite; }
-  @keyframes lp-float {
-    0%, 100% { transform: translateY(0) rotate(var(--lp-rot, 0deg)); }
-    50% { transform: translateY(-10px) rotate(var(--lp-rot, 0deg)); }
-  }
-
-  /* Bobbing students / characters */
-  .lp-bob { animation: lp-bob 1.6s ease-in-out infinite; }
-  .lp-bob-delay { animation: lp-bob 1.6s ease-in-out -0.8s infinite; }
-  @keyframes lp-bob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-  }
-
-  /* Walking across the schoolyard (SVG groups) */
-  .lp-walk { animation: lp-walk 14s linear infinite; }
-  @keyframes lp-walk {
-    0% { transform: translateX(0); }
-    50% { transform: translateX(-46px); }
-    100% { transform: translateX(0); }
-  }
-
-  /* Drifting clouds */
-  .lp-cloud { animation: lp-cloud 16s ease-in-out infinite alternate; }
-  .lp-cloud-slow { animation: lp-cloud 24s ease-in-out -8s infinite alternate; }
-  @keyframes lp-cloud {
-    from { transform: translateX(0); }
-    to { transform: translateX(-26px); }
-  }
-
-  /* Rotating sun rays / clock hand (SVG, origin set inline) */
-  .lp-spin-slow { animation: lp-spin 26s linear infinite; }
-  .lp-clock-hand { animation: lp-spin 12s linear infinite; }
-  @keyframes lp-spin { to { transform: rotate(360deg); } }
-
-  /* Waving flag + swaying trees */
-  .lp-flag {
-    transform-origin: left center;
-    animation: lp-flag 2.2s ease-in-out infinite;
-  }
-  @keyframes lp-flag {
-    0%, 100% { transform: skewY(0deg) scaleX(1); }
-    50% { transform: skewY(-4deg) scaleX(0.94); }
-  }
-  .lp-sway {
-    transform-origin: bottom center;
-    animation: lp-sway 5s ease-in-out infinite;
-  }
-  @keyframes lp-sway {
-    0%, 100% { transform: rotate(-1.6deg); }
-    50% { transform: rotate(1.6deg); }
-  }
-
-  /* Ringing school bell */
-  .lp-bell {
-    transform-origin: top center;
-    animation: lp-bell 2.6s ease-in-out infinite;
-  }
-  @keyframes lp-bell {
-    0%, 55%, 100% { transform: rotate(0deg); }
-    60% { transform: rotate(14deg); }
-    68% { transform: rotate(-12deg); }
-    76% { transform: rotate(8deg); }
-    84% { transform: rotate(-6deg); }
-    92% { transform: rotate(3deg); }
-  }
-
-  /* Pulsing "live" dot */
-  .lp-pulse-dot { position: relative; }
-  .lp-pulse-dot::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 9999px;
-    border: 2px solid currentColor;
-    opacity: 0;
-    animation: lp-pulse-ring 2s ease-out infinite;
-  }
-  @keyframes lp-pulse-ring {
-    0% { transform: scale(0.6); opacity: 0.7; }
-    100% { transform: scale(1.25); opacity: 0; }
-  }
-
-  /* Subject ticker marquee (RTL: track moves rightwards, content duplicated) */
-  .lp-marquee {
-    display: flex;
-    width: max-content;
-    animation: lp-marquee 30s linear infinite;
-  }
-  .lp-marquee:hover { animation-play-state: paused; }
-  @keyframes lp-marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(50%); }
-  }
-
-  /* Animated marker highlight under hero words */
-  .lp-marker {
-    background-image: linear-gradient(transparent 80%, rgb(var(--c-marker) / 0.65) 80% 98%, transparent 98%);
-    background-repeat: no-repeat;
-    background-size: 0% 100%;
-    background-position: right center;
-    padding-inline: 0.18em;
-    margin-inline: -0.18em;
-    animation: lp-marker 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
-  }
-  @keyframes lp-marker { to { background-size: 100% 100%; } }
-
-  /* Rotating word in hero headline (client cycles .lp-word-in) */
-  .lp-word { display: inline-block; }
-  .lp-word-in { animation: lp-word-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  @keyframes lp-word-in {
-    from { opacity: 0; transform: translateY(55%) rotateX(55deg); }
-    to { opacity: 1; transform: translateY(0) rotateX(0deg); }
-  }
-
-  /* Card shine sweep on hover */
-  .lp-shine { position: relative; overflow: hidden; }
-  .lp-shine::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: -70%;
-    width: 45%;
-    background: linear-gradient(105deg, transparent, rgb(255 255 255 / 0.22), transparent);
-    transform: skewX(-18deg);
-    transition: inset-inline-start 0.65s ease;
-    pointer-events: none;
-  }
-  .lp-shine:hover::after { inset-inline-start: 125%; }
-
-  /* Icon wiggle when its card is hovered */
-  .group:hover .lp-wiggle { animation: lp-wiggle 0.55s ease-in-out; }
-  @keyframes lp-wiggle {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    30% { transform: rotate(-9deg) scale(1.12); }
-    65% { transform: rotate(8deg) scale(1.12); }
-  }
-
-  /* Growing progress bars inside mocks (width via --lp-w) */
-  .lp-bar {
-    width: 0;
-    animation: lp-bar 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
-  }
-  @keyframes lp-bar { to { width: var(--lp-w, 70%); } }
-
-  /* Dashed "path" between how-it-works steps */
-  .lp-path {
-    background-image: linear-gradient(to left, rgb(var(--c-line-strong)) 55%, transparent 45%);
-    background-size: 16px 2px;
-    background-repeat: repeat-x;
-    animation: lp-path 1.2s linear infinite;
-  }
-  @keyframes lp-path { to { background-position-x: -16px; } }
-
-  /* Notebook dot grid backdrop */
-  .lp-dots {
-    background-image: radial-gradient(rgb(var(--c-ink) / 0.09) 1.4px, transparent 1.4px);
-    background-size: 24px 24px;
-  }
-
-  /* Slow gradient drift for CTA / hero glows */
-  .lp-glow { animation: lp-glow 9s ease-in-out infinite alternate; }
-  @keyframes lp-glow {
-    from { transform: translate(0, 0) scale(1); opacity: 0.85; }
-    to { transform: translate(-26px, 16px) scale(1.12); opacity: 1; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lp-reveal, .lp-rise, .lp-marker, .lp-bar {
-      opacity: 1 !important;
-      transform: none !important;
-      background-size: 100% 100% !important;
-      width: var(--lp-w, auto) !important;
-      animation: none !important;
-      transition: none !important;
-    }
-    .lp-float, .lp-float-slow, .lp-float-delay, .lp-bob, .lp-bob-delay,
-    .lp-walk, .lp-cloud, .lp-cloud-slow, .lp-spin-slow, .lp-clock-hand,
-    .lp-flag, .lp-sway, .lp-bell, .lp-marquee, .lp-glow,
-    .lp-pulse-dot::after, .group:hover .lp-wiggle {
-      animation: none !important;
-    }
-  }
-}
-
 /* App-like mobile feel */
 html { -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior-y: none; touch-action: manipulation; }
 @media (max-width: 767px) {
   .card { border-radius: 1.25rem; }
   a, button { -webkit-touch-callout: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  main { animation: fade-in .25s ease-out; }
 }

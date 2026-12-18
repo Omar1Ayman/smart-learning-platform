@@ -138,7 +138,7 @@ export function BulkGradingModal({
         role="dialog"
         aria-modal="true"
         aria-label="تصحيح جماعي"
-        className="w-full max-w-3xl overflow-hidden border rounded-card-lg border-line bg-paper-elevated shadow-modal animate-fade-in-scale"
+        className="w-full max-w-3xl overflow-hidden border rounded-card-lg border-line bg-paper-elevated shadow-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
