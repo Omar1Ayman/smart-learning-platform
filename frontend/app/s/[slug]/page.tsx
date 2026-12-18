@@ -51,7 +51,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
           <GraduationCap className="mx-auto text-ink-400" size={40} aria-hidden="true" />
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">الصفحة غير متاحة</h1>
           <p className="mt-2 text-ink-500">لم تفعّل هذه المدرسة صفحتها العامة بعد.</p>
-          <Link href="/login" className="mt-6 inline-block rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white dark:bg-brand-teal dark:text-white">تسجيل الدخول</Link>
+          <Link href="/login" className="mt-6 inline-block rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white dark:bg-brand-violet dark:text-white">تسجيل الدخول</Link>
         </div>
       </main>
     );

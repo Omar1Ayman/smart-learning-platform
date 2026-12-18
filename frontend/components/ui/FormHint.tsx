@@ -14,7 +14,7 @@ export function FormHint({
   return (
     <div
       role="note"
-      className={`rounded-xl border border-brand-teal/30 bg-brand-teal/10 px-4 py-3 text-sm leading-7 text-ink-700 ${className}`}
+      className={`rounded-xl border border-brand-violet/30 bg-brand-violet/10 px-4 py-3 text-sm leading-7 text-ink-700 ${className}`}
     >
       <span className="font-bold text-ink">{title} </span>
       {children}

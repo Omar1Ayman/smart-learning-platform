@@ -52,8 +52,8 @@ export default function TermsPage() {
         </div>
 
         {/* TL;DR Summary Box */}
-        <div className="mb-16 p-6 md:p-8 rounded-2xl bg-brand-teal/10 border border-brand-teal/25">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-brand-teal dark:text-teal-300 mb-3">
+        <div className="mb-16 p-6 md:p-8 rounded-2xl bg-brand-violet/10 border border-brand-violet/25">
+          <h3 className="flex items-center gap-2 text-lg font-bold text-brand-violet dark:text-teal-300 mb-3">
             <ShieldAlert size={20} />
             باختصار (الملخص)
           </h3>
@@ -74,7 +74,7 @@ export default function TermsPage() {
                 <a 
                   key={s.id} 
                   href={`#${s.id}`}
-                  className="block text-sm text-ink-500 hover:text-brand-teal dark:hover:text-teal-300 transition-colors py-1"
+                  className="block text-sm text-ink-500 hover:text-brand-violet dark:hover:text-teal-300 transition-colors py-1"
                 >
                   {s.title}
                 </a>
@@ -135,7 +135,7 @@ export default function TermsPage() {
                   "لا يوجد استرداد للفترات المدفوعة مسبقًا."
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <CheckCircle2 size={18} className="text-brand-teal dark:text-teal-300 shrink-0 mt-0.5" />
+                    <CheckCircle2 size={18} className="text-brand-violet dark:text-teal-300 shrink-0 mt-0.5" />
                     <span className="text-ink-600">{item}</span>
                   </li>
                 ))}
@@ -188,7 +188,7 @@ export default function TermsPage() {
               <p className="mb-4 leading-relaxed text-ink-600">
                 لأي استفسار بخصوص هذه الشروط، تواصل معنا عبر:
               </p>
-              <ContactEmailLink showAddress className="inline-flex items-center gap-2 text-brand-teal dark:text-teal-300 font-bold hover:underline" />
+              <ContactEmailLink showAddress className="inline-flex items-center gap-2 text-brand-violet dark:text-teal-300 font-bold hover:underline" />
             </section>
 
           </div>

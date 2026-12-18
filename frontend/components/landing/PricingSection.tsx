@@ -88,7 +88,7 @@ export function PricingSection() {
     >
       <div className="mx-auto max-w-7xl px-3 sm:px-5">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold text-brand-teal dark:text-teal-300">الأسعار</p>
+          <p className="text-sm font-semibold text-brand-violet dark:text-teal-300">الأسعار</p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
             {branding.pricing_title}
           </h2>
@@ -108,7 +108,7 @@ export function PricingSection() {
                 onClick={() => setCycle(value)}
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   cycle === value
-                    ? "bg-brand-teal text-white"
+                    ? "bg-brand-violet text-white"
                     : "text-ink-500 hover:text-ink"
                 }`}
               >
@@ -140,7 +140,7 @@ export function PricingSection() {
             </button>
             <Link
               href="/request-demo"
-              className="mt-4 inline-flex rounded-lg bg-brand-teal px-4 py-2 text-sm font-semibold text-white"
+              className="mt-4 inline-flex rounded-lg bg-brand-violet px-4 py-2 text-sm font-semibold text-white"
             >
               تواصل معنا
             </Link>
@@ -215,7 +215,7 @@ export function PricingSection() {
                         <Check
                           size={17}
                           className={`mt-0.5 shrink-0 ${
-                            isFeatured ? "text-teal-300" : "text-brand-teal dark:text-teal-300"
+                            isFeatured ? "text-teal-300" : "text-brand-violet dark:text-teal-300"
                           }`}
                           aria-hidden="true"
                         />

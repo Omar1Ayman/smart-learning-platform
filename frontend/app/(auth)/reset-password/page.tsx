@@ -89,7 +89,7 @@ function ResetForm() {
           </p>
           <Link 
             href="/forgot-password" 
-            className="inline-flex items-center justify-center w-full rounded-xl bg-brand-teal px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-[#0a636c] hover:-translate-y-0.5 shadow-lg shadow-brand-teal/20"
+            className="inline-flex items-center justify-center w-full rounded-xl bg-brand-violet px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-[#0a636c] hover:-translate-y-0.5 shadow-lg shadow-brand-violet/20"
           >
             طلب رابط جديد
             <ArrowRight size={16} className="ml-2" />
@@ -119,7 +119,7 @@ function ResetForm() {
                   : "أصبحت كلمة المرور الجديدة جاهزة للاستخدام. يمكنك الآن تسجيل الدخول إلى حسابك بأمان."}
             </p>
             <Button 
-              className="w-full h-12 text-base font-bold shadow-lg shadow-brand-teal/20 transition-all hover:-translate-y-0.5"
+              className="w-full h-12 text-base font-bold shadow-lg shadow-brand-violet/20 transition-all hover:-translate-y-0.5"
               onClick={() => router.push("/login")}
             >
               تسجيل الدخول للمنصة
@@ -136,7 +136,7 @@ function ResetForm() {
       
       {/* LEFT SIDE: Branding (Desktop) */}
       <div className="hidden lg:flex flex-col justify-between w-[45%] p-12 text-white relative overflow-hidden" style={{ background: `linear-gradient(160deg, #0d263f 0%, ${branding.primary_color} 130%)` }}>
-        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-teal/15 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-violet/15 blur-[120px] rounded-full pointer-events-none" />
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 hover:opacity-80 transition-opacity">
@@ -163,7 +163,7 @@ function ResetForm() {
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-white/90">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-                  <f.icon className="text-brand-teal dark:text-teal-300" size={16} />
+                  <f.icon className="text-brand-violet dark:text-teal-300" size={16} />
                 </div>
                 <span className="font-medium">{f.text}</span>
               </div>
@@ -237,7 +237,7 @@ function ResetForm() {
             <Button 
               type="submit" 
               disabled={mutation.isPending} 
-              className="w-full h-12 text-base font-bold shadow-lg shadow-brand-teal/20 transition-all hover:-translate-y-0.5 mt-2"
+              className="w-full h-12 text-base font-bold shadow-lg shadow-brand-violet/20 transition-all hover:-translate-y-0.5 mt-2"
             >
               {mutation.isPending
                 ? "جارٍ الحفظ..."
@@ -250,7 +250,7 @@ function ResetForm() {
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               تذكرت كلمة المرور؟{" "}
-              <Link href="/login" className="font-bold text-ink hover:text-brand-teal dark:hover:text-teal-300 transition-colors">
+              <Link href="/login" className="font-bold text-ink hover:text-brand-violet dark:hover:text-teal-300 transition-colors">
                 تسجيل الدخول
               </Link>
             </p>

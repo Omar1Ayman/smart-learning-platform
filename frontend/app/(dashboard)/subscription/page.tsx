@@ -112,7 +112,7 @@ function UsageBar({
       ? 100
       : Math.min(100, Math.round((item.current / max) * 100));
   const barColor =
-    pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-accent" : "bg-brand-teal";
+    pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-accent" : "bg-brand-violet";
   return (
     <div className="card p-4">
       <div className="flex items-center justify-between gap-2">

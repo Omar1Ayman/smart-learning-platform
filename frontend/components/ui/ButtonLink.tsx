@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-brand-teal text-white hover:bg-[#0a636c]",
+    "bg-gradient-to-l from-brand-blue to-brand-violet text-white shadow-[0_12px_28px_-14px_rgba(124,58,237,.8)] hover:brightness-110",
   secondary:
     "border border-line bg-paper-elevated text-ink hover:bg-paper-muted",
   ghost: "bg-transparent text-ink hover:bg-paper-muted",
@@ -15,7 +15,7 @@ const variants: Record<Variant, string> = {
 
 const sizes: Record<Size, string> = {
   sm: "gap-1 px-2.5 py-1 text-xs",
-  md: "gap-2 px-4 py-2 text-sm",
+  md: "min-h-11 gap-2 px-5 py-2.5 text-sm",
   lg: "gap-2 px-6 py-3 text-base",
 };
 
@@ -34,7 +34,7 @@ export function ButtonLink({
 }: ButtonLinkProps) {
   return (
     <Link
-      className={`inline-flex items-center justify-center rounded-lg font-medium transition-colors ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-xl font-bold transition-colors ${sizes[size]} ${variants[variant]} ${className}`}
       {...props}
     />
   );

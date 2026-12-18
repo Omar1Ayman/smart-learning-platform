@@ -378,7 +378,7 @@ export default function FeesPage() {
                       الطالب، وسيظهر إيصال الدفع هنا فور تسجيله.
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Link href="/messages"
-                          className="inline-flex items-center rounded-lg bg-brand-teal px-3 py-2 text-sm font-medium text-white">
+                          className="inline-flex items-center rounded-lg bg-brand-violet px-3 py-2 text-sm font-medium text-white">
                           مراسلة المدرسة عبر المنصة
                         </Link>
                         {contactEmail && (

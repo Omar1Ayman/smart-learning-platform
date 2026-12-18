@@ -306,7 +306,7 @@ export default function ContentPage() {
                     key={card.type}
                     type="button"
                     onClick={() => router.push(`/content/new?type=${card.type}`)}
-                    className="rounded-2xl border border-line bg-paper-elevated p-4 transition-colors hover:border-brand-teal hover:bg-brand-teal/5"
+                    className="rounded-2xl border border-line bg-paper-elevated p-4 transition-colors hover:border-brand-violet hover:bg-brand-violet/5"
                   >
                     <span className="text-2xl" aria-hidden="true">{card.icon}</span>
                     <span className="mt-2 block text-sm font-bold text-ink">
@@ -315,7 +315,7 @@ export default function ContentPage() {
                     <span className="mt-1 block text-xs leading-5 text-ink-500">
                       {card.hint}
                     </span>
-                    <span className="mt-2 block text-xs font-bold text-brand-teal dark:text-teal-300">
+                    <span className="mt-2 block text-xs font-bold text-brand-violet dark:text-teal-300">
                       إضافة الآن ←
                     </span>
                   </button>

@@ -45,7 +45,7 @@ export default function GlobalError({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Button 
             onClick={reset} 
-            className="w-full sm:w-auto h-12 px-8 rounded-xl font-bold shadow-lg shadow-brand-teal/20 hover:-translate-y-0.5"
+            className="w-full sm:w-auto h-12 px-8 rounded-xl font-bold shadow-lg shadow-brand-violet/20 hover:-translate-y-0.5"
           >
             <RefreshCw size={18} className="ml-2" />
             إعادة المحاولة
@@ -61,7 +61,7 @@ export default function GlobalError({
 
         <p className="mt-10 text-sm text-ink-400">
           استمرت المشكلة؟{" "}
-          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-teal dark:text-teal-300 font-bold hover:underline" />
+          <ContactEmailLink label="تواصل مع الدعم الفني" className="text-brand-violet dark:text-teal-300 font-bold hover:underline" />
         </p>
       </div>
     </main>

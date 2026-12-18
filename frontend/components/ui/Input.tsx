@@ -49,7 +49,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={actualType}
             required={required}
-            className={`w-full rounded-lg border bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-all focus:border-ink focus:ring-2 focus:ring-ink/10 ${
+            className={`min-h-11 w-full rounded-xl border bg-paper-elevated px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 ${
               error
                 ? "border-danger focus:border-danger focus:ring-danger/10"
                 : "border-line"

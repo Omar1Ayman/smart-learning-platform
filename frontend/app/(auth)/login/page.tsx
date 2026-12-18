@@ -219,7 +219,7 @@ export default function LoginPage() {
               <div className="flex justify-end">
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-medium text-brand-teal hover:underline dark:text-teal-300"
+                  className="text-sm font-medium text-brand-violet hover:underline dark:text-teal-300"
                 >
                   نسيت كلمة المرور؟
                 </Link>
@@ -260,7 +260,7 @@ export default function LoginPage() {
           <div className="pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               ليس لديك حساب؟{" "}
-              <Link href="/request-demo" className="font-bold text-brand-teal hover:underline dark:text-teal-300">
+              <Link href="/request-demo" className="font-bold text-brand-violet hover:underline dark:text-teal-300">
                 اطلب عرضاً توضيحياً
               </Link>
             </p>

@@ -110,21 +110,21 @@ function RequestDemoForm() {
           <div className="text-start bg-paper-muted p-6 rounded-2xl border border-line mb-8 space-y-4">
             <p className="text-sm font-bold text-ink mb-4">ماذا يحدث الآن؟</p>
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-brand-teal/15 text-brand-teal dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</div>
+              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</div>
               <div>
                 <p className="text-sm font-bold text-ink">مراجعة الطلب</p>
                 <p className="text-xs text-ink-500">سيراجع فريقنا بيانات مؤسستك لتجهيز العرض المناسب.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-brand-teal/15 text-brand-teal dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</div>
+              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</div>
               <div>
                 <p className="text-sm font-bold text-ink">التواصل معك</p>
                 <p className="text-xs text-ink-500">نتواصل معك بالهاتف أو البريد بعد مراجعة الطلب لجدولة موعد يناسبك.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-brand-teal/15 text-brand-teal dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
+              <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-teal-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
               <div>
                 <p className="text-sm font-bold text-ink">العرض التوضيحي</p>
                 <p className="text-xs text-ink-500">سنقدم لك جولة مباشرة على المنصة ونجيب على أسئلتك.</p>
@@ -211,7 +211,7 @@ function RequestDemoForm() {
           <MobileCampusBanner primaryColor={branding.primary_color} title="انضم إلى مستقبل إدارة التعليم" />
           <MobileBenefits items={["عرض توضيحي مخصص لمؤسستك بعد مراجعة الطلب", "نجهّز معك الفصول والمعلمين والطلاب عند بدء الاشتراك", "بيانات كل مدرسة معزولة، وصلاحيات حسب الدور"]} />
           {searchParams.get("from") === "signup" && (
-            <div className="mb-6 rounded-xl border border-brand-teal/30 bg-brand-teal/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
+            <div className="mb-6 rounded-xl border border-brand-violet/30 bg-brand-violet/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
               لا يوجد تسجيل ذاتي أو باقة مجانية في المنصة؛ الاشتراك يتم من
               خلال إدارة المنصة بعد مراجعة طلبك واعتماده. املأ طلب العرض
               التوضيحي التالي وسنتواصل معك.
@@ -291,7 +291,7 @@ function RequestDemoForm() {
               </label>
               <select
                 id="plan_key"
-                className="w-full rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand-teal focus:ring-1 focus:ring-brand-teal"
+                className="w-full rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand-violet focus:ring-1 focus:ring-brand-violet"
                 {...register("plan_key")}
               >
                 <option value="">لم أحدد بعد — ساعدوني في الاختيار</option>
@@ -339,7 +339,7 @@ function RequestDemoForm() {
                     key={opt.value}
                     className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-4 text-sm font-bold transition-colors ${
                       billingCycle === opt.value
-                        ? "border-brand-teal bg-brand-teal text-white"
+                        ? "border-brand-violet bg-brand-violet text-white"
                         : "border-line bg-paper-elevated text-ink hover:bg-paper-muted"
                     }`}
                   >
@@ -363,7 +363,7 @@ function RequestDemoForm() {
               <textarea
                 rows={3}
                 placeholder="أخبرنا عن احتياجات مؤسستك..."
-                className="rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink placeholder:text-ink-400 outline-none transition-colors focus:border-brand-teal focus:ring-1 focus:ring-brand-teal resize-y min-h-[100px]"
+                className="rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink placeholder:text-ink-400 outline-none transition-colors focus:border-brand-violet focus:ring-1 focus:ring-brand-violet resize-y min-h-[100px]"
                 {...register("message")}
               />
             </div>
@@ -390,7 +390,7 @@ function RequestDemoForm() {
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
               لديك حساب بالفعل؟{" "}
-              <Link href="/login" className="font-bold text-brand-teal hover:underline dark:text-teal-300">
+              <Link href="/login" className="font-bold text-brand-violet hover:underline dark:text-teal-300">
                 تسجيل الدخول
               </Link>
             </p>

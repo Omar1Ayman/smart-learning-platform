@@ -12,7 +12,7 @@ export function MobileBenefits({ items }: { items: string[] }) {
           key={item}
           className="flex items-center gap-2 rounded-xl border border-line bg-paper-elevated px-3 py-2.5 text-sm text-ink-700"
         >
-          <CheckCircle2 size={16} className="shrink-0 text-brand-teal dark:text-teal-300" aria-hidden="true" />
+          <CheckCircle2 size={16} className="shrink-0 text-brand-violet dark:text-teal-300" aria-hidden="true" />
           {item}
         </li>
       ))}
