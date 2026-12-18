@@ -455,7 +455,7 @@ export default function TenantSettingsPage() {
             <Glyph name="❓" size={26} className="text-ink-500" />
             <div>
               <h2 className="text-lg font-bold font-display text-ink">سياسات الأسئلة</h2>
-              <p className="text-xs text-ink-400">تحكم في workflow المراجعة للأسئلة.</p>
+              <p className="text-xs text-ink-400">تحكم في سير مراجعة الأسئلة واعتمادها.</p>
             </div>
           </div>
 
@@ -609,7 +609,7 @@ export default function TenantSettingsPage() {
 
       {/* Sticky Save Bar (يظهر فقط عند وجود تغييرات) */}
       {hasUnsavedChanges && !isReadOnly && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+        <div className="fixed bottom-24 left-1/2 z-50 md:bottom-6 -translate-x-1/2">
           <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-elevated px-5 py-3 shadow-2xl">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />

@@ -12,14 +12,14 @@ from .factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 
-def test_login_throttles_after_five_attempts(api_client):
-    """5/min on login — the 6th fails with 429 even with valid creds."""
+def test_login_throttles_after_thirty_attempts(api_client):
+    """30/min per IP on login (school NAT) — the 31st fails with 429."""
     user = UserFactory(password="CorrectPass123!")
 
-    for _ in range(5):
+    for i in range(30):
         api_client.post(
             "/api/v1/auth/login/",
-            {"email": user.email, "password": "WrongPass123!"},
+            {"email": f"nobody{i}@example.test", "password": "WrongPass123!"},
             format="json",
         )
 

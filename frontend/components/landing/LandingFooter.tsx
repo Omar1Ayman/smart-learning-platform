@@ -15,7 +15,8 @@ const PLATFORM_LINKS = [
 ];
 
 export function LandingFooter() {
-  const { branding } = usePlatformBranding();
+  const { branding: raw } = usePlatformBranding();
+  const branding = { ...raw, contact_email: /@gmail\.com$/i.test(raw.contact_email || "") ? "" : raw.contact_email };
   return (
     <footer className="bg-[#0d263f] text-white dark:bg-[#0a1a2e]">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-4 lg:gap-8">

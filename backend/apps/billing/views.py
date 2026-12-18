@@ -7,6 +7,7 @@ Endpoints:
   GET /api/v1/billing/features/  — feature flag map for this tenant
 """
 
+from django.core.cache import cache
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -36,13 +37,19 @@ class PublicPlansListView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        ensure_default_plans()
-        plans = (
-            Plan.objects.filter(is_active=True, is_public=True)
-            .exclude(key="free")
-            .order_by("display_order", "price_monthly")
-        )
-        return Response(PlanSerializer(plans, many=True).data)
+        # Public catalog changes rarely; cache 60s so landing pricing is
+        # fast and ensure_default_plans reconciliation is not run per hit.
+        data = cache.get("public-plans-v1")
+        if data is None:
+            ensure_default_plans()
+            plans = (
+                Plan.objects.filter(is_active=True, is_public=True)
+                .exclude(key="free")
+                .order_by("display_order", "price_monthly")
+            )
+            data = PlanSerializer(plans, many=True).data
+            cache.set("public-plans-v1", data, 60)
+        return Response(data)
 
 
 class MyBillingView(TenantContextMixin, APIView):

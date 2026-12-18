@@ -210,7 +210,7 @@ if config("GLOBAL_THROTTLE", default=True, cast=bool):
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "anon": "120/min",
     "user": "600/min",
-    "login": "5/min",
+    "login": "30/min",  # per-IP; schools share one NAT IP. Per-identifier cap below still stops account brute-force.
     # Per-identifier (email/phone/student_code) buckets on top of the
     # per-IP limits — see apps/accounts/throttling.py.
     "login_identifier": "10/hour",

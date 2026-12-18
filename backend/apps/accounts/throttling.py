@@ -1,6 +1,6 @@
 """Per-identifier throttles for credential endpoints.
 
-The scoped IP throttles (login 5/min, password_reset 3/hour) stop a
+The scoped IP throttles (login 30/min per IP, password_reset 3/hour) stop a
 single source, but a distributed attacker rotating IPs could still
 brute-force one account — especially now that a phone number or
 student_code is a login identifier. These throttles bucket by the

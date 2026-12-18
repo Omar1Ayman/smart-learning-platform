@@ -37,7 +37,7 @@ function AnnouncementsSection() {
   });
   const highlight = typeof window === "undefined" ? null
     : new URLSearchParams(window.location.search).get("announcement");
-  const list = useQuery({ queryKey: ["announcements"], queryFn: listAnnouncements, refetchInterval: 60000 });
+  const list = useQuery({ queryKey: ["announcements"], queryFn: listAnnouncements, refetchInterval: 15000, refetchOnWindowFocus: true });
   const needsGroup = form.audience.startsWith("GROUP");
   const groups = useQuery({
     queryKey: ["announcement-groups"],

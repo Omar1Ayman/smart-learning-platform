@@ -62,6 +62,7 @@ export function NotificationBell() {
     mutationFn: markNotificationRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["announcements"] });
     },
   });
 
@@ -69,6 +70,7 @@ export function NotificationBell() {
     mutationFn: markAllNotificationsRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      queryClient.invalidateQueries({ queryKey: ["announcements"] });
     },
   });
 
