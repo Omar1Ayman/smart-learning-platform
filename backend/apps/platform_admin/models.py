@@ -80,7 +80,14 @@ class PlatformBranding(models.Model):
         max_length=320,
         default="الطلاب والمعلمون والامتحانات والحضور والرسوم والإعلانات — منظمة بوضوح لكل دور، من الإدارة إلى ولي الأمر.",
     )
-    contact_email = models.EmailField(blank=True, default="")
+    contact_email = models.EmailField(blank=True, default="oa10003000@gmail.com")
+    smtp_enabled = models.BooleanField(default=False)
+    smtp_host = models.CharField(max_length=255, blank=True, default="smtp.gmail.com")
+    smtp_port = models.PositiveIntegerField(default=587)
+    smtp_username = models.CharField(max_length=254, blank=True, default="oa10003000@gmail.com")
+    smtp_from_email = models.EmailField(blank=True, default="oa10003000@gmail.com")
+    smtp_use_tls = models.BooleanField(default=True)
+    smtp_password_encrypted = models.TextField(blank=True, default="", editable=False)
     contact_phone = models.CharField(max_length=30, blank=True, default="")
     announcements = models.JSONField(default=default_announcements, blank=True)
     # Public /about page copy (white-label editable by platform owner).

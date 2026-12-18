@@ -29,7 +29,7 @@ export const DEFAULT_BRANDING: PlatformBranding = {
   pricing_title: "أسعار واضحة، بدون مفاجآت", pricing_subtitle: "باقات مدفوعة للمؤسسات التعليمية — لا توجد باقة مجانية أو تسجيل ذاتي. اختر الباقة واطلب عرضًا توضيحيًا.", pricing_note: "",
   hero_eyebrow: "منصة عربية للمدارس والمراكز التعليمية", hero_title: "كل مدرستك في مكان واحد",
   hero_subtitle: "الطلاب والمعلمون والامتحانات والحضور والرسوم والإعلانات — منظمة بوضوح لكل دور، من الإدارة إلى ولي الأمر.",
-  contact_email: "", contact_phone: "",
+  contact_email: "oa10003000@gmail.com", contact_phone: "",
   announcements: [
     { title: "اجتماع أولياء الأمور", detail: "الخميس القادم · ٥ مساءً" },
     { title: "بدء الامتحانات الشهرية", detail: "الأسبوع المقبل" },
@@ -89,3 +89,8 @@ export function usePlatformBranding() {
   const q = useQuery({ queryKey: ["platform-branding"], queryFn: getPlatformBranding, staleTime: 60_000 });
   return { ...q, branding: q.data ?? DEFAULT_BRANDING };
 }
+
+export interface PlatformEmailSettings { contact_email:string; smtp_enabled:boolean; smtp_host:string; smtp_port:number; smtp_username:string; smtp_from_email:string; smtp_use_tls:boolean; smtp_password_set:boolean; }
+export async function getPlatformEmailSettings(){const{data}=await apiClient.get<PlatformEmailSettings>("/platform/email-settings/");return data;}
+export async function updatePlatformEmailSettings(p:Partial<PlatformEmailSettings>&{smtp_password?:string;clear_smtp_password?:boolean}){const{data}=await apiClient.patch<PlatformEmailSettings>("/platform/email-settings/",p);return data;}
+export async function sendPlatformTestEmail(to:string){const{data}=await apiClient.post<{detail:string}>("/platform/email-settings/",{to});return data;}

@@ -2,7 +2,7 @@ import smtplib
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
+from apps.common.emailing import email_disabled as _email_disabled, send_platform_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.exceptions import APIException
@@ -25,7 +25,7 @@ def build_invitation_url(user: User) -> str:
 
 
 def email_disabled() -> bool:
-    return getattr(settings, "EMAIL_DISABLED", False)
+    return _email_disabled()
 
 
 def send_account_invitation(user: User) -> str:
@@ -44,7 +44,7 @@ def send_account_invitation(user: User) -> str:
         return invitation_url
 
     try:
-        sent = send_mail(
+        sent = send_platform_mail(
             subject="دعوة لتفعيل حسابك — منصة التعلم الذكية",
             message=(
                 f"مرحبًا {user.first_name or ''},\n\n"
@@ -54,7 +54,6 @@ def send_account_invitation(user: User) -> str:
                 "الرابط صالح لمدة ساعة واحدة ويُستخدم مرة واحدة. "
                 "إذا لم تكن تتوقع هذه الدعوة، يمكنك تجاهل الرسالة."
             ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[user.email],
             fail_silently=False,
         )

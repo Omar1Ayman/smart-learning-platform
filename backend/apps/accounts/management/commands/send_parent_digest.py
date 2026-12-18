@@ -6,7 +6,7 @@ Uses the project's existing EMAIL_* settings.
 """
 
 from django.conf import settings
-from django.core.mail import send_mail
+from apps.common.emailing import send_platform_mail
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.accounts.digest import parent_weekly_digest, render_digest_text
@@ -37,12 +37,7 @@ class Command(BaseCommand):
             if not d["children"]:
                 continue
             if live:
-                send_mail(
-                    "ملخص الأسبوع — منصة التعلم الذكية",
-                    render_digest_text(d),
-                    settings.DEFAULT_FROM_EMAIL,
-                    [parent.email],
-                )
+                send_platform_mail("ملخص الأسبوع — منصة التعلم الذكية",render_digest_text(d),[parent.email])
                 sent += 1
             else:
                 self.stdout.write(f"[dry-run] would email {parent.email}")

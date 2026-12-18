@@ -5,6 +5,7 @@ from .views import (
     PlatformAuditLogViewSet,
     PlatformBillingTenantViewSet,
     PlatformBrandingView,
+    PlatformEmailSettingsView,
     PlatformDemoRequestViewSet,
     PlatformMetricsView,
     PlatformPlanViewSet,
@@ -27,6 +28,7 @@ router.register(
 
 urlpatterns = [
     path("platform/branding/", PlatformBrandingView.as_view(), name="platform-branding"),
+    path("platform/email-settings/", PlatformEmailSettingsView.as_view(), name="platform-email-settings"),
     path("platform/metrics/", PlatformMetricsView.as_view(), name="platform-metrics"),
     path("demo-requests/", PublicDemoRequestView.as_view(), name="public-demo-request"),
 ] + router.urls

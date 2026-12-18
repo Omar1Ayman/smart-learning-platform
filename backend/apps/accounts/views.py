@@ -18,7 +18,7 @@ Wave Zero fixes reflected here:
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
+from apps.common.emailing import send_platform_mail
 from django.db.models import Exists, OuterRef, Q
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -320,7 +320,7 @@ class PasswordResetRequestView(APIView):
             uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             reset_url = f"{settings.FRONTEND_URL}/reset-password?uidb64={uidb64}&token={token}"
-            send_mail(
+            send_platform_mail(
                 subject="إعادة تعيين كلمة المرور — منصة التعلم الذكية",
                 message=(
                     f"مرحبًا،\n\n"
@@ -328,7 +328,6 @@ class PasswordResetRequestView(APIView):
                     f"{reset_url}\n\n"
                     f"الرابط صالح لمدة ساعة واحدة ويُستخدم مرة واحدة. إن لم تطلب هذا، تجاهل الرسالة.\n"
                 ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
                 fail_silently=True,
             )

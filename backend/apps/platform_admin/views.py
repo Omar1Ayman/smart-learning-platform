@@ -33,6 +33,7 @@ from .serializers import (
     TenantAdminDetailSerializer,
     TenantAdminListSerializer,
     UpdateTenantStatusSerializer,
+    PlatformEmailSettingsSerializer,
 )
 
 
@@ -738,3 +739,34 @@ class PlatformBrandingView(APIView):
             log_action(actor=request.user, action="platform.branding_updated",
                        metadata={"fields": list(serializer.validated_data.keys())})
         return self.get(request)
+
+
+class PlatformEmailSettingsView(APIView):
+    permission_classes=[IsAuthenticated,IsPlatformAdmin]
+    def _data(self,b):
+        return {"contact_email":b.contact_email,"smtp_enabled":b.smtp_enabled,"smtp_host":b.smtp_host,"smtp_port":b.smtp_port,"smtp_username":b.smtp_username,"smtp_from_email":b.smtp_from_email,"smtp_use_tls":b.smtp_use_tls,"smtp_password_set":bool(b.smtp_password_encrypted)}
+    def get(self,request):
+        from .models import PlatformBranding
+        return Response(self._data(PlatformBranding.load()))
+    def patch(self,request):
+        from .models import PlatformBranding
+        from apps.common.emailing import encrypt_secret
+        s=PlatformEmailSettingsSerializer(data=request.data,partial=True); s.is_valid(raise_exception=True)
+        b=PlatformBranding.load(); data=dict(s.validated_data); pw=data.pop("smtp_password",None); clear=data.pop("clear_smtp_password",False)
+        for k,v in data.items(): setattr(b,k,v)
+        if clear: b.smtp_password_encrypted=""
+        elif pw: b.smtp_password_encrypted=encrypt_secret(pw)
+        if b.smtp_from_email and not data.get("contact_email"): b.contact_email=b.smtp_from_email
+        b.save(); log_action(actor=request.user,action="platform.email_settings_updated",metadata={"fields":list(data.keys()),"password_changed":bool(pw or clear)})
+        return Response(self._data(b))
+    def post(self,request):
+        from .models import PlatformBranding
+        from apps.common.emailing import send_platform_mail,email_disabled
+        b=PlatformBranding.load(); to=(request.data.get("to") or b.contact_email or "").strip()
+        if not to or "@" not in to: return Response({"detail":"اكتب بريدًا صحيحًا للاختبار."},status=400)
+        if email_disabled(): return Response({"detail":"الإرسال غير مفعّل بعد: فعّل SMTP واحفظ كلمة مرور التطبيق أولًا."},status=400)
+        try: sent=send_platform_mail("رسالة اختبار — منصة التعلم الذكية","نجح إعداد بريد المنصة. هذه رسالة اختبار من لوحة تحكم صاحب المنصة.",[to])
+        except Exception: return Response({"detail":"فشل الإرسال. راجع خادم SMTP وكلمة مرور التطبيق وإعدادات الأمان."},status=502)
+        if sent!=1: return Response({"detail":"لم يتم إرسال رسالة الاختبار."},status=502)
+        log_action(actor=request.user,action="platform.email_test_sent",metadata={"to":to})
+        return Response({"detail":f"تم إرسال رسالة اختبار إلى {to}"})

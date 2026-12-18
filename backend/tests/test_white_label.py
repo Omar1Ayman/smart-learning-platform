@@ -86,3 +86,17 @@ def test_expanded_white_label_fields_and_validation(api_client):
     assert c.patch("/api/v1/platform/branding/", {"hero_image_url": "http://x.test/a.jpg"}, format="json").status_code == 400
     assert c.patch("/api/v1/platform/branding/", {"social_links": [{"title": "X", "detail": "javascript:alert(1)"}]}, format="json").status_code == 400
     assert c.patch("/api/v1/platform/branding/", {"secondary_color": "blue"}, format="json").status_code == 400
+
+def test_platform_email_settings_owner_only_and_password_never_exposed(api_client):
+    anon=APIClient(); assert anon.get("/api/v1/platform/email-settings/").status_code in (401,403)
+    tenant=TenantFactory(); owner=UserFactory(tenant=tenant,role="OWNER")
+    assert login_as(api_client,owner).get("/api/v1/platform/email-settings/").status_code==403
+    admin=UserFactory(tenant=None,role="OWNER",is_platform_admin=True); c=login_as(APIClient(),admin)
+    r=c.get("/api/v1/platform/email-settings/"); assert r.status_code==200
+    assert r.data["contact_email"]=="oa10003000@gmail.com" and r.data["smtp_host"]=="smtp.gmail.com"
+    assert "smtp_password" not in r.data and "smtp_password_encrypted" not in r.data
+    r=c.patch("/api/v1/platform/email-settings/",{"smtp_enabled":True,"smtp_password":"app-password-test"},format="json")
+    assert r.status_code==200 and r.data["smtp_password_set"] is True and "app-password" not in str(r.data)
+    from apps.platform_admin.models import PlatformBranding
+    b=PlatformBranding.load(); assert b.smtp_password_encrypted and "app-password" not in b.smtp_password_encrypted
+    assert anon.get("/api/v1/platform/branding/").data["contact_email"]=="oa10003000@gmail.com"

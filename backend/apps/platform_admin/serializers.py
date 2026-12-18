@@ -805,3 +805,19 @@ class PlatformBrandingSerializer(serializers.Serializer):
         if len(value) < 3:
             raise serializers.ValidationError("عنوان الواجهة قصير جدًا.")
         return value
+
+
+class PlatformEmailSettingsSerializer(serializers.Serializer):
+    contact_email=serializers.EmailField(required=False,allow_blank=True)
+    smtp_enabled=serializers.BooleanField(required=False)
+    smtp_host=serializers.CharField(max_length=255,required=False,allow_blank=True)
+    smtp_port=serializers.IntegerField(min_value=1,max_value=65535,required=False)
+    smtp_username=serializers.CharField(max_length=254,required=False,allow_blank=True)
+    smtp_from_email=serializers.EmailField(required=False,allow_blank=True)
+    smtp_use_tls=serializers.BooleanField(required=False)
+    smtp_password=serializers.CharField(max_length=512,required=False,allow_blank=True,write_only=True,trim_whitespace=False)
+    clear_smtp_password=serializers.BooleanField(required=False,write_only=True)
+    def validate_smtp_host(self,v):
+        v=v.strip().lower()
+        if v and ("://" in v or "/" in v or " " in v): raise serializers.ValidationError("اكتب اسم خادم SMTP فقط، مثال smtp.gmail.com")
+        return v

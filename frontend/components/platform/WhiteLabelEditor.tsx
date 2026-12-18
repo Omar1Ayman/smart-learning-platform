@@ -1,16 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Info, Palette, Plus, Save, Trash2 } from "lucide-react";
+import { ExternalLink, Info, Mail, Palette, Plus, Save, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { updatePlatformBranding, usePlatformBranding, type PlatformBranding } from "@/lib/api/platformBranding";
+import { getPlatformEmailSettings, sendPlatformTestEmail, updatePlatformBranding, updatePlatformEmailSettings, usePlatformBranding, type PlatformBranding, type PlatformEmailSettings } from "@/lib/api/platformBranding";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
 
 export function WhiteLabelEditor() {
   const qc = useQueryClient();
   const { branding, isLoading } = usePlatformBranding();
   const [form, setForm] = useState<PlatformBranding | null>(null);
+  const [email, setEmail] = useState<PlatformEmailSettings | null>(null);
+  const [smtpPassword, setSmtpPassword] = useState("");
+  useEffect(() => { getPlatformEmailSettings().then(setEmail).catch(() => {}); }, []);
+  const saveEmail = useMutation({ mutationFn: () => updatePlatformEmailSettings({ ...email!, smtp_password: smtpPassword || undefined }), onSuccess: async (d) => { setEmail(d); setSmtpPassword(""); setForm((f) => f ? { ...f, contact_email: d.contact_email } : f); await qc.invalidateQueries({ queryKey: ["platform-branding"] }); toastSuccess("تم حفظ إعدادات البريد"); }, onError: (e) => toastError(e, "تعذّر حفظ إعدادات البريد.") });
+  const testEmail = useMutation({ mutationFn: () => sendPlatformTestEmail(email?.contact_email || form?.contact_email || ""), onSuccess: (d) => toastSuccess(d.detail), onError: (e) => toastError(e, "فشل إرسال رسالة الاختبار.") });
   useEffect(() => { if (!form && !isLoading) setForm(branding); }, [branding, form, isLoading]);
   const save = useMutation({
     mutationFn: () => updatePlatformBranding(form!),
@@ -66,6 +71,24 @@ export function WhiteLabelEditor() {
         <Input label="هاتف التواصل (اختياري)" dir="ltr" value={form.contact_phone} onChange={(e) => set({ contact_phone: e.target.value })} />
       </div>
 
+      <div className="border-t border-line p-5 sm:p-6">
+        <h3 className="flex items-center gap-2 font-bold text-ink"><Mail size={17} /> بريد التواصل والإرسال SMTP</h3>
+        <p className="mt-1 text-xs leading-5 text-ink-500">هذا البريد يظهر للزوار ويُستخدم لإرسال التفعيل واستعادة كلمة المرور. ل Gmail استخدم كلمة مرور تطبيق من حساب Google، وليست كلمة مرور حسابك العادية. كلمة المرور تُحفظ مشفرة ولا تظهر مرة أخرى؛ اتركها فارغة للإبقاء على المحفوظة.</p>
+        {email ? <div className="mt-4 grid gap-5 lg:grid-cols-2">
+          <Input label="بريد التواصل الظاهر" dir="ltr" value={email.contact_email} onChange={(e)=>setEmail({...email,contact_email:e.target.value})} />
+          <Input label="بريد الإرسال From" dir="ltr" value={email.smtp_from_email} onChange={(e)=>setEmail({...email,smtp_from_email:e.target.value})} />
+          <Input label="خادم SMTP" dir="ltr" value={email.smtp_host} onChange={(e)=>setEmail({...email,smtp_host:e.target.value})} placeholder="smtp.gmail.com" />
+          <Input label="المنفذ" dir="ltr" type="number" value={String(email.smtp_port)} onChange={(e)=>setEmail({...email,smtp_port:Number(e.target.value)||587})} />
+          <Input label="اسم مستخدم SMTP" dir="ltr" value={email.smtp_username} onChange={(e)=>setEmail({...email,smtp_username:e.target.value})} />
+          <Input label={email.smtp_password_set ? "كلمة مرور التطبيق (محفوظة — اتركها فارغة للإبقاء عليها)" : "كلمة مرور التطبيق"} dir="ltr" type="password" autoComplete="new-password" value={smtpPassword} onChange={(e)=>setSmtpPassword(e.target.value)} />
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink-700"><input type="checkbox" checked={email.smtp_enabled} onChange={(e)=>setEmail({...email,smtp_enabled:e.target.checked})} /> تفعيل الإرسال الحقيقي عبر SMTP</label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink-700"><input type="checkbox" checked={email.smtp_use_tls} onChange={(e)=>setEmail({...email,smtp_use_tls:e.target.checked})} /> استخدام TLS (المنفذ 587)</label>
+          <div className="flex flex-wrap gap-3 lg:col-span-2">
+            <Button onClick={()=>saveEmail.mutate()} disabled={saveEmail.isPending}><Save size={16} /> {saveEmail.isPending?"جارٍ الحفظ…":"حفظ إعدادات البريد"}</Button>
+            <Button variant="ghost" onClick={()=>testEmail.mutate()} disabled={testEmail.isPending}><Send size={16} /> {testEmail.isPending?"جارٍ الإرسال…":"إرسال رسالة اختبار"}</Button>
+          </div>
+        </div> : <p className="mt-3 text-sm text-ink-500">جارٍ تحميل إعدادات البريد…</p>}
+      </div>
       {([["institution_cards","بطاقات المؤسسات","العنوان","الوصف"],["benefits","المزايا","العنوان","الوصف"],["social_links","روابط التواصل الاجتماعي","الاسم (مثال: X)","رابط https://"]] as const).map(([key,title,ph1,ph2])=>(
         <div key={key} className="border-t border-line p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-ink">{title}</h3>
