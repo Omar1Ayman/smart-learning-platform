@@ -80,7 +80,7 @@ export interface Invoice {
   id: string; school: string; student: string; title: string; amount: string;
   discount_amount: string; discount_reason: string; net_amount: string;
   invoice_number: string; paid: string; remaining: string; due_date: string;
-  status: string; note: string;
+  status: string; note: string; currency: string;
   payments: { id: string; receipt_number: string; amount: string; paid_on: string; method: string; reference: string }[];
   installments: { id: string; sequence: number; amount: string; paid: string; remaining: string; due_date: string; status: string }[];
 }

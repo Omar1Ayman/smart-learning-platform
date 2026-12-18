@@ -16,6 +16,8 @@ import {
   listPlatformPlans,
 } from "@/lib/api/platformAdmin";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+import { formatMoney } from "@/lib/utils/currency";
 
 const schema = z.object({
   tenant_name: z.string().min(2, "اسم المؤسسة قصير جدًا").max(255),
@@ -44,6 +46,7 @@ function NewTenantForm() {
   const searchParams = useSearchParams();
   const demoId = searchParams.get("demo");
   const queryClient = useQueryClient();
+  const { branding } = usePlatformBranding();
   const [serverError, setServerError] = useState<string | null>(null);
   const prefilledFor = useRef<string | null>(null);
 
@@ -142,7 +145,7 @@ function NewTenantForm() {
             إنشاء مؤسسة جديدة
           </h1>
           <p className="mt-1 text-sm text-ink-400">
-            ينشأ حساب المالك تلقائيًا مع المؤسسة
+            ينشأ حساب مالك المؤسسة معها، ويُفعَّل الوصول فقط وفق نوع الاشتراك الذي تختاره.
           </p>
         </div>
         <Button
@@ -175,7 +178,7 @@ function NewTenantForm() {
               الباقة التي اختارها: {demo.desired_plan_name}
               {demo.desired_price_monthly &&
               Number(demo.desired_price_monthly) > 0
-                ? ` — ${Number(demo.desired_price_monthly).toLocaleString("ar-EG")} ${demo.desired_currency}/شهر`
+                ? ` — ${formatMoney(demo.desired_price_monthly, demo.desired_currency)}/شهر`
                 : ""}
             </p>
           )}
@@ -258,7 +261,7 @@ function NewTenantForm() {
               <option key={p.id} value={p.key}>
                 {p.name}
                 {Number(p.price_monthly) > 0
-                  ? ` — ${Number(p.price_monthly).toLocaleString("ar-EG")} ${p.currency}/شهر`
+                  ? ` — ${formatMoney(p.price_monthly, p.currency)}/شهر`
                   : ""}
                 {p.max_students ? ` · حتى ${p.max_students} طالب` : ""}
               </option>
@@ -274,33 +277,33 @@ function NewTenantForm() {
             نوع الوصول عند الإنشاء <span className="text-danger">*</span>
           </legend>
           <p className="mb-3 text-xs text-ink-400">
-            اختر صراحةً — لا تُمنح فترة تجريبية تلقائيًا أبدًا.
+            اختر نوع الوصول صراحةً؛ لا تُمنح فترة تجريبية تلقائيًا.
           </p>
           <div className="flex flex-col gap-2">
             {(
               [
                 {
                   value: "TRIAL_15",
-                  label: "فترة تجريبية 15 يومًا",
-                  hint: "يبدأ المالك فورًا على الباقة المختارة لمدة 15 يومًا، ثم يتوقف الوصول حتى تفعّل الاشتراك.",
+                  label: `فترة تجريبية افتراضية (${branding.trial_default_days} يومًا)`,
+                  hint: `يبدأ المالك فورًا على الباقة المختارة لمدة ${branding.trial_default_days} يومًا، ثم يتوقف الوصول حتى تفعّل الاشتراك.`,
                 },
                 {
                   value: "TRIAL_CUSTOM",
                   label: "فترة تجريبية بعدد أيام مخصص",
-                  hint: "حدّد عدد الأيام بنفسك.",
+                  hint: `حدّد عدد الأيام بنفسك، بحد أقصى ${branding.trial_max_days} يومًا.`,
                 },
                 {
                   value: "PAID",
-                  label: "اشتراك مدفوع فورًا (بدون تجربة)",
+                  label: "اشتراك مدفوع فورًا دون فترة تجريبية",
                   hint: "يبدأ الاشتراك المدفوع من اليوم للمدة المختارة.",
                 },
                 {
                   value: "NONE",
-                  label: "بدون تجربة — غير مفعّل حتى أفعّله",
+                  label: "دون فترة تجريبية — يبقى الوصول موقوفًا حتى التفعيل",
                   hint: "يُنشأ حساب المؤسسة والمالك، لكن لا وصول لأي مستخدم حتى تفعّل الاشتراك من صفحة الفوترة.",
                 },
               ] as const
-            ).map((option) => (
+            ).filter((option) => branding.trial_enabled || (option.value !== "TRIAL_15" && option.value !== "TRIAL_CUSTOM")).map((option) => (
               <label
                 key={option.value}
                 className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm"
@@ -327,7 +330,7 @@ function NewTenantForm() {
                 label="عدد أيام الفترة التجريبية"
                 type="number"
                 min={1}
-                max={365}
+                max={branding.trial_max_days}
                 error={errors.trial_days?.message}
                 {...register("trial_days")}
               />

@@ -115,14 +115,14 @@ function ResetForm() {
             </h1>
             <p className="text-ink-500 mb-8 leading-relaxed max-w-sm mx-auto">
                 {isInvitation
-                  ? "تم إعداد حسابك. يمكنك الآن تسجيل الدخول باستخدام البريد الإلكتروني وكلمة المرور الجديدة."
-                  : "أصبحت كلمة المرور الجديدة جاهزة للاستخدام. يمكنك الآن تسجيل الدخول إلى حسابك بأمان."}
+                  ? "تم تفعيل حسابك. يمكنك الآن تسجيل الدخول ببيانات الدخول التي استلمتها من المؤسسة وكلمة المرور الجديدة."
+                  : "تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول إلى حسابك بها."}
             </p>
             <Button 
               className="w-full h-12 text-base font-bold shadow-lg shadow-brand-violet/20 transition-all hover:-translate-y-0.5"
               onClick={() => router.push("/login")}
             >
-              تسجيل الدخول للمنصة
+              تسجيل الدخول
             </Button>
           </div>
         </div>
@@ -149,17 +149,17 @@ function ResetForm() {
 
         <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
-            خطوة واحدة <br /> وتعود لحسابك.
+            {branding.copy_texts.auth_reset_panel_title}
           </h2>
           <p className="text-white/80 text-lg leading-relaxed mb-10">
-            نأخذ أمان حسابك على محمل الجد. اختر كلمة مرور قوية وفريدة لحماية بيانات مؤسستك وطلابك.
+            {branding.copy_texts.auth_reset_panel_subtitle}
           </p>
           
           <div className="space-y-5">
             {[
-              { icon: ShieldCheck, text: "تشفير كامل لبياناتك" },
-              { icon: KeyRound, text: "رموز استرداد آمنة لمرة واحدة" },
-              { icon: Lock, text: "حماية ضد محاولات الاختراق" }
+              { icon: ShieldCheck, text: "رابط لمرة واحدة وتنتهي صلاحيته" },
+              { icon: KeyRound, text: "كلمة مرور من ١٠ أحرف على الأقل" },
+              { icon: Lock, text: "لا تشارك كلمة المرور مع أي شخص" }
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-white/90">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
@@ -180,17 +180,17 @@ function ResetForm() {
       {/* RIGHT SIDE: Form */}
       <div className="flex flex-col justify-center w-full lg:w-[55%] px-6 sm:px-12 lg:px-20 py-12 relative">
         <div className="w-full max-w-md mx-auto">
-          <MobileCampusBanner primaryColor={branding.primary_color} title="خطوة واحدة وتعود لحسابك" />
-          <MobileBenefits items={["كلمة مرور قوية من 10 أحرف على الأقل", "رابط التفعيل لمرة واحدة وينتهي بعد الاستخدام", "صلاحيات حسب الدور بعد تسجيل الدخول"]} />
+          <MobileCampusBanner primaryColor={branding.primary_color} title={branding.copy_texts.auth_reset_panel_title} />
+          <MobileBenefits items={["كلمة مرور من ١٠ أحرف على الأقل", "رابط لمرة واحدة وتنتهي صلاحيته بعد الاستخدام", "تظهر لوحتك بحسب صلاحيات دورك"]} />
           
           <div className="mb-8 text-center lg:text-start">
             <h1 className="text-3xl font-bold font-display text-ink">
-              {isInvitation ? "تفعيل حسابك" : "كلمة مرور جديدة"}
+              {isInvitation ? branding.copy_texts.auth_activate_title : branding.copy_texts.auth_reset_title}
             </h1>
             <p className="mt-2 text-ink-500 leading-relaxed">
               {isInvitation
-                ? "اختر كلمة مرور قوية لإكمال إعداد حسابك."
-                : "أدخل كلمة المرور الجديدة أدناه. تأكد من أنها قوية وتحتوي على 10 أحرف على الأقل."}
+                ? "اختر كلمة مرور لإكمال تفعيل حسابك، ثم سجّل الدخول ببياناتك التي استلمتها من المؤسسة."
+                : "أدخل كلمة مرور جديدة من ١٠ أحرف على الأقل، ولا تكون شائعة أو مكوّنة من أرقام فقط أو مشابهة لبيانات حسابك."}
             </p>
           </div>
 
@@ -199,7 +199,7 @@ function ResetForm() {
             className="space-y-5"
             noValidate
           >
-            <FormHint className="sm:col-span-full">بعد حفظ كلمة المرور الجديدة ستنتقل إلى صفحة تسجيل الدخول لتدخل بها إلى لوحة التحكم.</FormHint>
+            <FormHint className="sm:col-span-full">بعد حفظ كلمة المرور ستنتقل إلى صفحة تسجيل الدخول، ثم إلى اللوحة الخاصة بدورك.</FormHint>
             <Input
               label="كلمة المرور الجديدة"
               type="password"
@@ -223,7 +223,7 @@ function ResetForm() {
               <p className="text-xs font-bold text-ink mb-2">متطلبات كلمة المرور:</p>
               <div className={`flex items-center gap-2 text-xs transition-colors ${passwordValue.length >= 10 ? "text-success" : "text-ink-500"}`}>
                 <CheckCircle2 size={14} className={passwordValue.length >= 10 ? "opacity-100" : "opacity-30"} />
-                <span>تحتوي على 10 أحرف على الأقل</span>
+                <span>تحتوي على ١٠ أحرف على الأقل</span>
               </div>
             </div>
 
@@ -240,16 +240,16 @@ function ResetForm() {
               className="w-full h-12 text-base font-bold shadow-lg shadow-brand-violet/20 transition-all hover:-translate-y-0.5 mt-2"
             >
               {mutation.isPending
-                ? "جارٍ الحفظ..."
+                ? "جارٍ الحفظ…"
                 : isInvitation
-                  ? "تفعيل الحساب"
-                  : "تحديث كلمة المرور"}
+                  ? branding.copy_texts.auth_activate_button
+                  : branding.copy_texts.auth_reset_button}
             </Button>
           </form>
 
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
-              تذكرت كلمة المرور؟{" "}
+              هل تذكرت كلمة المرور؟{" "}
               <Link href="/login" className="font-bold text-ink hover:text-brand-violet dark:hover:text-cyan-300 transition-colors">
                 تسجيل الدخول
               </Link>

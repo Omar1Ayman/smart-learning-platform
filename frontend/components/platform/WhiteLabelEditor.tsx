@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { getPlatformEmailSettings, sendPlatformTestEmail, updatePlatformBranding, updatePlatformEmailSettings, usePlatformBranding, type PlatformBranding, type PlatformEmailSettings } from "@/lib/api/platformBranding";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { CopyTextsEditor } from "./CopyTextsEditor";
+import { CurrencySelect } from "@/components/ui/CurrencySelect";
 
 export function WhiteLabelEditor() {
   const qc = useQueryClient();
@@ -30,7 +32,7 @@ export function WhiteLabelEditor() {
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: form.primary_color }}><Palette size={21} /></span>
         <div>
           <h2 id="white-label" className="font-display text-lg font-bold text-ink">هوية المنصة والصفحة الرئيسية</h2>
-          <p className="mt-1 text-sm leading-6 text-ink-500">White Label كامل لصاحب المنصة فقط: الاسم والشعار والألوان وصورة ونصوص الواجهة ولوحة التحكم والمؤسسات والمزايا والدعوة والأسعار والفوتر والتواصل الاجتماعي وصفحة «عن المنصة» والإعلانات. التغيير يظهر فورًا للزوار.</p>
+          <p className="mt-1 text-sm leading-6 text-ink-500">هوية ونصوص المنصة لصاحب المنصة فقط: الاسم والشعار والألوان والصور ونصوص الصفحة العامة والدخول وطلب العرض والالتحاق ولوحات التحكم و«عن المنصة» والأسعار والفوتر. تظهر التغييرات بعد الحفظ، والنصوص القانونية وتعليمات الأمان ثابتة.</p>
         </div>
       </div>
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
@@ -136,8 +138,44 @@ export function WhiteLabelEditor() {
         </div>
       </div>
       <div className="border-t border-line p-5 sm:p-6">
+        <h3 className="font-bold text-ink">العملة الافتراضية والفترة التجريبية</h3>
+        <p className="mt-1 max-w-3xl text-xs leading-6 text-ink-500">
+          العملة الافتراضية تُستخدم عند إنشاء باقة جديدة، ولكل باقة عملتها الخاصة التي تعدّلها من صفحة الباقات.
+          تعطيل الفترة التجريبية يمنع منح تجارب جديدة ولا ينهي التجارب الجارية؛ لإنهاء تجربة مؤسسة بعينها استخدم
+          «إنهاء الفترة التجريبية» في صفحة الباقات والاشتراكات.
+        </p>
+        <div className="mt-4 grid gap-5 lg:grid-cols-2">
+          <CurrencySelect
+            label="العملة الافتراضية للباقات الجديدة"
+            value={form.default_currency}
+            onChange={(default_currency) => set({ default_currency })}
+            hint="مثال: EGP للجنيه المصري، SAR للريال السعودي، USD للدولار الأمريكي، أو أي رمز عملة من ٣ أحرف."
+          />
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink-700">
+            <input type="checkbox" checked={form.trial_enabled} onChange={(e) => set({ trial_enabled: e.target.checked })} />
+            تفعيل منح فترة تجريبية للمؤسسات الجديدة
+          </label>
+          <Input
+            label="المدة الافتراضية للفترة التجريبية (أيام)"
+            type="number" min={1} max={365}
+            value={String(form.trial_default_days)}
+            onChange={(e) => set({ trial_default_days: Math.max(1, Math.min(365, Number(e.target.value) || 15)) })}
+          />
+          <Input
+            label="أقصى مدة تجريبية مخصصة (أيام)"
+            type="number" min={1} max={365}
+            value={String(form.trial_max_days)}
+            onChange={(e) => set({ trial_max_days: Math.max(1, Math.min(365, Number(e.target.value) || 365)) })}
+          />
+        </div>
+      </div>
+      <CopyTextsEditor value={form.copy_texts} onChange={(copy_texts) => set({ copy_texts })} />
+      <div className="border-t border-line px-5 py-4 sm:px-6">
+        <Button onClick={() => save.mutate()} disabled={save.isPending}><Save size={16} /> {save.isPending ? "جارٍ الحفظ…" : "حفظ وتطبيق النصوص والهوية"}</Button>
+      </div>
+      <div className="border-t border-line p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <div><h3 className="font-bold text-ink">لوحة إعلانات الصفحة الرئيسية</h3><p className="text-xs text-ink-500">الورق المثبّت على لوحة الفلين في الواجهة — عدّل عناوينه هنا.</p></div>
+          <div><h3 className="font-bold text-ink">لوحة إعلانات الصفحة الرئيسية</h3><p className="text-xs text-ink-500">عناوين لوحة إعلانات الواجهة وتفاصيلها.</p></div>
           {form.announcements.length < 6 && <Button variant="ghost" onClick={() => set({ announcements: [...form.announcements, { title: "", detail: "" }] })}><Plus size={16} /> إضافة</Button>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

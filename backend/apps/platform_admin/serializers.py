@@ -160,7 +160,7 @@ class CreateTenantSerializer(serializers.Serializer):
     owner_last_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
     # Explicit access choice by the platform owner — REQUIRED, with no
     # default. A trial is never granted automatically:
-    #   TRIAL_15     → 15-day trial on the chosen plan
+    #   TRIAL_15     → default-length trial (owner-configured, initially 15 days)
     #   TRIAL_CUSTOM → trial of `trial_days` days on the chosen plan
     #   PAID         → paid subscription starting now (`billing_cycle`
     #                  period: MONTHLY=30 days, YEARLY=365 days)
@@ -168,7 +168,7 @@ class CreateTenantSerializer(serializers.Serializer):
     #                  the subscription from platform billing
     access_mode = serializers.ChoiceField(
         choices=["TRIAL_15", "TRIAL_CUSTOM", "PAID", "NONE"],
-        error_messages={"required": "اختر نوع الوصول: تجربة 15 يومًا، تجربة مخصصة، اشتراك مدفوع فورًا، أو بدون تجربة."},
+        error_messages={"required": "اختر نوع الوصول: فترة تجريبية افتراضية، فترة تجريبية مخصصة، اشتراك مدفوع فورًا، أو دون فترة تجريبية."},
     )
     trial_days = serializers.IntegerField(
         min_value=1, max_value=365, required=False, allow_null=True, default=None
@@ -190,6 +190,17 @@ class CreateTenantSerializer(serializers.Serializer):
         from apps.billing.default_plans import ensure_default_plans
 
         ensure_default_plans()
+        from .models import PlatformBranding
+        policy = PlatformBranding.load()
+        attrs["_trial_policy"] = policy
+        if attrs["access_mode"] in ("TRIAL_15", "TRIAL_CUSTOM") and not policy.trial_enabled:
+            raise serializers.ValidationError(
+                {"access_mode": "الفترة التجريبية معطّلة حاليًا من إعدادات صاحب المنصة."}
+            )
+        if attrs["access_mode"] == "TRIAL_CUSTOM" and attrs.get("trial_days", 0) > policy.trial_max_days:
+            raise serializers.ValidationError(
+                {"trial_days": f"أقصى مدة تجريبية مسموحة هي {policy.trial_max_days} يومًا."}
+            )
         if attrs["access_mode"] == "TRIAL_CUSTOM" and not attrs.get("trial_days"):
             raise serializers.ValidationError(
                 {"trial_days": "حدّد عدد أيام الفترة التجريبية المخصصة."}
@@ -287,7 +298,9 @@ class CreateTenantSerializer(serializers.Serializer):
 
         access_mode = validated_data["access_mode"]
         trial_days = (
-            15
+            validated_data.get("_trial_policy").trial_default_days
+            if access_mode == "TRIAL_15" and validated_data.get("_trial_policy")
+            else 15
             if access_mode == "TRIAL_15"
             else validated_data.get("trial_days")
             if access_mode == "TRIAL_CUSTOM"
@@ -310,6 +323,10 @@ class CreateTenantSerializer(serializers.Serializer):
                 timezone.now() + timedelta(days=trial_days) if trial_days else None
             ),
         )
+        settings = tenant.get_settings()
+        settings.setdefault("finance_policy", {})["currency"] = plan.currency
+        tenant.settings = settings
+        tenant.save(update_fields=["settings", "updated_at"])
         owner = User.objects.create_user(
             email=validated_data["owner_email"],
             password=validated_data["owner_password"],
@@ -568,7 +585,18 @@ class PlatformPlanSerializer(serializers.ModelSerializer):
             )
         return attrs
 
+    def validate_currency(self, value):
+        import re
+        value = (value or "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", value):
+            raise serializers.ValidationError("اكتب رمز عملة من ٣ أحرف، مثل EGP أو SAR أو USD.")
+        return value
+
     def validate_features(self, value):
+        if value.get("api_access"):
+            raise serializers.ValidationError(
+                "الوصول عبر API غير مفعّل في المنصة حاليًا، فلا يمكن بيعه ضمن باقة."
+            )
         unknown = set(value) - set(FEATURES)
         if unknown:
             raise serializers.ValidationError(
@@ -738,6 +766,63 @@ class PlatformBrandingSerializer(serializers.Serializer):
     about_title = serializers.CharField(max_length=140, required=False, allow_blank=True)
     about_intro = serializers.CharField(max_length=4000, required=False, allow_blank=True)
     about_sections = _PlatformAboutSectionSerializer(many=True, required=False, max_length=8)
+    copy_texts = serializers.DictField(required=False)
+    default_currency = serializers.CharField(max_length=3, required=False)
+    trial_enabled = serializers.BooleanField(required=False)
+    trial_default_days = serializers.IntegerField(min_value=1, max_value=365, required=False)
+    trial_max_days = serializers.IntegerField(min_value=1, max_value=365, required=False)
+
+    def validate_copy_texts(self, value):
+        """Plain-text interface copy: allowlisted keys only, bounded length.
+
+        Empty values are dropped so the frontend falls back to the
+        professional default. HTML/control characters are rejected; the
+        values are rendered as React text, never as markup.
+        """
+        import re
+
+        from .copy_texts import DEFAULT_COPY_TEXTS, copy_text_max_length
+
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("نصوص الواجهة يجب أن تكون مجموعة مفاتيح وقيم نصية.")
+        unknown = sorted(set(value) - set(DEFAULT_COPY_TEXTS))
+        if unknown:
+            raise serializers.ValidationError(
+                f"مفاتيح نصوص غير معروفة: {', '.join(unknown)}."
+            )
+        cleaned = {}
+        for key, raw in value.items():
+            if not isinstance(raw, str):
+                raise serializers.ValidationError(f"قيمة «{key}» يجب أن تكون نصًا.")
+            text = raw.strip()
+            if not text:
+                continue
+            if len(text) > copy_text_max_length(key):
+                raise serializers.ValidationError(
+                    f"نص «{key}» أطول من الحد المسموح ({copy_text_max_length(key)} حرفًا)."
+                )
+            if re.search(r"[<>\x00-\x08\x0b\x0c\x0e-\x1f]", text):
+                raise serializers.ValidationError(f"نص «{key}» يجب أن يكون نصًا عاديًا دون أكواد HTML.")
+            cleaned[key] = text
+        return cleaned
+
+    def validate_default_currency(self, value):
+        import re
+        value = (value or "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", value):
+            raise serializers.ValidationError("اكتب رمز عملة من ٣ أحرف، مثل EGP أو SAR أو USD.")
+        return value
+
+    def validate(self, attrs):
+        from .models import PlatformBranding
+        current = PlatformBranding.load()
+        default_days = attrs.get("trial_default_days", current.trial_default_days)
+        max_days = attrs.get("trial_max_days", current.trial_max_days)
+        if default_days > max_days:
+            raise serializers.ValidationError(
+                {"trial_default_days": "المدة الافتراضية للتجربة لا يمكن أن تتجاوز الحد الأقصى."}
+            )
+        return attrs
 
     def validate_about_title(self, value):
         return value.strip()

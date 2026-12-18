@@ -61,7 +61,7 @@ export function DashboardPreview() {
         </div>
         <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
           <p className="flex items-center gap-2 rounded-2xl bg-blue-50 px-3 py-2.5 font-bold text-slate-800 dark:bg-blue-500/15 dark:text-blue-100"><TrendingUp size={17} className="shrink-0 text-blue-600" />أداء الطلاب والرسوم</p>
-          <p className="flex items-center gap-2 rounded-2xl bg-violet-50 px-3 py-2.5 font-bold text-slate-800 dark:bg-violet-500/15 dark:text-violet-100"><BellRing size={17} className="shrink-0 text-violet-600" />إشعار ولي الأمر فورًا</p>
+          <p className="flex items-center gap-2 rounded-2xl bg-violet-50 px-3 py-2.5 font-bold text-slate-800 dark:bg-violet-500/15 dark:text-violet-100"><BellRing size={17} className="shrink-0 text-violet-600" />إشعارات ولي الأمر داخل المنصة</p>
         </div>
       </div>
     </div>

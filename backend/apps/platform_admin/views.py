@@ -342,11 +342,20 @@ class PlatformBillingTenantViewSet(UUIDLookupMixin, viewsets.ReadOnlyModelViewSe
         except Subscription.DoesNotExist:
             previous = None
 
-        if new_status == Subscription.Status.TRIALING and not values.get("trial_days"):
-            return Response(
-                {"error": {"status": 400, "detail": "حدّد عدد أيام الفترة التجريبية."}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        if new_status == Subscription.Status.TRIALING:
+            from .models import PlatformBranding
+            policy = PlatformBranding.load()
+            if not policy.trial_enabled:
+                return Response(
+                    {"error": {"status": 400, "detail": "الفترة التجريبية معطّلة حاليًا من إعدادات صاحب المنصة."}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            values["trial_days"] = values.get("trial_days") or policy.trial_default_days
+            if values["trial_days"] > policy.trial_max_days:
+                return Response(
+                    {"error": {"status": 400, "detail": f"أقصى مدة تجريبية مسموحة هي {policy.trial_max_days} يومًا."}},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         if new_status == Subscription.Status.ACTIVE and not values.get("period_days"):
             period_still_valid = (
                 previous is not None
@@ -706,7 +715,7 @@ class PublicDemoRequestView(APIView):
         return Response(
             {
                 "id": str(demo.id),
-                "detail": "تم استلام طلبك. سنتواصل معك خلال 24-48 ساعة.",
+                "detail": "تم استلام طلبك، وسيتواصل معك صاحب المنصة بعد مراجعته.",
             },
             status=status.HTTP_201_CREATED,
         )
@@ -723,8 +732,11 @@ class PlatformBrandingView(APIView):
     def get(self, request):
         from .models import PlatformBranding
         b = PlatformBranding.load()
-        fields = ["platform_name","logo_url","primary_color","accent_color","secondary_color","hero_image_url","hero_eyebrow","hero_title","hero_subtitle","hero_cta_label","hero_secondary_label","dashboard_welcome","dashboard_subtitle","institution_title","institution_subtitle","institution_cards","benefits","final_cta_title","final_cta_subtitle","final_cta_label","footer_text","social_links","pricing_title","pricing_subtitle","pricing_note","contact_email","contact_phone","announcements","about_title","about_intro","about_sections"]
-        return Response({f: getattr(b, f) for f in fields})
+        fields = ["platform_name","logo_url","primary_color","accent_color","secondary_color","hero_image_url","hero_eyebrow","hero_title","hero_subtitle","hero_cta_label","hero_secondary_label","dashboard_welcome","dashboard_subtitle","institution_title","institution_subtitle","institution_cards","benefits","final_cta_title","final_cta_subtitle","final_cta_label","footer_text","social_links","pricing_title","pricing_subtitle","pricing_note","contact_email","contact_phone","announcements","about_title","about_intro","about_sections","copy_texts","default_currency","trial_enabled","trial_default_days","trial_max_days"]
+        data = {f: getattr(b, f) for f in fields}
+        from .copy_texts import DEFAULT_COPY_TEXTS
+        data["copy_texts"] = {**DEFAULT_COPY_TEXTS, **(b.copy_texts or {})}
+        return Response(data)
 
     def patch(self, request):
         from .models import PlatformBranding

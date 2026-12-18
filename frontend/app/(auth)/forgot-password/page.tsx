@@ -55,13 +55,13 @@ export default function ForgotPasswordPage() {
               تم استلام طلبك
             </h1>
             <p className="text-ink-500 mb-8 leading-relaxed max-w-sm mx-auto">
-              إذا كان الحساب مسجلاً لدينا وله بريد إلكتروني، فستصلك رسالة بها رابط لإعادة تعيين كلمة المرور.
+              إذا كان الحساب موجودًا وله بريد إلكتروني مسجل، فستصلك رسالة تحتوي على رابط لإعادة تعيين كلمة المرور.
               <br /><span className="text-sm mt-2 block font-medium">الرابط لمرة واحدة وصالح لمدة ساعة واحدة.</span>
             </p>
             
             <div className="bg-paper-muted p-4 rounded-xl border border-line mb-8 text-sm text-ink-600 flex items-start gap-3 text-start">
               <AlertCircle size={18} className="text-brand-violet dark:text-cyan-300 shrink-0 mt-0.5" />
-              <p>لم تجد الرسالة؟ تحقق من مجلد البريد العشوائي (Spam). وإن كنت تدخل برقم الجوال أو كود الطالب وليس لحسابك بريد إلكتروني، فلن تصلك رسالة نصية — اطلب من مسؤول مدرستك رابط إعادة تعيين كلمة المرور ليشاركه معك (مثلًا عبر واتساب).</p>
+              <p>لم تجد الرسالة؟ تحقق من مجلد البريد غير المرغوب فيه. وإن لم يكن لحسابك بريد إلكتروني مسجل، فلن يصلك رابط بالبريد أو برسالة نصية؛ اطلب رابط إعادة التعيين من إدارة مؤسستك.</p>
             </div>
 
             <Link 
@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
               className="inline-flex items-center justify-center w-full rounded-xl border border-line bg-paper px-6 py-3.5 text-sm font-bold text-ink transition-colors hover:bg-paper-muted"
             >
               <ArrowRight size={16} className="ml-2" />
-              العودة لتسجيل الدخول
+              العودة إلى تسجيل الدخول
             </Link>
           </div>
         </div>
@@ -96,17 +96,17 @@ export default function ForgotPasswordPage() {
 
         <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
-            استعد حسابك <br /> بأمان تام.
+            {branding.copy_texts.auth_forgot_panel_title}
           </h2>
           <p className="text-white/70 text-lg leading-relaxed mb-10">
-            أمان حسابك هو أولويتنا القصوى. نستخدم بروتوكولات تشفير متقدمة لضمان بقاء بياناتك ومحتواك محمياً.
+            {branding.copy_texts.auth_forgot_panel_subtitle}
           </p>
           
           <div className="space-y-5">
             {[
-              { icon: ShieldCheck, text: "اتصال مشفر عبر HTTPS" },
-              { icon: KeyRound, text: "رموز استرداد آمنة لمرة واحدة" },
-              { icon: Mail, text: "رابط الاستعادة يصل إلى بريدك الإلكتروني" }
+              { icon: ShieldCheck, text: "اتصال عبر HTTPS" },
+              { icon: KeyRound, text: "رابط استعادة لمرة واحدة" },
+              { icon: Mail, text: "يصل الرابط إلى البريد المسجل في الحساب" }
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-white/90">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
@@ -132,14 +132,14 @@ export default function ForgotPasswordPage() {
           className="absolute top-8 right-8 inline-flex items-center text-sm font-medium text-ink-500 hover:text-ink transition-colors"
         >
           <ArrowRight size={16} className="ml-1" />
-          العودة لتسجيل الدخول
+          العودة إلى تسجيل الدخول
         </Link>
 
         <div className="w-full max-w-md mx-auto">
-          <MobileCampusBanner primaryColor={branding.primary_color} title="استعد حسابك بأمان تام" />
-          <MobileBenefits items={["رابط استعادة لمرة واحدة صالح لمدة ساعة", "حسابات الجوال وكود الطالب تستلم الرابط من مسؤول المدرسة", "بيانات كل مدرسة معزولة عن غيرها"]} />
+          <MobileCampusBanner primaryColor={branding.primary_color} title={branding.copy_texts.auth_forgot_panel_title} />
+          <MobileBenefits items={["رابط استعادة لمرة واحدة صالح لمدة ساعة", "إن لم يوجد بريد مسجل، اطلب الرابط من إدارة المؤسسة", "بيانات كل مؤسسة معزولة عن غيرها"]} />
           <div className="mb-8 text-center lg:text-start">
-            <h1 className="text-3xl font-bold font-display text-ink">نسيت كلمة المرور؟</h1>
+            <h1 className="text-3xl font-bold font-display text-ink">{branding.copy_texts.auth_forgot_title}</h1>
             <p className="mt-2 text-ink-500 leading-relaxed">
               إذا كان لحسابك بريد إلكتروني، أدخله وسنرسل إليه رابط إعادة
               تعيين كلمة المرور. أما إن كنت تدخل برقم الجوال أو كود الطالب
@@ -153,7 +153,7 @@ export default function ForgotPasswordPage() {
             className="space-y-5"
             noValidate
           >
-            <FormHint className="sm:col-span-full">بعد الإرسال سنرسل رابط إعادة تعيين كلمة المرور إلى بريدك إن كان لحسابك بريد مسجل، ثم تعود لتسجيل الدخول بكلمة المرور الجديدة.</FormHint>
+            <FormHint className="sm:col-span-full">بعد الإرسال، إن كان لحسابك بريد إلكتروني مسجل فسيصلك رابط لتعيين كلمة مرور جديدة، ثم تسجّل الدخول بها. إن لم يوجد بريد مسجل، اطلب الرابط من إدارة مؤسستك.</FormHint>
             <Input
               label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
               type="text"
@@ -161,8 +161,8 @@ export default function ForgotPasswordPage() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              placeholder="name@school.edu.eg أو +20 1xxxxxxxxx أو كود الطالب"
-              hint="رابط الاستعادة يصل بالبريد الإلكتروني فقط؛ حسابات الجوال وكود الطالب تستلم الرابط من مسؤول المدرسة."
+              placeholder="name@school.com أو +9665XXXXXXXX أو كود الطالب"
+              hint="يُرسل رابط الاستعادة إلى البريد الإلكتروني المسجل في الحساب فقط؛ وإن لم يوجد، تطلب الرابط من إدارة المؤسسة."
               error={errors.identifier?.message}
               {...register("identifier")}
             />
@@ -179,15 +179,15 @@ export default function ForgotPasswordPage() {
               disabled={mutation.isPending} 
               className="w-full h-12 text-base font-bold shadow-lg shadow-brand-violet/20 transition-all hover:-translate-y-0.5 mt-2"
             >
-              {mutation.isPending ? "جارٍ الإرسال..." : "إرسال رابط الاستعادة"}
+              {mutation.isPending ? "جارٍ الإرسال…" : branding.copy_texts.auth_forgot_button}
             </Button>
           </form>
 
           <div className="mt-8 pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
-              ليس لديك حساب؟{" "}
+              {branding.copy_texts.auth_no_account}{" "}
               <Link href="/request-demo" className="font-bold text-ink hover:text-brand-violet dark:hover:text-cyan-300 transition-colors">
-                اطلب عرضاً توضيحياً
+                {branding.copy_texts.nav_demo}
               </Link>
             </p>
           </div>

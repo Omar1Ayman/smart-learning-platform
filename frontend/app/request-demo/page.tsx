@@ -25,6 +25,7 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { CampusSkyline } from "@/components/landing/CampusScene";
 import { MobileBenefits } from "@/components/landing/MobileBenefits";
 import { ProductMock } from "@/components/landing/ProductMock";
+import { formatMoney } from "@/lib/utils/currency";
 
 const schema = z.object({
   school_name: z.string().min(2, "اسم المؤسسة قصير جدًا").max(255),
@@ -101,10 +102,10 @@ function RequestDemoForm() {
             <CheckCircle2 size={40} className="text-success" />
           </div>
           <h1 className="text-2xl font-bold font-display text-ink mb-3">
-            تم استلام طلبك بنجاح!
+            {branding.copy_texts.demo_success_title}
           </h1>
           <p className="text-ink-500 mb-8 leading-relaxed">
-            شكرًا لاهتمامك. وصل طلبك الآن إلى صندوق طلبات صاحب المنصة لمراجعته، ونتواصل معك بعد المراجعة — لا نعد بموعد رد محدد، لكن كل طلب يُراجع ويُرد عليه. لم يُنشأ حساب لمؤسستك بعد؛ يُنشأ فقط بعد اعتماد الطلب.
+            {branding.copy_texts.demo_success_text}
           </p>
           
           <div className="text-start bg-paper-muted p-6 rounded-2xl border border-line mb-8 space-y-4">
@@ -113,21 +114,21 @@ function RequestDemoForm() {
               <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-cyan-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</div>
               <div>
                 <p className="text-sm font-bold text-ink">مراجعة الطلب</p>
-                <p className="text-xs text-ink-500">سيراجع فريقنا بيانات مؤسستك لتجهيز العرض المناسب.</p>
+                <p className="text-xs text-ink-500">يراجع صاحب المنصة بيانات مؤسستك والباقة التي اخترتها.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-cyan-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</div>
               <div>
                 <p className="text-sm font-bold text-ink">التواصل معك</p>
-                <p className="text-xs text-ink-500">نتواصل معك بالهاتف أو البريد بعد مراجعة الطلب لجدولة موعد يناسبك.</p>
+                <p className="text-xs text-ink-500">يتواصل معك صاحب المنصة بالهاتف أو البريد بعد المراجعة لجدولة العرض.</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <div className="w-6 h-6 rounded-full bg-brand-violet/15 text-brand-violet dark:text-cyan-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
               <div>
                 <p className="text-sm font-bold text-ink">العرض التوضيحي</p>
-                <p className="text-xs text-ink-500">سنقدم لك جولة مباشرة على المنصة ونجيب على أسئلتك.</p>
+                <p className="text-xs text-ink-500">تتعرف على المنصة من منظور مؤسستك وتطرح أسئلتك قبل قرار الاشتراك.</p>
               </div>
             </div>
           </div>
@@ -164,17 +165,17 @@ function RequestDemoForm() {
 
         <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="text-4xl font-bold font-display leading-tight mb-6">
-            انضم إلى مستقبل <br /> إدارة التعليم.
+            {branding.copy_texts.demo_panel_title}
           </h2>
           <p className="text-white/70 text-lg leading-relaxed mb-10">
-            احصل على عرض توضيحي مخصص لمؤسستك، واكتشف كيف يمكن للمنصة أن توفر لك ساعات من العمل وتزيد من كفاءة فريقك.
+            {branding.copy_texts.demo_panel_subtitle}
           </p>
           
           <div className="space-y-5">
             {[
-              { icon: Clock, text: "فترة تجريبية متاحة بعد مراجعة الطلب واعتماد إدارة المنصة" },
-              { icon: Users, text: "نجهّز معك الفصول والمعلمين والطلاب عند بدء الاشتراك" },
-              { icon: ShieldCheck, text: "بيانات كل مدرسة معزولة، وصلاحيات حسب الدور" }
+              { icon: Clock, text: "يقرر صاحب المنصة منح فترة تجريبية ومدتها بعد مراجعة الطلب" },
+              { icon: Users, text: "بعد اعتماد الاشتراك تُجهَّز الفصول والمعلمون والطلاب داخل مؤسستك" },
+              { icon: ShieldCheck, text: "بيانات كل مؤسسة معزولة عن غيرها، والصلاحيات محددة بحسب الدور" }
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-white/90">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
@@ -189,7 +190,7 @@ function RequestDemoForm() {
         <div className="relative z-10">
           <div className="mx-auto mb-6 w-full max-w-[24rem] px-2 xl:max-w-[26rem]"><ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} /></div>
           <CampusSkyline primaryColor={branding.primary_color} className="mx-auto block h-28 w-full max-w-md" />
-          <p className="mt-3 text-sm text-white/70">منصة عربية لإدارة الامتحانات والمحتوى التعليمي والطلاب من مكان واحد.</p>
+          <p className="mt-3 text-sm text-white/70">منصة عربية لإدارة المؤسسة التعليمية: الطلاب والمعلمون والحضور والامتحانات والرسوم.</p>
         </div>
       </div>
 
@@ -210,24 +211,21 @@ function RequestDemoForm() {
 
         <div className="w-full max-w-lg mx-auto">
           <div className="mb-6 overflow-hidden rounded-[1.5rem] bg-gradient-to-l from-blue-700 via-indigo-700 to-violet-700 px-5 py-6 text-white shadow-[0_24px_50px_-24px_rgba(79,70,229,.8)] lg:hidden">
-            <p className="font-display text-2xl font-extrabold leading-snug">انضم إلى مستقبل إدارة التعليم</p>
-            <p className="mt-2 text-sm leading-7 text-white/85">عرض توضيحي مخصص لمؤسستك بعد مراجعة طلبك — بلا حساب تلقائي وبلا باقة مجانية.</p>
+            <p className="font-display text-2xl font-extrabold leading-snug">{branding.copy_texts.demo_panel_title}</p>
+            <p className="mt-2 text-sm leading-7 text-white/85">{branding.copy_texts.demo_panel_subtitle}</p>
           </div>
-          <MobileBenefits items={["عرض توضيحي مخصص لمؤسستك بعد مراجعة الطلب", "نجهّز معك الفصول والمعلمين والطلاب عند بدء الاشتراك", "بيانات كل مدرسة معزولة، وصلاحيات حسب الدور"]} />
+          <MobileBenefits items={[branding.copy_texts.demo_panel_subtitle, "بعد اعتماد الاشتراك تُجهَّز الفصول والمعلمون والطلاب داخل مؤسستك", "بيانات كل مؤسسة معزولة عن غيرها، والصلاحيات محددة بحسب الدور"]} />
           {searchParams.get("from") === "signup" && (
             <div className="mb-6 rounded-xl border border-brand-violet/30 bg-brand-violet/10 px-4 py-3 text-sm leading-7 text-ink-700" role="status">
-              لا يوجد تسجيل ذاتي أو باقة مجانية في المنصة؛ الاشتراك يتم من
-              خلال إدارة المنصة بعد مراجعة طلبك واعتماده. املأ طلب العرض
-              التوضيحي التالي وسنتواصل معك.
+              لا يتوفر تسجيل ذاتي أو باقة مجانية؛ يبدأ الاشتراك بعد مراجعة صاحب المنصة لطلبك واعتماده.
             </div>
           )}
           <div className="mb-8">
             <h1 className="text-3xl font-bold font-display text-ink">
-              اطلب عرضاً توضيحياً
+              {branding.copy_texts.demo_title}
             </h1>
             <p className="mt-2 leading-7 text-ink-500">
-              املأ البيانات التالية وسيراجع صاحب المنصة طلبك ثم يتواصل معك.
-              لا نعد بموعد رد محدد — كل طلب يُراجع ويُرد عليه بعد المراجعة.
+              {branding.copy_texts.demo_subtitle}
             </p>
             <p className="mt-3 text-xs font-medium text-ink-500">
               الحقول المعلّمة بـ <span className="font-bold text-danger">*</span> إلزامية، وباقي الحقول اختيارية.
@@ -239,7 +237,7 @@ function RequestDemoForm() {
             className="space-y-5"
             noValidate
           >
-            <FormHint className="sm:col-span-full">بعد الإرسال يصل طلبك إلى صاحب المنصة لمراجعته، ثم يتواصل معك لجدولة العرض التوضيحي. هذا النموذج لا ينشئ حسابًا ولا يبدأ اشتراكًا تلقائيًا.</FormHint>
+            <FormHint className="sm:col-span-full">بعد الإرسال يصل طلبك إلى قائمة طلبات صاحب المنصة لمراجعته والتواصل معك. لا ينشئ هذا النموذج حسابًا ولا يبدأ اشتراكًا أو فترة تجريبية تلقائيًا.</FormHint>
             <Input
               label="اسم المؤسسة"
               required
@@ -249,7 +247,7 @@ function RequestDemoForm() {
             />
             
             <Input
-              label="اسمك الكريم"
+              label="اسم مسؤول التواصل"
               required
               placeholder="مثال: أحمد حسن"
               error={errors.contact_name?.message}
@@ -268,13 +266,13 @@ function RequestDemoForm() {
                 {...register("email")}
               />
               <Input
-                label="رقم الهاتف (مع كود الدولة)"
+                label="رقم الهاتف مع رمز الدولة"
                 required
                 type="tel"
                 autoComplete="tel"
                 dir="ltr"
                 placeholder="+966 5X XXX XXXX / +20 1X XXXX XXXX"
-                hint="اكتب كود دولتك أولًا، مثل السعودية +966 أو مصر +20."
+                hint="اكتب رمز الدولة أولًا، مثل ‎+966‎ للسعودية أو ‎+20‎ لمصر."
                 error={errors.phone?.message}
                 {...register("phone")}
               />
@@ -283,7 +281,7 @@ function RequestDemoForm() {
             <Input
               label="عدد الطلاب (اختياري)"
               type="number"
-              placeholder="مثال: 500"
+              placeholder="مثال: ٥٠٠"
               error={errors.num_students?.message}
               {...register("num_students")}
             />
@@ -298,15 +296,14 @@ function RequestDemoForm() {
                 className="w-full rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand-violet focus:ring-1 focus:ring-brand-violet"
                 {...register("plan_key")}
               >
-                <option value="">لم أحدد بعد — ساعدوني في الاختيار</option>
+                <option value="">لم أحدد بعد — أرغب في مناقشة الباقة المناسبة</option>
                 {plans.map((p) => {
                   const price =
                     billingCycle === "YEARLY" ? p.price_yearly : p.price_monthly;
-                  const currency = p.currency === "EGP" ? "ج.م." : p.currency;
                   return (
                     <option key={p.id} value={p.key}>
                       {p.name}
-                      {` — ${Number(price).toLocaleString("ar-EG")} ${currency} ${billingCycle === "YEARLY" ? "سنويًا" : "شهريًا"}`}
+                      {` — ${formatMoney(price, p.currency)} ${billingCycle === "YEARLY" ? "سنويًا" : "شهريًا"}`}
                       {p.limits.max_students
                         ? ` · حتى ${p.limits.max_students.toLocaleString("ar-EG")} طالب`
                         : ""}
@@ -316,14 +313,12 @@ function RequestDemoForm() {
               </select>
               {selectedPlan && (
                 <p className="text-xs text-ink-500">
-                  اخترت باقة {selectedPlan.name} — سيصلنا اختيارك مع الطلب
-                  ونجهز العرض على أساسه.
+                  اخترت باقة {selectedPlan.name}، وسيصل اختيارك مع الطلب لمراجعته معك.
                 </p>
               )}
               {plansQuery.isError && (
                 <p className="text-xs text-ink-500">
-                  تعذّر تحميل الباقات حاليًا، يمكنك إرسال الطلب وسنناقش
-                  الباقة المناسبة معك.
+                  تعذّر تحميل الباقات حاليًا؛ يمكنك إرسال الطلب ومناقشة الباقة المناسبة بعد المراجعة.
                 </p>
               )}
             </div>
@@ -366,7 +361,7 @@ function RequestDemoForm() {
               </label>
               <textarea
                 rows={3}
-                placeholder="أخبرنا عن احتياجات مؤسستك..."
+                placeholder="اذكر احتياجات مؤسستك أو أسئلتك…"
                 className="rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink placeholder:text-ink-400 outline-none transition-colors focus:border-brand-violet focus:ring-1 focus:ring-brand-violet resize-y min-h-[100px]"
                 {...register("message")}
               />
@@ -374,7 +369,7 @@ function RequestDemoForm() {
 
             {mutation.isError && (
               <div className="rounded-xl bg-danger/10 border border-danger/20 px-4 py-3 text-sm font-medium text-danger">
-                تعذّر إرسال الطلب. يرجى المحاولة مرة أخرى أو التواصل معنا مباشرة.
+                تعذّر إرسال الطلب. حاول مرة أخرى، أو تواصل عبر بريد المنصة الظاهر في الصفحة الرئيسية.
               </div>
             )}
 
@@ -383,7 +378,7 @@ function RequestDemoForm() {
               disabled={mutation.isPending}
               className="mt-2 h-12 w-full text-base font-bold shadow-lg"
             >
-              {mutation.isPending ? "جارٍ الإرسال..." : "إرسال الطلب"}
+              {mutation.isPending ? "جارٍ إرسال الطلب…" : branding.copy_texts.demo_button}
             </Button>
 
             <p className="text-center text-xs text-ink-400">

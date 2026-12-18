@@ -97,6 +97,7 @@ export interface FeeRow {
   remaining: string;
   due_date: string;
   status: "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE";
+  currency: string;
 }
 export interface FeeSummary {
   gross?: string;
@@ -107,6 +108,7 @@ export interface FeeSummary {
   collection_rate: number | null;
   by_status: Record<string, number>;
   top_overdue: FeeRow[];
+  currency: string;
 }
 export const listCharges = async (status?: string) =>
   (await apiClient.get<FeeRow[]>("/fees/charges/", { params: status ? { status } : {} })).data;
@@ -126,7 +128,7 @@ export const recordPayment = async (id: string, amount: string, method: string) 
   (await apiClient.post(`/fees/charges/${id}/payments/`, { amount, method })).data;
 
 export interface ReminderDrafts {
-  drafts: { parent_id: string; parent: string; total: string; message: string }[];
+  drafts: { parent_id: string; parent: string; total: string; currency?: string; message: string }[];
   students_without_parent: number;
 }
 export const reminderDrafts = async () =>

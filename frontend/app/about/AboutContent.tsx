@@ -20,18 +20,18 @@ const SECTION_ICONS = [
 ];
 
 const ROLES = [
-  { icon: Building2, title: "صاحب المدرسة والإدارة", text: "الاشتراك والهوية والفصول والرسوم والتقارير من لوحة واحدة.", points: ["صلاحيات دقيقة لكل دور", "هوية بصرية خاصة (احترافية)"] },
-  { icon: Users, title: "المعلم", text: "يدخل برقم جواله ويدير فصوله وجدوله والحضور وبنك الأسئلة.", points: ["امتحانات بمؤقّت وتسليم تلقائي", "تصحيح تلقائي ومقالي"] },
-  { icon: GraduationCap, title: "الطالب", text: "يدخل بكود طالب بسيط — بلا بريد إلكتروني — ويرى جدوله ونتائجه.", points: ["جدول وحضور وامتحانات", "نتيجة فورية بعد التسليم"] },
-  { icon: BellRing, title: "ولي الأمر", text: "يدخل برقم جواله ويتابع أبناءه: الحضور والنتائج والرسوم.", points: ["إعلانات المدرسة", "أعذار غياب من الجوال"] },
+  { icon: Building2, title: "مالك المؤسسة والإدارة", text: "متابعة الاشتراك والهوية والفصول والرسوم والتقارير من لوحة واحدة.", points: ["صلاحيات محددة لكل دور", "هوية بصرية مخصصة في الباقة الاحترافية"] },
+  { icon: Users, title: "المعلم", text: "يسجّل الدخول برقم الجوال ويدير فصوله المسندة إليه وجدوله والحضور وبنك الأسئلة.", points: ["امتحانات بمؤقّت وتسليم تلقائي", "تصحيح موضوعي تلقائي ومراجعة للمقالي"] },
+  { icon: GraduationCap, title: "الطالب", text: "يسجّل الدخول بكود الطالب وكلمة المرور، دون بريد إلكتروني، ويرى جدوله وواجباته ونتائجه المنشورة.", points: ["الجدول والحضور والامتحانات", "النتائج بعد التصحيح والنشر"] },
+  { icon: BellRing, title: "ولي الأمر", text: "يسجّل الدخول برقم الجوال ويتابع أبناءه المرتبطين بحسابه: الحضور والنتائج المنشورة والرسوم.", points: ["إعلانات موجهة لأولياء الأمور", "تقديم أعذار الغياب ومتابعتها"] },
 ];
 
 /** Honest capability facts — no invented customers or usage numbers. */
 const FACTS = [
-  ["٥ أدوار", "مالك · إدارة · معلم · طالب · ولي أمر"],
-  ["٤ أنواع أسئلة", "متعدد · صح/خطأ · قصير · مقالي"],
-  ["دخول بلا بريد", "كود طالب ورقم جوال"],
-  ["باقتان واضحتان", "أساسية واحترافية — بلا باقة مجانية"],
+  ["٥ أدوار داخل المؤسسة", "مالك · إدارة · معلم · طالب · ولي أمر"],
+  ["٤ أنواع أسئلة", "اختيار من متعدد · صح/خطأ · إجابة قصيرة · مقالي"],
+  ["دخول دون بريد إجباري", "كود طالب ورقم جوال"],
+  ["باقات مدفوعة", "دون باقة مجانية أو تسجيل ذاتي"],
 ];
 
 export function AboutContent() {
@@ -81,17 +81,17 @@ export function AboutContent() {
                 className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-7 font-bold text-white shadow-lg transition active:scale-[.98]"
                 style={{ background: branding.primary_color }}
               >
-                اطلب عرضًا توضيحيًا <ArrowLeft size={18} />
+                {branding.hero_cta_label} <ArrowLeft size={18} />
               </Link>
               <Link
                 href="/#pricing"
                 className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-paper-elevated px-7 font-bold transition active:scale-[.98]"
               >
-                شاهد الباقات والأسعار
+                {branding.copy_texts.about_pricing_button}
               </Link>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-600">
-              {["لا باقة مجانية ولا تسجيل ذاتي", "الطالب يدخل بكود", "المعلم وولي الأمر بالجوال"].map((x) => (
+              {["لا باقة مجانية ولا تسجيل ذاتي", branding.copy_texts.hero_point_student, branding.copy_texts.hero_point_staff].map((x) => (
                 <li key={x} className="inline-flex items-center gap-1.5">
                   <CheckCircle2 size={16} style={{ color: branding.primary_color }} />
                   {x}
@@ -130,11 +130,10 @@ export function AboutContent() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="mx-auto mb-10 max-w-2xl text-center">
             <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-              تجربة مصممة لكل دور
+              {branding.copy_texts.about_roles_title}
             </h2>
             <p className="mt-4 leading-8 text-ink-500">
-              كل شخص يدخل بالطريقة الأسهل له ويرى ما يحتاجه فقط — بلا بريد
-              إلكتروني إجباري وبلا بيانات زائدة.
+              {branding.copy_texts.about_roles_subtitle}
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -162,7 +161,7 @@ export function AboutContent() {
 
           {/* timetable visual as product proof */}
           <div className="mx-auto mt-12 max-w-4xl">
-            <h3 className="mb-4 text-center font-display text-xl font-bold">الجدول الأسبوعي كما يراه فريقك</h3>
+            <h3 className="mb-4 text-center font-display text-xl font-bold">مثال على الجدول الأسبوعي</h3>
             <TimetablePreview />
           </div>
         </div>
@@ -172,7 +171,7 @@ export function AboutContent() {
       {branding.about_sections.length > 0 && (
         <section className="border-t border-line bg-paper-muted/40 py-14 sm:py-20">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="mb-10 text-center font-display text-3xl font-extrabold">التفاصيل</h2>
+            <h2 className="mb-10 text-center font-display text-3xl font-extrabold">{branding.copy_texts.about_details_title}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {branding.about_sections.map((section, i) => {
                 const Icon = SECTION_ICONS[i % SECTION_ICONS.length];
@@ -209,16 +208,16 @@ export function AboutContent() {
         >
           <GraduationCap className="mx-auto" size={42} />
           <h2 className="mt-5 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-            جاهز ترى مدرستك منظمة؟
+            {branding.final_cta_title}
           </h2>
           <p className="mx-auto mt-4 max-w-xl leading-8 text-white/80">
-            اطلب عرضًا توضيحيًا وسنراجع احتياج مؤسستك والباقة المناسبة معك قبل أي التزام.
+            {branding.final_cta_subtitle}
           </p>
           <Link
             href="/request-demo"
             className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 font-bold text-slate-950 transition active:scale-[.98]"
           >
-            اطلب عرضًا توضيحيًا <ArrowLeft size={18} />
+            {branding.final_cta_label} <ArrowLeft size={18} />
           </Link>
           <CampusSkyline primaryColor={branding.primary_color} className="mx-auto mt-10 block h-28 w-full max-w-3xl sm:h-36" />
         </div>

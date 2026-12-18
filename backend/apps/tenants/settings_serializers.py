@@ -57,6 +57,17 @@ class PermissionsSerializer(serializers.Serializer):
     enable_bulk_import = serializers.BooleanField(default=True)
 
 
+class FinancePolicySerializer(serializers.Serializer):
+    currency = serializers.CharField(max_length=3, default="EGP")
+
+    def validate_currency(self, value):
+        import re
+        value = (value or "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", value):
+            raise serializers.ValidationError("اكتب رمز عملة من ٣ أحرف، مثل EGP أو SAR أو USD.")
+        return value
+
+
 class TenantSettingsSerializer(serializers.Serializer):
     """PATCH accepts any subset — missing keys keep their existing value."""
 
@@ -64,6 +75,7 @@ class TenantSettingsSerializer(serializers.Serializer):
     question_policy = QuestionPolicySerializer(required=False)
     content_policy = ContentPolicySerializer(required=False)
     notification_policy = NotificationPolicySerializer(required=False)
+    finance_policy = FinancePolicySerializer(required=False)
     permissions = PermissionsSerializer(required=False)  # 🆕
 
     def update(self, instance, validated_data):

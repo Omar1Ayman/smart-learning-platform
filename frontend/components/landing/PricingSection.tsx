@@ -10,14 +10,14 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 type BillingCycle = "monthly" | "yearly";
 
 const FEATURE_LABELS: Record<string, string> = {
-  bulk_grading: "تصحيح جماعي",
-  advanced_analytics: "تقارير وتحليلات متقدمة",
+  bulk_grading: "تصحيح عدة محاولات دفعة واحدة",
+  advanced_analytics: "تحليلات متقدمة للنتائج",
   parent_portal: "بوابة ولي الأمر",
   custom_branding: "هوية بصرية مخصصة",
-  bulk_import: "استيراد جماعي للبيانات",
+  bulk_import: "استيراد البيانات دفعة واحدة",
   attendance: "إدارة الحضور",
-  api_access: "الوصول إلى API",
-  priority_support: "دعم فني بأولوية",
+  api_access: "الوصول عبر واجهة برمجية API",
+  priority_support: "دعم فني ذو أولوية",
 };
 
 function formatCurrency(value: string, currency: string): string {
@@ -34,13 +34,13 @@ function getHighlights(plan: Plan): string[] {
   if (plan.limits.max_students !== null) {
     highlights.push(`حتى ${new Intl.NumberFormat("ar-EG").format(plan.limits.max_students)} طالب`);
   } else {
-    highlights.push("عدد طلاب غير محدود");
+    highlights.push("طلاب دون حد أقصى محدد في الباقة");
   }
 
   if (plan.limits.max_teachers !== null) {
     highlights.push(`حتى ${new Intl.NumberFormat("ar-EG").format(plan.limits.max_teachers)} معلم`);
   } else {
-    highlights.push("عدد معلمين غير محدود");
+    highlights.push("معلمون دون حد أقصى محدد في الباقة");
   }
 
   if (plan.limits.max_assessments_per_month !== null) {
@@ -48,7 +48,7 @@ function getHighlights(plan: Plan): string[] {
       `حتى ${new Intl.NumberFormat("ar-EG").format(plan.limits.max_assessments_per_month)} امتحان شهريًا`
     );
   } else {
-    highlights.push("امتحانات غير محدودة");
+    highlights.push("امتحانات دون حد شهري محدد في الباقة");
   }
 
   if (plan.limits.max_storage_mb !== null) {
@@ -60,7 +60,7 @@ function getHighlights(plan: Plan): string[] {
         : `${new Intl.NumberFormat("ar-EG").format(plan.limits.max_storage_mb)} ميجابايت`;
     highlights.push(`${storage} مساحة تخزين`);
   } else {
-    highlights.push("مساحة تخزين غير محدودة");
+    highlights.push("مساحة تخزين دون حد محدد في الباقة");
   }
 
   for (const [key, enabled] of Object.entries(plan.features)) {
@@ -88,7 +88,7 @@ export function PricingSection() {
     >
       <div className="mx-auto max-w-7xl px-3 sm:px-5">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold text-brand-violet dark:text-cyan-300">الأسعار</p>
+          <p className="text-sm font-semibold text-brand-violet dark:text-cyan-300">{branding.copy_texts.pricing_eyebrow}</p>
           <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">
             {branding.pricing_title}
           </h2>
@@ -120,15 +120,14 @@ export function PricingSection() {
 
         {plansQuery.isPending && (
           <p className="py-12 text-center text-sm text-ink-500" aria-live="polite">
-            جارٍ تحميل الباقات...
+            جارٍ تحميل الباقات…
           </p>
         )}
 
         {plansQuery.isError && (
           <div className="rounded-2xl border border-danger/20 bg-danger/5 p-6 text-center">
             <p className="text-sm text-danger" role="alert">
-              تعذّر تحميل الأسعار حاليًا. يمكنك التواصل معنا لمعرفة تفاصيل
-              الاشتراك.
+              تعذّر تحميل الباقات حاليًا. أعد المحاولة أو أرسل طلب عرض توضيحي لمعرفة تفاصيل الاشتراك.
             </p>
             <button
               type="button"
@@ -136,20 +135,20 @@ export function PricingSection() {
               disabled={plansQuery.isFetching}
               className="mt-4 inline-flex rounded-lg border border-line bg-paper-elevated px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
             >
-              {plansQuery.isFetching ? "جارٍ إعادة المحاولة..." : "إعادة المحاولة"}
+              {plansQuery.isFetching ? "جارٍ إعادة المحاولة…" : "إعادة المحاولة"}
             </button>
             <Link
               href="/request-demo"
               className="mt-4 inline-flex rounded-lg bg-brand-violet px-4 py-2 text-sm font-semibold text-white"
             >
-              تواصل معنا
+              {branding.copy_texts.nav_demo}
             </Link>
           </div>
         )}
 
         {plansQuery.isSuccess && plansQuery.data.length === 0 && (
           <p className="py-12 text-center text-sm text-ink-500">
-            لا توجد باقات متاحة حاليًا. تواصل معنا لمعرفة الخيارات المتوفرة.
+            لا توجد باقات منشورة حاليًا. أرسل طلب عرض توضيحي لمعرفة خيارات الاشتراك المتاحة.
           </p>
         )}
 
@@ -201,7 +200,7 @@ export function PricingSection() {
                       {cycle === "monthly"
                         ? "للمؤسسة شهريًا"
                         : "إجمالي الاشتراك السنوي"}
-                      {discount > 0 && ` · وفر ${new Intl.NumberFormat("ar-EG", { style: "percent", maximumFractionDigits: 0 }).format(discount / 100)}`}
+                      {discount > 0 && ` · توفير ${new Intl.NumberFormat("ar-EG", { style: "percent", maximumFractionDigits: 0 }).format(discount / 100)}`}
                     </p>
                   </div>
 
@@ -232,7 +231,7 @@ export function PricingSection() {
                         : "border border-line bg-paper text-ink hover:bg-paper-muted"
                     }`}
                   >
-                    اطلب عرضًا بهذه الباقة
+                    {branding.copy_texts.pricing_button}
                   </Link>
                 </article>
                 );
@@ -241,8 +240,7 @@ export function PricingSection() {
         )}
 
         <p className="mt-8 text-center text-xs text-ink-400">
-          الاشتراك يتم بعد مراجعة طلبك واعتماده من إدارة المنصة، والدفع
-          بالتنسيق مع فريقنا؛ لا تتوفر مدفوعات إلكترونية مباشرة بعد.
+          يبدأ الاشتراك بعد مراجعة طلبك واعتماده من صاحب المنصة، ويُنسَّق الدفع معه مباشرة؛ لا يتوفر دفع إلكتروني داخل المنصة حاليًا.
         </p>
       </div>
     </section>

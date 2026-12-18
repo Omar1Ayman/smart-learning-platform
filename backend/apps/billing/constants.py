@@ -31,7 +31,7 @@ class LimitInfo(TypedDict):
 
 FEATURES: dict[str, FeatureInfo] = {
     "bulk_grading": {
-        "label": "تصحيح جماعي",
+        "label": "تصحيح عدة محاولات دفعة واحدة",
         "description": "تصحيح عدة محاولات امتحان في طلب واحد",
         "icon": "📊",
     },
@@ -57,7 +57,7 @@ FEATURES: dict[str, FeatureInfo] = {
     },
     "attendance": {
         "label": "نظام الحضور والغياب",
-        "description": "تسجيل الحضور عبر QR، باركود، أو يدويًا",
+        "description": "تسجيل الحضور يدويًا أو برمز QR",
         "icon": "✓",
     },
     "api_access": {
@@ -66,8 +66,8 @@ FEATURES: dict[str, FeatureInfo] = {
         "icon": "🔌",
     },
     "priority_support": {
-        "label": "دعم أولوية",
-        "description": "استجابة خلال 2 ساعات في أيام العمل",
+        "label": "دعم فني ذو أولوية",
+        "description": "أولوية في متابعة طلبات الدعم وفق ما يُتفق عليه عند الاشتراك",
         "icon": "⭐",
     },
 }

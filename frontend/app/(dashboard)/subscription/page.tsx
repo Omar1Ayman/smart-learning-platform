@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuthStore } from "@/lib/auth/store";
+import { formatMoney } from "@/lib/utils/currency";
 import { useBilling, useFeatures, useUsage } from "@/lib/hooks/useBilling";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import type { MyPlan, UsageItem } from "@/lib/api/billing";
@@ -297,15 +298,13 @@ export default function SubscriptionPage() {
             <div className="rounded-xl bg-ink-50/60 p-3">
               <p className="text-[11px] font-bold text-ink-400">السعر الشهري</p>
               <p className="mt-1 font-display text-lg font-bold text-ink">
-                {Number(my.plan.price_monthly).toLocaleString("ar-EG")}{" "}
-                {my.plan.currency === "EGP" ? "ج.م." : my.plan.currency}
+                {formatMoney(my.plan.price_monthly, my.plan.currency)}
               </p>
             </div>
             <div className="rounded-xl bg-ink-50/60 p-3">
               <p className="text-[11px] font-bold text-ink-400">السعر السنوي</p>
               <p className="mt-1 font-display text-lg font-bold text-ink">
-                {Number(my.plan.price_yearly).toLocaleString("ar-EG")}{" "}
-                {my.plan.currency === "EGP" ? "ج.م." : my.plan.currency}
+                {formatMoney(my.plan.price_yearly, my.plan.currency)}
               </p>
             </div>
             <div className="rounded-xl bg-ink-50/60 p-3">

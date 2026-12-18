@@ -1,5 +1,6 @@
 "use client";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -53,6 +54,7 @@ function relativeTime(iso: string): string {
 }
 
 export function TeacherDashboardView({ name }: { name?: string }) {
+  const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
 
@@ -67,8 +69,8 @@ export function TeacherDashboardView({ name }: { name?: string }) {
   if (isLoading) return (
     <div className="flex flex-col gap-6" aria-busy="true">
       <div className="school-hero">
-        <h1 className="text-2xl font-bold font-display text-white">مرحبًا{name ? `، ${name}` : ""}</h1>
-        <p className="mt-1 text-sm text-white/75">أداء طلابك وامتحاناتك — جارٍ التحميل…</p>
+        <h1 className="text-2xl font-bold font-display text-white">{branding.copy_texts.dashboard_greeting}{name ? `، ${name}` : ""}</h1>
+        <p className="mt-1 text-sm text-white/75">{branding.copy_texts.dashboard_teacher_subtitle} — جارٍ التحميل…</p>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse bg-ink-100 border-line-strong" />))}
@@ -87,9 +89,9 @@ export function TeacherDashboardView({ name }: { name?: string }) {
       <div className="school-hero flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold font-display text-white">
-            مرحبًا{name ? `، ${name}` : ""}
+            {branding.copy_texts.dashboard_greeting}{name ? `، ${name}` : ""}
           </h1>
-          <p className="mt-1 text-sm text-white/75">أداء طلابك وامتحاناتك</p>
+          <p className="mt-1 text-sm text-white/75">{branding.copy_texts.dashboard_teacher_subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-col items-end gap-1">

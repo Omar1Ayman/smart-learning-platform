@@ -11,9 +11,11 @@ import { listNotifications } from "@/lib/api/notifications";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Notification, ParentChildSummary } from "@/types";
 import { userDisplayName, userInitial } from "@/lib/utils/identity";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 export default function ParentHomePage() {
   const parentName = useAuthStore((s) => s.user?.first_name);
+  const { branding } = usePlatformBranding();
 
   const childrenQ = useQuery({
     queryKey: ["parent", "children"],
@@ -32,11 +34,11 @@ export default function ParentHomePage() {
     <div className="flex flex-col gap-6">
       <RoleOnboarding />
       <PageShell
-        title={`مرحبًا${parentName ? `، ${parentName}` : ""}`}
+        title={`${branding.copy_texts.dashboard_greeting}${parentName ? `، ${parentName}` : ""}`}
         description={
           children.length > 0
             ? `${children.length} ${children.length === 1 ? "ابن/ابنة" : "أبناء"} · المؤشرات إجمالية من السجلات المتاحة`
-            : "تابع أداء أبنائك التعليمي"
+            : branding.copy_texts.dashboard_parent_subtitle
         }
         isLoading={childrenQ.isLoading}
         isError={childrenQ.isError}
@@ -46,7 +48,7 @@ export default function ParentHomePage() {
         isEmpty={children.length === 0}
         emptyIcon="👨‍👩‍👧"
         emptyTitle="لم يتم ربط أي طالب بحسابك بعد"
-        emptyDescription="تواصل مع إدارة المدرسة لربط حسابك بأبنائك."
+        emptyDescription="تواصل مع إدارة المؤسسة لربط حسابك بأبنائك."
       >
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {children.map((c) => (

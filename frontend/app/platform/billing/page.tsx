@@ -20,6 +20,10 @@ import {
 } from "@/lib/api/platformAdmin";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { CurrencySelect } from "@/components/ui/CurrencySelect";
+import { formatMoney } from "@/lib/utils/currency";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+import Link from "next/link";
 
 const SUBSCRIPTION_STATUSES: {
   value: Exclude<PlatformSubscriptionStatus, "NO_SUBSCRIPTION">;
@@ -33,14 +37,13 @@ const SUBSCRIPTION_STATUSES: {
 ];
 
 const FEATURE_LABELS: Record<string, string> = {
-  bulk_grading: "التصحيح الجماعي",
-  advanced_analytics: "التحليلات المتقدمة",
+  bulk_grading: "تصحيح عدة محاولات دفعة واحدة",
+  advanced_analytics: "تحليلات متقدمة للنتائج",
   parent_portal: "بوابة ولي الأمر",
-  custom_branding: "الهوية المخصصة",
-  bulk_import: "الاستيراد الجماعي",
+  custom_branding: "هوية بصرية مخصصة",
+  bulk_import: "استيراد البيانات دفعة واحدة",
   attendance: "الحضور والغياب",
-  api_access: "الوصول البرمجي",
-  priority_support: "الدعم المميز",
+  priority_support: "دعم فني ذو أولوية",
 };
 
 interface PlanDraft {
@@ -48,6 +51,7 @@ interface PlanDraft {
   description: string;
   price_monthly: string;
   price_yearly: string;
+  currency: string;
   is_active: boolean;
   is_public: boolean;
   display_order: string;
@@ -64,6 +68,7 @@ function makePlanDraft(plan: PlatformPlan): PlanDraft {
     description: plan.description,
     price_monthly: plan.price_monthly,
     price_yearly: plan.price_yearly,
+    currency: plan.currency,
     is_active: plan.is_active,
     is_public: plan.is_public,
     display_order: String(plan.display_order),
@@ -85,14 +90,17 @@ function numberOrNull(value: string) {
 
 function NewPlanCard({
   onCreate,
+  defaultCurrency,
 }: {
   onCreate: (input: Omit<PlatformPlan, "id">) => Promise<PlatformPlan>;
+  defaultCurrency: string;
 }) {
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [monthlyPrice, setMonthlyPrice] = useState("0");
   const [yearlyPrice, setYearlyPrice] = useState("0");
+  const [currency, setCurrency] = useState(defaultCurrency);
   const [displayOrder, setDisplayOrder] = useState("100");
   const [features, setFeatures] = useState<PlatformPlan["features"]>({});
   const [saving, setSaving] = useState(false);
@@ -111,7 +119,7 @@ function NewPlanCard({
         description: description.trim(),
         price_monthly: monthlyPrice,
         price_yearly: yearlyPrice,
-        currency: "EGP",
+        currency,
         is_active: true,
         is_public: true,
         display_order: Number(displayOrder || 0),
@@ -135,7 +143,7 @@ function NewPlanCard({
 
   return (
     <form onSubmit={create} className="card flex flex-col gap-3 p-4">
-            <FormHint className="sm:col-span-full">بعد إنشاء الباقة ستظهر في كتالوج الباقات ويمكن تعيينها للمؤسسات، وستظهر للزوار في صفحة الأسعار إذا كانت مفعّلة.</FormHint>
+            <FormHint className="sm:col-span-full">بعد إنشاء الباقة ستظهر في كتالوج الباقات ويمكن تعيينها للمؤسسات، وستظهر للزوار في صفحة الأسعار إذا كانت مفعّلة ومنشورة.</FormHint>
       <h3 className="font-display font-bold text-ink">إضافة باقة</h3>
       <label className="flex flex-col gap-1 text-xs text-ink-700">
         المعرّف (بالإنجليزية)
@@ -171,7 +179,7 @@ function NewPlanCard({
             key={label}
             className="flex flex-col gap-1 text-xs text-ink-700"
           >
-            {label} (EGP)
+            {label} ({currency})
             <input
               required
               type="number"
@@ -184,6 +192,7 @@ function NewPlanCard({
           </label>
         ))}
       </div>
+      <CurrencySelect label="عملة الباقة" value={currency} onChange={setCurrency} hint="تظهر الأسعار بهذه العملة في صفحة الأسعار وطلب العرض واشتراك المؤسسة." />
       <label className="flex flex-col gap-1 text-xs text-ink-700">
         ترتيب العرض
         <input
@@ -209,7 +218,7 @@ function NewPlanCard({
         ))}
       </div>
       <Button type="submit" disabled={saving || !name.trim()}>
-        {saving ? "جارٍ الإنشاء..." : "إنشاء الباقة"}
+        {saving ? "جارٍ الإنشاء…" : "إنشاء الباقة"}
       </Button>
     </form>
   );
@@ -251,6 +260,7 @@ function PlanCard({
         description: draft.description,
         price_monthly: draft.price_monthly,
         price_yearly: draft.price_yearly,
+        currency: draft.currency,
         is_active: draft.is_active,
         is_public: draft.is_public,
         display_order: Number(draft.display_order || 0),
@@ -302,13 +312,13 @@ function PlanCard({
         <p>
           شهريًا:{" "}
           <strong className="text-ink">
-            {Number(plan.price_monthly).toLocaleString("ar-EG")} {plan.currency}
+            {formatMoney(plan.price_monthly, plan.currency)}
           </strong>
         </p>
         <p>
           سنويًا:{" "}
           <strong className="text-ink">
-            {Number(plan.price_yearly).toLocaleString("ar-EG")} {plan.currency}
+            {formatMoney(plan.price_yearly, plan.currency)}
           </strong>
         </p>
       </div>
@@ -337,7 +347,7 @@ function PlanCard({
                 }
               >
                 {toggling
-                  ? "جارٍ التحديث..."
+                  ? "جارٍ التحديث…"
                   : plan.is_active
                     ? "إيقاف الباقة"
                     : "إعادة التفعيل"}
@@ -379,7 +389,7 @@ function PlanCard({
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs text-ink-700">
-              شهري ({plan.currency})
+              شهري ({draft.currency})
               <input
                 type="number"
                 min="0"
@@ -392,7 +402,7 @@ function PlanCard({
               />
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-700">
-              سنوي ({plan.currency})
+              سنوي ({draft.currency})
               <input
                 type="number"
                 min="0"
@@ -405,6 +415,12 @@ function PlanCard({
               />
             </label>
           </div>
+          <CurrencySelect
+            label="عملة الباقة"
+            value={draft.currency}
+            onChange={(currency) => setField("currency", currency)}
+            hint="تغيير العملة لا يحوّل المبلغ تلقائيًا؛ عدّل السعر الشهري والسنوي بما يناسب العملة الجديدة."
+          />
           <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs text-ink-700">
               ترتيب العرض
@@ -483,7 +499,7 @@ function PlanCard({
               disabled={saving || !draft.name.trim()}
               onClick={() => void save()}
             >
-              {saving ? "جارٍ الحفظ..." : "حفظ الباقة"}
+              {saving ? "جارٍ الحفظ…" : "حفظ الباقة"}
             </Button>
             <Button
               variant="ghost"
@@ -535,6 +551,7 @@ function subscriptionStatusLabel(status: PlatformSubscriptionStatus) {
 
 export default function PlatformBillingPage() {
   const queryClient = useQueryClient();
+  const { branding } = usePlatformBranding();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -642,7 +659,7 @@ export default function PlatformBillingPage() {
           tenant.subscription_status === "NO_SUBSCRIPTION"
             ? "ACTIVE"
             : tenant.subscription_status,
-        trial_days: "15",
+        trial_days: String(branding.trial_default_days),
         period_days: "30",
       }
     );
@@ -668,7 +685,7 @@ export default function PlatformBillingPage() {
                 !tenant?.subscription_status
                   ? "ACTIVE"
                   : tenant.subscription_status,
-              trial_days: "15",
+              trial_days: String(branding.trial_default_days),
         period_days: "30",
             };
           })()),
@@ -684,9 +701,14 @@ export default function PlatformBillingPage() {
           الباقات والفوترة
         </h1>
         <p className="mt-1 text-sm text-ink-400">
-          إدارة الأسعار والحدود والاشتراكات يدويًا. التحصيل الإلكتروني غير مفعّل
-          بعد.
+          أنشئ الباقات وعدّل أسعارها وعملتها وحدودها ومزاياها أو احذفها، وتحكّم في اشتراك كل مؤسسة وفترتها التجريبية.
+          لا يتوفر تحصيل إلكتروني داخل المنصة حاليًا.
         </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper-elevated p-4 text-sm">
+          <span><strong>العملة الافتراضية للباقات الجديدة:</strong> {branding.default_currency}</span>
+          <span><strong>الفترة التجريبية:</strong> {branding.trial_enabled ? `مفعّلة، ${branding.trial_default_days} يومًا افتراضيًا وبحد أقصى ${branding.trial_max_days} يومًا` : "معطّلة للمنح الجديد"}</span>
+          <Link href="/platform/settings#white-label" className="font-bold text-brand-violet hover:underline">تغيير العملة الافتراضية وسياسة التجربة</Link>
+        </div>
       </header>
 
       <section id="plans" className="flex flex-col gap-3">
@@ -695,7 +717,7 @@ export default function PlatformBillingPage() {
             كتالوج الباقات
           </h2>
           <p className="text-xs text-ink-400">
-            تغيير الأسعار ينعكس على صفحة الأسعار، ولا يغيّر الاشتراكات الحالية.
+            تغيير السعر أو العملة ينعكس على صفحة الأسعار وطلب العرض، ولا يحوّل مبالغ الاشتراكات الحالية أو يغيّرها تلقائيًا.
           </p>
         </div>
         {plansQuery.isLoading && <Spinner />}
@@ -705,6 +727,7 @@ export default function PlatformBillingPage() {
         {plans.length > 0 && (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <NewPlanCard
+              defaultCurrency={branding.default_currency}
               onCreate={(input) => createPlanMutation.mutateAsync(input)}
             />
             {plans.map((plan) => (
@@ -726,6 +749,7 @@ export default function PlatformBillingPage() {
         )}
         {!plansQuery.isLoading && !plansQuery.isError && plans.length === 0 && (
           <NewPlanCard
+            defaultCurrency={branding.default_currency}
             onCreate={(input) => createPlanMutation.mutateAsync(input)}
           />
         )}
@@ -749,7 +773,7 @@ export default function PlatformBillingPage() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="ابحث باسم المؤسسة أو البريد..."
+            placeholder="ابحث باسم المؤسسة أو البريد…"
             className="w-full rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm sm:w-80"
           />
         </div>
@@ -824,7 +848,7 @@ export default function PlatformBillingPage() {
                             }
                             className="rounded-lg border border-line bg-paper-elevated px-2 py-1.5"
                           >
-                            {SUBSCRIPTION_STATUSES.map((status) => (
+                            {SUBSCRIPTION_STATUSES.filter((status) => branding.trial_enabled || status.value !== "TRIALING").map((status) => (
                               <option key={status.value} value={status.value}>
                                 {status.label}
                               </option>
@@ -837,7 +861,7 @@ export default function PlatformBillingPage() {
                               <input
                                 type="number"
                                 min="1"
-                                max="365"
+                                max={branding.trial_max_days}
                                 value={draft.trial_days}
                                 onChange={(event) =>
                                   updateDraft(tenant.id, {
@@ -886,7 +910,7 @@ export default function PlatformBillingPage() {
                                   plan_key: draft.plan_key,
                                   status: draft.status,
                                   ...(draft.status === "TRIALING"
-                                    ? { trial_days: Number(draft.trial_days || 15) }
+                                    ? { trial_days: Number(draft.trial_days || branding.trial_default_days) }
                                     : {}),
                                   ...(draft.status === "ACTIVE"
                                     ? { period_days: Number(draft.period_days || 30) }
@@ -896,9 +920,37 @@ export default function PlatformBillingPage() {
                             }
                           >
                             {subscriptionMutation.isPending
-                              ? "جارٍ الحفظ..."
+                              ? "جارٍ الحفظ…"
                               : "حفظ"}
                           </Button>
+                          {tenant.subscription_status === "TRIALING" && (
+                            <Button
+                              variant="ghost"
+                              disabled={subscriptionMutation.isPending}
+                              onClick={() => subscriptionMutation.mutate({
+                                tenantId: tenant.id,
+                                input: { plan_key: draft.plan_key, status: "PAUSED" },
+                              })}
+                            >
+                              إنهاء الفترة التجريبية
+                            </Button>
+                          )}
+                          {branding.trial_enabled && tenant.subscription_status !== "TRIALING" && (
+                            <Button
+                              variant="ghost"
+                              disabled={subscriptionMutation.isPending || !activePlans.some((plan) => plan.key === draft.plan_key)}
+                              onClick={() => subscriptionMutation.mutate({
+                                tenantId: tenant.id,
+                                input: {
+                                  plan_key: draft.plan_key,
+                                  status: "TRIALING",
+                                  trial_days: Number(draft.trial_days || branding.trial_default_days),
+                                },
+                              })}
+                            >
+                              تفعيل فترة تجريبية
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -909,7 +961,7 @@ export default function PlatformBillingPage() {
             <div className="flex items-center justify-between text-xs text-ink-400">
               <span>
                 {tenantsQuery.data?.count ?? 0} مؤسسة
-                {tenantsQuery.isPlaceholderData ? " · يتم التحديث..." : ""}
+                {tenantsQuery.isPlaceholderData ? " · يتم التحديث…" : ""}
               </span>
               <div className="flex gap-2">
                 <Button

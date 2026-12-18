@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "سياسة الخصوصية",
-  description: "كيف تجمع منصة التعلم الذكية البيانات وتستخدمها وتحميها.",
+  description: "كيف تجمع المنصة البيانات وتستخدمها وتحميها.",
 };
 
 const SECTIONS = [
@@ -28,7 +28,7 @@ const SECTIONS = [
 ];
 
 export default function PrivacyPage() {
-  const lastUpdated = new Date().toLocaleDateString("ar-EG", { year: 'numeric', month: 'long', day: 'numeric' });
+  const lastUpdated = "١٨ ديسمبر ٢٠٢٦";
 
   return (
     <div className="min-h-screen bg-paper">
@@ -57,8 +57,7 @@ export default function PrivacyPage() {
             باختصار (الملخص)
           </h3>
           <p className="text-ink-700 leading-relaxed">
-            نحن لا نبيع بياناتك أبداً. بيانات كل مؤسسة معزولة تماماً ولا يمكن لأي مدرسة رؤية بيانات مدرسة أخرى. 
-            نستخدم التشفير لحماية بياناتك، والطلاب وأولياء الأمور لهم الحق الكامل في الوصول لبياناتهم أو حذفها.
+            لا نبيع البيانات الشخصية. بيانات كل مؤسسة منفصلة عن بيانات المؤسسات الأخرى، ويقتصر وصول كل مستخدم على ما يسمح به دوره داخل مؤسسته.
           </p>
         </div>
 
@@ -86,7 +85,7 @@ export default function PrivacyPage() {
             <section id="who-we-are" className="scroll-mt-24">
               <h2 className="mb-4 font-display text-2xl font-bold text-ink">1. من نحن</h2>
               <p className="leading-relaxed text-ink-600">
-                منصة التعلم الذكية هي منصة تعليمية عربية متعددة المستأجرين (Multi-tenant) تخدم المدارس والمراكز التعليمية والمدرسين الأفراد. نحن ملتزمون بحماية خصوصية جميع مستخدمينا — سواء كانوا إداريين، معلمين، طلابًا، أو أولياء أمور.
+                هذه منصة عربية لإدارة المؤسسات التعليمية، مثل المدارس والمراكز التعليمية، وتخدم مالك المؤسسة ومسؤوليها ومعلميها وطلابها وأولياء أمور طلابها.
               </p>
             </section>
 
@@ -94,10 +93,10 @@ export default function PrivacyPage() {
               <h2 className="mb-4 font-display text-2xl font-bold text-ink">2. البيانات التي نجمعها</h2>
               <ul className="space-y-4">
                 {[
-                  { title: "بيانات الحساب", desc: "الاسم، البريد الإلكتروني، رقم الهاتف." },
-                  { title: "بيانات المؤسسة", desc: "اسم المدرسة/المركز، الشعار، الألوان." },
-                  { title: "بيانات تعليمية", desc: "التسجيلات، الدرجات، الإجابات، المحتوى." },
-                  { title: "بيانات الاستخدام", desc: "الصفحات المزارة، الأخطاء، الأجهزة." }
+                  { title: "بيانات الحساب", desc: "الاسم، الدور، رقم الهاتف أو البريد الإلكتروني عند تقديمه، وكود الطالب للطلاب." },
+                  { title: "بيانات المؤسسة", desc: "اسم المؤسسة وبيانات التواصل والهوية البصرية والإعدادات." },
+                  { title: "بيانات تعليمية وتشغيلية", desc: "الصفوف والمجموعات والحضور والواجبات والامتحانات والإجابات والنتائج والمحتوى والرسائل والإعلانات." },
+                  { title: "بيانات مالية وتقنية", desc: "الرسوم والفواتير والمدفوعات والأقساط، وبيانات الجلسات والأجهزة وسجلات التدقيق والأخطاء اللازمة لتشغيل الخدمة وحمايتها." }
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <Database size={18} className="text-brand-violet dark:text-cyan-300 shrink-0 mt-0.5" />
@@ -133,7 +132,7 @@ export default function PrivacyPage() {
               <div className="p-5 rounded-xl bg-paper-muted border border-line">
                 <p className="flex items-start gap-3 text-ink-700 leading-relaxed">
                   <Lock size={20} className="text-ink-500 shrink-0 mt-0.5" />
-                  كل مؤسسة (مدرسة، مركز، مدرس) لها بيانات معزولة تمامًا. مدرسة لا تستطيع رؤية بيانات مدرسة أخرى. كل طلب يتحقق من انتماء المستخدم للمؤسسة قبل الوصول لأي بيانات.
+                  بيانات كل مؤسسة منفصلة عن بيانات المؤسسات الأخرى. تتحقق المنصة من هوية المستخدم ودوره وانتمائه إلى المؤسسة قبل السماح بالوصول إلى بياناتها.
                 </p>
               </div>
             </section>
@@ -141,13 +140,13 @@ export default function PrivacyPage() {
             <section id="third-party" className="scroll-mt-24">
               <h2 className="mb-4 font-display text-2xl font-bold text-ink">5. مشاركة البيانات مع أطراف ثالثة</h2>
               <p className="mb-4 leading-relaxed text-ink-600">
-                نحن لا نبيع بياناتك. قد نشارك البيانات فقط مع:
+                لا نبيع البيانات الشخصية. قد تُعالج البيانات بواسطة مزودين تقنيين لازمين لتشغيل الخدمة، أو تُفصح عند وجود التزام قانوني أو موافقة مناسبة.
               </p>
               <ul className="space-y-3">
                 {[
-                  "مزودي الخدمات التقنية (استضافة، بريد إلكتروني)",
-                  "الجهات القانونية عند الطلب الرسمي",
-                  "بموافقتك الصريحة"
+                  "مزودي الاستضافة وقواعد البيانات والبريد الإلكتروني عند تفعيله",
+                  "الجهات المختصة عند وجود طلب أو التزام قانوني",
+                  "أطراف أخرى بموافقة صاحب البيانات أو المؤسسة بحسب الحال"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <Share2 size={18} className="text-ink-400 shrink-0 mt-0.5" />
@@ -160,7 +159,7 @@ export default function PrivacyPage() {
             <section id="security" className="scroll-mt-24">
               <h2 className="mb-4 font-display text-2xl font-bold text-ink">6. الأمان</h2>
               <p className="leading-relaxed text-ink-600">
-                نستخدم تشفير HTTPS لكل الاتصالات، تشفير كلمات المرور بـ bcrypt، رموز وصول قصيرة العمر، ملفات تعريف httpOnly، وسجلات تدقيق لكل إجراء حساس. البيانات محفوظة في خوادم آمنة مع نسخ احتياطية يومية.
+                تُحمى الاتصالات عبر HTTPS، وتُحفظ كلمات المرور بصورة مجزأة لا تتيح قراءتها مباشرة، وتُستخدم رموز وصول قصيرة العمر وملفات تعريف ارتباط httpOnly وصلاحيات بحسب الدور وسجلات تدقيق للإجراءات الحساسة. لا يعني ذلك إمكانية ضمان الحماية المطلقة من كل مخاطر الإنترنت.
               </p>
             </section>
 
@@ -168,9 +167,9 @@ export default function PrivacyPage() {
               <h2 className="mb-4 font-display text-2xl font-bold text-ink">7. حقوقك</h2>
               <ul className="space-y-3">
                 {[
-                  "الوصول إلى بياناتك وتنزيلها",
+                  "طلب الاطلاع على بياناتك الشخصية وتصحيحها",
                   "تصحيح أي بيانات خاطئة",
-                  "حذف حسابك وبياناتك",
+                  "طلب حذف البيانات متى لم يوجد سبب قانوني أو تعاقدي للاحتفاظ بها",
                   "الاعتراض على استخدام بياناتك لأغراض تسويقية"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
@@ -179,7 +178,7 @@ export default function PrivacyPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-ink-600">لممارسة أي من هذه الحقوق، تواصل معنا عبر البريد الإلكتروني.</p>
+              <p className="mt-4 text-ink-600">لممارسة هذه الحقوق، تواصل أولًا مع إدارة مؤسستك بشأن البيانات التي تديرها، أو مع إدارة المنصة عبر بريد التواصل. قد يلزم التحقق من الهوية قبل تنفيذ الطلب.</p>
             </section>
 
             <section id="cookies" className="scroll-mt-24">
@@ -187,7 +186,7 @@ export default function PrivacyPage() {
               <div className="flex items-start gap-3 p-5 rounded-xl border border-line">
                 <Cookie size={20} className="text-ink-500 shrink-0 mt-0.5" />
                 <p className="leading-relaxed text-ink-600">
-                  نستخدم كوكيز أساسية فقط لجلسة تسجيل الدخول (httpOnly، آمنة، SameSite). لا نستخدم كوكيز تتبع أو إعلانات.
+                  نستخدم ملفات تعريف ارتباط أساسية لجلسة تسجيل الدخول والأمان. لا نستخدمها للإعلانات.
                 </p>
               </div>
             </section>
@@ -195,7 +194,7 @@ export default function PrivacyPage() {
             <section id="changes" className="scroll-mt-24">
               <h2 className="mb-4 font-display text-2xl font-bold text-ink">9. التغييرات على هذه السياسة</h2>
               <p className="leading-relaxed text-ink-600">
-                قد نُحدّث هذه السياسة من حين لآخر. التغييرات الجوهرية سيتم إشعارك بها عبر البريد الإلكتروني قبل 30 يومًا من التطبيق.
+                قد تُحدَّث هذه السياسة عند تغير الخدمة أو المتطلبات القانونية، ويظهر تاريخ آخر تحديث أعلى الصفحة.
               </p>
             </section>
 

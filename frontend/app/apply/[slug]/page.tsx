@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { FormHint } from "@/components/ui/FormHint";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -17,9 +18,9 @@ import { fetchPublicSchool, type PublicSchool } from "@/lib/api/publicSite";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const BENEFITS = [
-  { icon: ClipboardList, title: "طلب واحد واضح", text: "بيانات الطالب وولي الأمر والصف المطلوب في نموذج واحد، دون زيارة المدرسة أولًا." },
-  { icon: SearchCheck, title: "رقم متابعة", text: "تستلم رقم متابعة فور الإرسال لتعرف حالة الطلب في أي وقت برقم هاتفك." },
-  { icon: PhoneCall, title: "تواصل من الإدارة", text: "تراجع إدارة المدرسة الطلب وتتواصل معك عند القبول أو الحاجة لاستكمال بيانات." },
+  { icon: ClipboardList, title: "طلب واحد واضح", text: "بيانات الطالب وولي الأمر والصف المطلوب في نموذج واحد تراجعه إدارة المؤسسة." },
+  { icon: SearchCheck, title: "رقم متابعة", text: "يظهر رقم المتابعة بعد إرسال الطلب، وتستخدمه مع رقم هاتف ولي الأمر لمعرفة الحالة." },
+  { icon: PhoneCall, title: "تواصل من الإدارة", text: "تراجع إدارة المؤسسة الطلب وتتواصل معك بشأن الخطوات التالية أو أي بيانات مطلوبة." },
 ];
 
 export default function ApplyPage() {
@@ -43,6 +44,7 @@ export default function ApplyPage() {
   }, [slug]);
 
   const brand = school && HEX.test(school.primary_color) ? school.primary_color : "#2563eb";
+  const { branding } = usePlatformBranding();
   const schoolName = school?.name || "المدرسة";
 
   const apply = useMutation({
@@ -64,7 +66,7 @@ export default function ApplyPage() {
       // Duplicate-application UX: say what to do next instead of a raw error.
       setErr(
         /duplicate|already|موجود|مكرر|سابق/i.test(msg)
-          ? "يبدو أن هناك طلبًا سابقًا بنفس البيانات. لا ترسل طلبًا جديدًا — تابع حالة الطلب السابق برقم المتابعة ورقم الهاتف في قسم المتابعة أسفل الصفحة، أو تواصل مع إدارة المدرسة."
+          ? "يبدو أن هناك طلبًا سابقًا بنفس البيانات. لا ترسل طلبًا جديدًا — تابع حالة الطلب السابق برقم المتابعة ورقم الهاتف في قسم المتابعة أسفل الصفحة، أو تواصل مع إدارة المؤسسة."
           : msg,
       );
     },
@@ -77,7 +79,7 @@ export default function ApplyPage() {
     },
     onError: (e) => {
       setTrackResult("");
-      setTrackErr(apiMessage(e, "لم يُعثر على طلب بهذه البيانات. تأكد من رقم المتابعة ورقم الهاتف المستخدم في الطلب."));
+      setTrackErr(apiMessage(e, "لم يُعثر على طلب بهذه البيانات؛ تحقق من رقم المتابعة ورقم هاتف ولي الأمر المستخدم في الطلب."));
     },
   });
 
@@ -139,9 +141,9 @@ export default function ApplyPage() {
         </aside>
 
         <section className="order-1 lg:order-2">
-          <h1 className="font-display text-3xl font-extrabold">طلب التحاق</h1>
+          <h1 className="font-display text-3xl font-extrabold">{branding.copy_texts.apply_title}</h1>
           <p className="mt-2 leading-7 text-ink-500">
-            املأ بيانات الطالب وولي الأمر والصف المطلوب، وستتواصل معك إدارة {schoolName} بعد مراجعة الطلب.
+            {branding.copy_texts.apply_subtitle}
             الحقول المعلّمة بـ <span className="font-bold text-danger">*</span> إلزامية.
           </p>
 
@@ -154,7 +156,7 @@ export default function ApplyPage() {
           {done ? (
             <div className="mt-6 rounded-2xl border border-success/30 bg-success/10 p-6 text-center">
               <CheckCircle2 size={44} className="mx-auto text-success" aria-hidden="true" />
-              <h2 className="mt-3 font-display text-xl font-bold">تم استلام طلب {done.student}</h2>
+              <h2 className="mt-3 font-display text-xl font-bold">{branding.copy_texts.apply_success_title} — {done.student}</h2>
               <p className="mt-2 text-sm leading-7 text-ink-600">
                 احتفظ برقم المتابعة التالي — ستحتاجه مع رقم هاتف ولي الأمر لمعرفة حالة الطلب.
                 لا ترسل الطلب مرة أخرى؛ التكرار قد يؤخر المراجعة.
@@ -179,7 +181,7 @@ export default function ApplyPage() {
               className="mt-6 grid gap-4 rounded-2xl border border-line bg-paper-elevated p-5 sm:grid-cols-2 sm:p-6"
               onSubmit={(e) => { e.preventDefault(); if (canSubmit) apply.mutate(); }}
             >
-                <FormHint className="sm:col-span-full">بعد إرسال طلب الالتحاق ستصلك هنا مباشرة صفحة تأكيد برقم متابعة، ويراجع الطلب إدارة المدرسة ثم تتواصل معك. هذا النموذج لا ينشئ حساب طالب تلقائيًا.</FormHint>
+                <FormHint className="sm:col-span-full">بعد الإرسال تظهر هنا صفحة تأكيد برقم متابعة، وتراجع إدارة المؤسسة الطلب ثم تتواصل معك. لا ينشئ هذا النموذج حساب طالب تلقائيًا.</FormHint>
               <Input label="اسم الطالب" required value={f.student_name} autoComplete="name"
                 onChange={(e) => setF({ ...f, student_name: e.target.value })} />
               <Input label="اسم ولي الأمر" required value={f.guardian_name}
@@ -210,10 +212,10 @@ export default function ApplyPage() {
                 onChange={(e) => setF({ ...f, notes: e.target.value })} />
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={!canSubmit} className="h-12 w-full text-base font-bold">
-                  {apply.isPending ? "جارٍ إرسال الطلب..." : "إرسال طلب الالتحاق"}
+                  {apply.isPending ? "جارٍ إرسال الطلب…" : branding.copy_texts.apply_button}
                 </Button>
                 <p className="mt-3 text-center text-xs leading-6 text-ink-400">
-                  بإرسال الطلب أنت توافق على أن تتواصل معك إدارة المدرسة بخصوص الالتحاق.
+                  بإرسال الطلب توافق على أن تتواصل معك إدارة المؤسسة بشأن طلب الالتحاق.
                 </p>
               </div>
             </form>
@@ -226,13 +228,13 @@ export default function ApplyPage() {
               className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
               onSubmit={(e) => { e.preventDefault(); check.mutate(); }}
             >
-                <FormHint className="sm:col-span-full">بعد الضغط على «عرض الحالة» ستظهر هنا مباشرة حالة طلبك الحالية لدى إدارة المدرسة، دون الحاجة لإرسال طلب جديد.</FormHint>
+                <FormHint className="sm:col-span-full">بعد الضغط على «عرض الحالة» تظهر هنا حالة طلبك الحالية لدى إدارة المؤسسة، دون إرسال طلب جديد.</FormHint>
               <Input label="رقم المتابعة" dir="ltr" value={track.code}
                 onChange={(e) => setTrack({ ...track, code: e.target.value })} />
               <Input label="رقم هاتف ولي الأمر" type="tel" dir="ltr" value={track.phone}
                 onChange={(e) => setTrack({ ...track, phone: e.target.value })} />
               <Button type="submit" variant="secondary" disabled={check.isPending || !track.code.trim() || !track.phone.trim()}>
-                {check.isPending ? "جارٍ البحث..." : "عرض الحالة"}
+                {check.isPending ? "جارٍ البحث…" : "عرض الحالة"}
               </Button>
             </form>
             {trackErr && <p className="mt-3 text-sm text-danger" role="alert">{trackErr}</p>}

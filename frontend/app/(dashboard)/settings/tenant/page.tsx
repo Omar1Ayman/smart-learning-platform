@@ -16,6 +16,7 @@ import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { TenantBranding, TenantPermissions, TenantSettings } from "@/types";
 import { useAuthStore } from "@/lib/auth/store";
 import { Glyph } from "@/components/ui/Glyph";
+import { CurrencySelect } from "@/components/ui/CurrencySelect";
 
 const SECTION_NAV = [
   { id: "branding", label: "الهوية البصرية", icon: "🎨" },
@@ -23,6 +24,7 @@ const SECTION_NAV = [
   { id: "question", label: "الأسئلة", icon: "❓" },
   { id: "content", label: "المحتوى", icon: "📚" },
   { id: "notification", label: "الإشعارات", icon: "🔔" },
+  { id: "finance", label: "الرسوم والعملة", icon: "💳" },
   { id: "permissions", label: "الصلاحيات", icon: "🛡️" },
 ];
 
@@ -137,6 +139,7 @@ export default function TenantSettingsPage() {
         question_policy: settings.question_policy,
         content_policy: settings.content_policy,
         notification_policy: settings.notification_policy,
+        finance_policy: settings.finance_policy,
         permissions: settings.permissions,
       });
     },
@@ -183,7 +186,7 @@ export default function TenantSettingsPage() {
         <div>
           <h1 className="text-2xl font-bold font-display text-ink">إعدادات المؤسسة</h1>
           <p className="mt-1 text-sm text-ink-400">
-            تحكم كامل في سياسات الامتحانات والأسئلة والمحتوى والهوية البصرية.
+            إدارة سياسات الامتحانات والأسئلة والمحتوى والرسوم والهوية البصرية.
           </p>
         </div>
         <span
@@ -572,7 +575,23 @@ export default function TenantSettingsPage() {
         </section>
 
         {/* ============ Role Permissions ============ */}
-        <section id="permissions" className="card p-6 lg:col-span-2 scroll-mt-24">
+        <section id="finance" className="card p-6 scroll-mt-24">
+  <h2 className="text-lg font-bold font-display text-ink">الرسوم والعملة</h2>
+  <p className="mt-1 text-xs leading-6 text-ink-400">
+    تُعرض الرسوم والفواتير والأقساط وإيصالات مؤسستك بهذه العملة للمسؤولين وأولياء الأمور والطلاب.
+  </p>
+  <div className="mt-4">
+    <CurrencySelect
+      label="عملة رسوم المؤسسة"
+      disabled={isReadOnly}
+      value={settings.finance_policy?.currency ?? "EGP"}
+      onChange={(currency) => setSettings({ ...settings, finance_policy: { currency } })}
+      hint="تغيير العملة يغيّر طريقة عرض المبالغ فقط ولا يحوّل قيمتها؛ راجع مبالغ الرسوم القائمة بعد التغيير."
+    />
+  </div>
+</section>
+
+<section id="permissions" className="card p-6 lg:col-span-2 scroll-mt-24">
           <div className="flex items-start gap-3 mb-4">
             <Glyph name="🛡️" size={26} className="text-ink-500" />
             <div>

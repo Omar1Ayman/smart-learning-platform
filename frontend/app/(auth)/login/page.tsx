@@ -90,7 +90,7 @@ export default function LoginPage() {
               : `${Math.ceil(retryAfter)} ثانية`
             : "بضع دقائق";
         setServerError(
-          `محاولات تسجيل دخول فاشلة كثيرة. انتظر ${wait} ثم حاول مرة أخرى، أو اطلب رابط إعادة تعيين من إدارة المدرسة.`,
+          `محاولات تسجيل دخول فاشلة كثيرة. انتظر ${wait} ثم حاول مرة أخرى، أو اطلب رابط إعادة تعيين من إدارة مؤسستك.`,
         );
       } else if (status === 401) {
         setServerError("بيانات الدخول غير صحيحة. تأكد من البريد أو رقم الجوال أو كود الطالب وكلمة المرور.");
@@ -98,7 +98,7 @@ export default function LoginPage() {
         setServerError(
           typeof detail === "string"
             ? detail
-            : "الحساب معلّق أو غير مصرح له بالدخول."
+            : "هذا الحساب غير مفعّل حاليًا أو لا يملك صلاحية الدخول."
         );
       } else if (!axiosErr?.response) {
         setServerError(
@@ -135,10 +135,10 @@ export default function LoginPage() {
         {/* Value Proposition */}
         <div className="relative z-10 mx-auto w-full max-w-xl">
           <h2 className="mb-4 font-display text-3xl font-bold leading-snug xl:text-4xl">
-            مرحبًا بعودتك إلى مدرستك المنظمة.
+            {branding.copy_texts.auth_login_panel_title}
           </h2>
           <p className="text-white/80 text-lg leading-relaxed mb-8">
-            الجدول والحضور والامتحانات والرسوم والإعلانات — من لوحة واحدة لكل دور.
+            {branding.copy_texts.auth_login_panel_subtitle}
           </p>
           <div className="mx-auto mb-6 w-full max-w-[24rem] px-2 xl:max-w-[26rem]">
             <ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
@@ -146,9 +146,9 @@ export default function LoginPage() {
 
           <div className="space-y-4">
             {[
-              "بيانات كل مدرسة معزولة عن غيرها",
-              "الطالب بكود، والمعلم وولي الأمر بالجوال",
-              "واجهة عربية كاملة تعمل كتطبيق على الجوال",
+              "بيانات كل مؤسسة معزولة عن غيرها",
+              "دخول الطالب بكود، والمعلم وولي الأمر برقم الجوال",
+              "واجهة عربية متجاوبة مع الجوال والحاسوب",
             ].map((feature) => (
               <div key={feature} className="flex items-center gap-3 text-white/90">
                 <CheckCircle2 className="text-cyan-200" size={20} />
@@ -162,7 +162,7 @@ export default function LoginPage() {
         {/* Footer */}
         <div className="relative z-10 flex items-center gap-2 text-sm text-white/70">
           <ShieldCheck size={16} />
-          <span>اتصال مشفر عبر HTTPS وصلاحيات حسب الدور</span>
+          <span>اتصال عبر HTTPS وصلاحيات بحسب الدور</span>
         </div>
       </div>
 
@@ -181,18 +181,17 @@ export default function LoginPage() {
         </div>
 
         <div className="w-full max-w-md mx-auto space-y-8">
-          <MobileCampusBanner primaryColor={branding.primary_color} title="مرحبًا بعودتك إلى مدرستك المنظمة" />
+          <MobileCampusBanner primaryColor={branding.primary_color} title={branding.copy_texts.auth_login_panel_title} />
 
           <div className="text-center lg:text-start">
-            <h1 className="text-3xl font-bold font-display text-ink">تسجيل الدخول</h1>
+            <h1 className="text-3xl font-bold font-display text-ink">{branding.copy_texts.auth_login_title}</h1>
             <p className="mt-2 text-ink-500">
-              أدخل بياناتك للوصول إلى لوحة التحكم — بالبريد الإلكتروني أو رقم
-              الجوال، والطلاب بكود الطالب الذي استلموه من المدرسة.
+              {branding.copy_texts.auth_login_subtitle}
             </p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-            <FormHint className="sm:col-span-full">بعد الضغط على «دخول للمنصة» ستنتقل مباشرة إلى لوحة التحكم الخاصة بدورك (طالب أو معلم أو ولي أمر أو إدارة).</FormHint>
+            <FormHint className="sm:col-span-full">بعد تسجيل الدخول ستنتقل مباشرة إلى اللوحة الخاصة بدورك: مالك المؤسسة أو الإدارة أو المعلم أو الطالب أو ولي الأمر.</FormHint>
             <Input
               label="البريد الإلكتروني أو رقم الجوال أو كود الطالب"
               type="text"
@@ -202,7 +201,7 @@ export default function LoginPage() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              hint="الطالب: استخدم كود الطالب الذي أعطتك إياه المدرسة. المعلّم وولي الأمر: رقم الجوال أو البريد الإلكتروني."
+              hint="الطالب: استخدم كود الطالب الذي استلمته من المؤسسة. المعلم وولي الأمر والإدارة: رقم الجوال أو البريد الإلكتروني المسجل في الحساب."
               error={errors.identifier?.message}
               {...register("identifier")}
             />
@@ -239,15 +238,15 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="h-12 w-full text-base font-bold shadow-lg"
             >
-              {isSubmitting ? "جارٍ التحقق..." : "دخول للمنصة"}
+              {isSubmitting ? "جارٍ التحقق…" : branding.copy_texts.auth_login_button}
             </Button>
           </form>
 
           <div className="grid grid-cols-3 gap-3" aria-label="طرق الدخول حسب الدور">
             {[
               { icon: GraduationCap, t: "الطالب", d: "كود الطالب" },
-              { icon: Smartphone, t: "معلم / ولي أمر", d: "رقم الجوال" },
-              { icon: Building2, t: "الإدارة", d: "البريد الإلكتروني" },
+              { icon: Smartphone, t: "المعلم / ولي الأمر", d: "رقم الجوال" },
+              { icon: Building2, t: "المالك / الإدارة", d: "البريد أو رقم الجوال" },
             ].map((r) => (
               <div key={r.t} className="rounded-2xl border border-line bg-paper-elevated p-3 text-center">
                 <r.icon size={20} className="mx-auto" style={{ color: branding.primary_color }} />
@@ -259,9 +258,9 @@ export default function LoginPage() {
 
           <div className="pt-6 border-t border-line text-center">
             <p className="text-sm text-ink-500">
-              ليس لديك حساب؟{" "}
+              {branding.copy_texts.auth_no_account}{" "}
               <Link href="/request-demo" className="font-bold text-brand-violet hover:underline dark:text-cyan-300">
-                اطلب عرضاً توضيحياً
+                {branding.copy_texts.nav_demo}
               </Link>
             </p>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { use, useEffect, useState } from "react";
 import { GraduationCap, Notebook, MapPin, Phone, Mail, LogIn, ClipboardList } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -12,6 +13,7 @@ const COVERS = ["#2563eb", "#1e1b4b", "#7c3aed", "#0369a1", "#4f46e5", "#0f172a"
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export default function PublicSchoolPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { branding } = usePlatformBranding();
   const { slug } = use(params);
   const [school, setSchool] = useState<PublicSchool | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing">("loading");
@@ -50,7 +52,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
         <div>
           <GraduationCap className="mx-auto text-ink-400" size={40} aria-hidden="true" />
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">الصفحة غير متاحة</h1>
-          <p className="mt-2 text-ink-500">لم تفعّل هذه المدرسة صفحتها العامة بعد.</p>
+          <p className="mt-2 text-ink-500">لم تفعّل هذه المؤسسة صفحتها العامة بعد.</p>
           <Link href="/login" className="mt-6 inline-block rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white dark:bg-brand-violet dark:text-white">تسجيل الدخول</Link>
         </div>
       </main>
@@ -97,15 +99,15 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
           {school.tagline && <p className="mt-5 text-lg leading-9 text-ink-500">{school.tagline}</p>}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link href={`/apply/${slug}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-7 font-bold text-white shadow-lg" style={{ background: brand }}>
-              <ClipboardList size={18} aria-hidden="true" /> قدّم طلب التحاق
+              <ClipboardList size={18} aria-hidden="true" /> {branding.copy_texts.public_school_apply_button}
             </Link>
             <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-paper-elevated px-7 font-bold text-ink">
-              <LogIn size={18} aria-hidden="true" /> دخول الطلاب والمعلمين وأولياء الأمور
+              <LogIn size={18} aria-hidden="true" /> {branding.copy_texts.public_school_login_button}
             </Link>
           </div>
-          <p className="mt-3 text-sm text-ink-500">جديد على المدرسة؟ ابدأ بطلب الالتحاق وستصلك حالة الطلب برقم متابعة.</p>
+          <p className="mt-3 text-sm text-ink-500">{branding.copy_texts.public_school_intro}</p>
         </div>
-        <ClassroomHero title={`أهلًا بكم في ${school.name}`} subtitle={school.tagline || "مدرسة تتعلم بشغف"} />
+        <ClassroomHero title={`أهلًا بكم في ${school.name}`} subtitle={school.tagline || ""} />
       </section>
 
       {school.about && (
@@ -137,7 +139,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           <h2 className="mb-8 text-center font-display text-3xl font-bold"><span className="title-marker">الجدول الأسبوعي</span></h2>
           <TimetablePreview />
-          <p className="mt-3 text-center text-sm text-ink-500">يرى الطالب وولي الأمر الجدول الحقيقي بعد تسجيل الدخول.</p>
+          <p className="mt-3 text-center text-sm text-ink-500">هذا مثال توضيحي؛ يظهر الجدول الفعلي للطالب وولي الأمر بعد تسجيل الدخول.</p>
         </div>
       </section>
 
@@ -178,7 +180,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
           )}
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href={`/apply/${slug}`} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-bold text-white shadow-lg">
-              <ClipboardList size={18} aria-hidden="true" /> قدّم طلب التحاق
+              <ClipboardList size={18} aria-hidden="true" /> {branding.copy_texts.public_school_apply_button}
             </Link>
             <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-8 font-bold text-white">
               <LogIn size={18} aria-hidden="true" /> تسجيل الدخول
@@ -188,7 +190,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
       </section>
 
       <footer className="border-t border-line py-6 text-center text-xs text-ink-400">
-        <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{school.name} · مدعوم بمنصة التعلم الذكية
+        <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{school.name} · يعمل عبر {branding.platform_name}
       </footer>
     </main>
   );

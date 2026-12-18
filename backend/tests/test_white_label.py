@@ -31,7 +31,7 @@ def test_about_page_copy_defaults_and_owner_edit(api_client):
     assert 1 <= len(data["about_sections"]) <= 8
     assert all(s["title"] and s["body"] for s in data["about_sections"])
     joined = " ".join(s["body"] for s in data["about_sections"])
-    assert "٤٩٩" in joined and "٩٩٩" in joined  # Basic/Pro pricing, no free plan
+    assert "٤٩٩" not in joined and "٩٩٩" not in joined  # prices come from editable plans, never hardcoded copy
     admin = UserFactory(tenant=None, role="OWNER", is_platform_admin=True)
     c = login_as(APIClient(), admin)
     r = c.patch("/api/v1/platform/branding/", {
@@ -100,3 +100,101 @@ def test_platform_email_settings_owner_only_and_password_never_exposed(api_clien
     from apps.platform_admin.models import PlatformBranding
     b=PlatformBranding.load(); assert b.smtp_password_encrypted and "app-password" not in b.smtp_password_encrypted
     assert anon.get("/api/v1/platform/branding/").data["contact_email"]=="oa10003000@gmail.com"
+
+
+def test_copy_texts_allowlist_validation_and_owner_only(api_client):
+    anon = APIClient()
+    data = anon.get("/api/v1/platform/branding/").data
+    assert data["copy_texts"]["demo_title"]
+    assert data["default_currency"] == "EGP"
+    assert data["trial_enabled"] is True and data["trial_default_days"] == 15
+    tenant = TenantFactory()
+    owner = UserFactory(tenant=tenant, role="OWNER")
+    assert login_as(api_client, owner).patch(
+        "/api/v1/platform/branding/", {"copy_texts": {"demo_title": "مخترق"}}, format="json"
+    ).status_code == 403
+    admin = UserFactory(tenant=None, role="OWNER", is_platform_admin=True)
+    c = login_as(APIClient(), admin)
+    r = c.patch("/api/v1/platform/branding/", {
+        "copy_texts": {"demo_title": "اطلب عرض مؤسستك", "auth_login_button": ""},
+        "default_currency": "sar", "trial_default_days": 21, "trial_max_days": 30,
+    }, format="json")
+    assert r.status_code == 200, r.data
+    data = anon.get("/api/v1/platform/branding/").data
+    assert data["copy_texts"]["demo_title"] == "اطلب عرض مؤسستك"
+    assert data["default_currency"] == "SAR" and data["trial_default_days"] == 21
+    for payload in (
+        {"copy_texts": {"unknown_key": "x"}},
+        {"copy_texts": {"demo_title": "<script>alert(1)</script>"}},
+        {"copy_texts": {"nav_home": "x" * 61}},
+        {"default_currency": "SA"},
+        {"trial_default_days": 31, "trial_max_days": 30},
+    ):
+        assert c.patch("/api/v1/platform/branding/", payload, format="json").status_code == 400, payload
+
+
+def test_plan_crud_currency_and_trial_policy(api_client):
+    admin = UserFactory(tenant=None, role="OWNER", is_platform_admin=True)
+    c = login_as(APIClient(), admin)
+    r = c.post("/api/v1/platform/billing/plans/", {
+        "key": "sar-plan", "name": "باقة الريال", "price_monthly": "199.00",
+        "price_yearly": "1990.00", "currency": "sar", "is_active": True,
+        "is_public": True, "features": {"custom_branding": True},
+    }, format="json")
+    assert r.status_code == 201, r.data
+    plan_id = r.data["id"]
+    assert r.data["currency"] == "SAR"
+    r = c.patch(f"/api/v1/platform/billing/plans/{plan_id}/", {"currency": "USD", "price_monthly": "59.00"}, format="json")
+    assert r.status_code == 200 and r.data["currency"] == "USD"
+    assert c.patch(f"/api/v1/platform/billing/plans/{plan_id}/", {"currency": "US"}, format="json").status_code == 400
+    assert c.patch(f"/api/v1/platform/billing/plans/{plan_id}/", {"features": {"api_access": True}}, format="json").status_code == 400
+    assert c.delete(f"/api/v1/platform/billing/plans/{plan_id}/").status_code == 204
+
+    # Disabled trial policy blocks new trials at tenant creation and
+    # subscription assignment; re-enabling with custom defaults works.
+    assert c.patch("/api/v1/platform/branding/", {"trial_enabled": False}, format="json").status_code == 200
+    r = c.post("/api/v1/platform/tenants/", {
+        "tenant_name": "مدرسة التجربة", "owner_email": "trial-owner@example.com",
+        "owner_password": "StrongPass123!", "access_mode": "TRIAL_15", "plan_key": "starter",
+    }, format="json")
+    assert r.status_code == 400, r.data
+    assert c.patch("/api/v1/platform/branding/", {
+        "trial_enabled": True, "trial_default_days": 7, "trial_max_days": 10,
+    }, format="json").status_code == 200
+    r = c.post("/api/v1/platform/tenants/", {
+        "tenant_name": "مدرسة التجربة", "owner_email": "trial-owner@example.com",
+        "owner_password": "StrongPass123!", "access_mode": "TRIAL_CUSTOM",
+        "trial_days": 11, "plan_key": "starter",
+    }, format="json")
+    assert r.status_code == 400, r.data
+    r = c.post("/api/v1/platform/tenants/", {
+        "tenant_name": "مدرسة التجربة", "owner_email": "trial-owner@example.com",
+        "owner_password": "StrongPass123!", "access_mode": "TRIAL_15", "plan_key": "starter",
+    }, format="json")
+    assert r.status_code in (200, 201), r.data
+    from apps.tenants.models import Tenant
+    tenant = Tenant.objects.get(name="مدرسة التجربة")
+    assert tenant.status == Tenant.Status.TRIAL
+    assert tenant.get_settings()["finance_policy"]["currency"] == tenant.subscription.plan.currency
+    # Ending/deleting the trial pauses access and clears trial dates.
+    r = c.patch(f"/api/v1/platform/billing/tenants/{tenant.id}/subscription/", {
+        "plan_key": "starter", "status": "PAUSED",
+    }, format="json")
+    assert r.status_code == 200, r.data
+    tenant.refresh_from_db()
+    assert tenant.status == Tenant.Status.SUSPENDED and tenant.trial_ends_at is None
+    assert tenant.subscription.trial_end is None
+
+
+def test_tenant_finance_currency_setting(api_client):
+    tenant = TenantFactory()
+    owner = UserFactory(tenant=tenant, role="OWNER")
+    c = login_as(api_client, owner)
+    r = c.patch("/api/v1/tenant/settings/", {"finance_policy": {"currency": "sar"}}, format="json")
+    assert r.status_code == 200, r.data
+    assert r.data["finance_policy"]["currency"] == "SAR"
+    assert c.patch("/api/v1/tenant/settings/", {"finance_policy": {"currency": "SA"}}, format="json").status_code == 400
+    teacher = UserFactory(tenant=tenant, role="TEACHER")
+    assert login_as(APIClient(), teacher).patch(
+        "/api/v1/tenant/settings/", {"finance_policy": {"currency": "USD"}}, format="json"
+    ).status_code == 403

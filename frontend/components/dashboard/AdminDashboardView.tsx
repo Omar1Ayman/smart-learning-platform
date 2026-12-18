@@ -67,8 +67,8 @@ export function AdminDashboardView({ name }: { name?: string }) {
   if (isLoading) return (
     <div className="flex flex-col gap-6" aria-busy="true">
       <div className="school-hero">
-        <h1 className="text-2xl font-bold font-display text-white">مرحبًا{name ? `، ${name}` : ""}</h1>
-        <p className="mt-1 text-sm text-white/85">نظرة سريعة على مؤسستك — جارٍ التحميل…</p>
+        <h1 className="text-2xl font-bold font-display text-white">{branding.copy_texts.dashboard_greeting}{name ? `، ${name}` : ""}</h1>
+        <p className="mt-1 text-sm text-white/85">{branding.copy_texts.dashboard_loading_subtitle}</p>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0,1,2,3].map((i)=>(<div key={i} className="card h-28 animate-pulse border-line-strong bg-ink-100" />))}

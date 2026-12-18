@@ -839,6 +839,9 @@ export interface TenantContentPolicy {
   max_file_size_mb: number;
 }
 
+export interface TenantFinancePolicy {
+  currency: string;
+}
 export interface TenantNotificationPolicy {
   email_on_exam_publish: boolean;
   email_on_result: boolean;
@@ -849,6 +852,7 @@ export interface TenantSettings {
   question_policy: TenantQuestionPolicy;
   content_policy: TenantContentPolicy;
   notification_policy: TenantNotificationPolicy;
+  finance_policy: TenantFinancePolicy;
   permissions: TenantPermissions;
 }
 

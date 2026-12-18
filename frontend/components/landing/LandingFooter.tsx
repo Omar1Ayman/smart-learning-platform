@@ -5,14 +5,14 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { PlatformLogo } from "./PlatformLogo";
 
 const PLATFORM_LINKS = [
-  { href: "/about", label: "عن المنصة" },
-  { href: "/#features", label: "المميزات" },
-  { href: "/#roles", label: "تجربة كل دور" },
-  { href: "/#pricing", label: "الباقات والأسعار" },
-  { href: "/#faq", label: "الأسئلة الشائعة" },
-  { href: "/request-demo", label: "اطلب عرضًا توضيحيًا" },
-  { href: "/login", label: "تسجيل الدخول" },
-];
+  { href: "/about", key: "nav_about" },
+  { href: "/#features", key: "nav_features" },
+  { href: "/#roles", key: "roles_eyebrow" },
+  { href: "/#pricing", key: "nav_pricing" },
+  { href: "/#faq", key: "nav_faq" },
+  { href: "/request-demo", key: "nav_demo" },
+  { href: "/login", key: "nav_login" },
+] as const;
 
 export function LandingFooter() {
   const { branding } = usePlatformBranding();
@@ -59,12 +59,12 @@ export function LandingFooter() {
 
         {/* Platform links */}
         <nav aria-label="روابط المنصة">
-          <p className="mb-4 text-sm font-bold">المنصة</p>
+          <p className="mb-4 text-sm font-bold">{branding.copy_texts.footer_platform_heading}</p>
           <ul className="space-y-3 text-sm text-white/70">
             {PLATFORM_LINKS.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="transition-colors hover:text-white">
-                  {l.label}
+                  {branding.copy_texts[l.key]}
                 </Link>
               </li>
             ))}
@@ -73,32 +73,32 @@ export function LandingFooter() {
 
         {/* Legal & support */}
         <nav aria-label="روابط قانونية ودعم">
-          <p className="mb-4 text-sm font-bold">قانوني ودعم</p>
+          <p className="mb-4 text-sm font-bold">{branding.copy_texts.footer_legal_heading}</p>
           <ul className="space-y-3 text-sm text-white/70">
             <li>
               <Link href="/legal/privacy" className="transition-colors hover:text-white">
-                سياسة الخصوصية
+                {branding.copy_texts.footer_privacy}
               </Link>
             </li>
             <li>
               <Link href="/legal/terms" className="transition-colors hover:text-white">
-                شروط الاستخدام
+                {branding.copy_texts.footer_terms}
               </Link>
             </li>
             <li>
               {branding.contact_email ? (
                 <a href={`mailto:${branding.contact_email}`} className="transition-colors hover:text-white">
-                  تواصل معنا
+                  {branding.copy_texts.footer_contact}
                 </a>
               ) : (
                 <Link href="/request-demo" className="transition-colors hover:text-white">
-                  تواصل معنا
+                  {branding.copy_texts.footer_contact}
                 </Link>
               )}
             </li>
             <li>
               <Link href="/forgot-password" className="transition-colors hover:text-white">
-                استعادة كلمة المرور
+                {branding.copy_texts.footer_reset}
               </Link>
             </li>
           </ul>
@@ -108,11 +108,11 @@ export function LandingFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3 sm:px-5 py-6 text-xs text-white/50 sm:flex-row">
           <p>
-            <bdi dir="ltr">© {new Date().getFullYear()}</bdi> {branding.platform_name}. كل الحقوق محفوظة.
+            <bdi dir="ltr">© {new Date().getFullYear()}</bdi> {branding.platform_name}. جميع الحقوق محفوظة.
           </p>
           <p className="flex items-center gap-4">
-            <Link href="/legal/privacy" className="transition-colors hover:text-white">الخصوصية</Link>
-            <Link href="/legal/terms" className="transition-colors hover:text-white">الشروط</Link>
+            <Link href="/legal/privacy" className="transition-colors hover:text-white">{branding.copy_texts.footer_privacy}</Link>
+            <Link href="/legal/terms" className="transition-colors hover:text-white">{branding.copy_texts.footer_terms}</Link>
           </p>
         </div>
       </div>

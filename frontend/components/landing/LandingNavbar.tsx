@@ -10,13 +10,13 @@ import { useAuthStore } from "@/lib/auth/store";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 const LINKS = [
-  { href: "/about", label: "عن المنصة" },
-  { href: "/#tour", label: "جولة داخل المنصة" },
-  { href: "/#features", label: "المميزات" },
-  { href: "/#how-it-works", label: "كيف تعمل" },
-  { href: "/#pricing", label: "الأسعار" },
-  { href: "/#faq", label: "الأسئلة الشائعة" },
-];
+  { href: "/about", key: "nav_about" },
+  { href: "/#tour", key: "nav_tour" },
+  { href: "/#features", key: "nav_features" },
+  { href: "/#how-it-works", key: "nav_how" },
+  { href: "/#pricing", key: "nav_pricing" },
+  { href: "/#faq", key: "nav_faq" },
+] as const;
 
 export function LandingNavbar() {
   const router = useRouter();
@@ -60,7 +60,7 @@ export function LandingNavbar() {
               href={l.href} 
               className="text-sm font-medium text-ink-700 hover:text-ink transition-colors"
             >
-              {l.label}
+              {branding.copy_texts[l.key]}
             </Link>
           ))}
         </nav>
@@ -72,14 +72,14 @@ export function LandingNavbar() {
               href="/login"
               className="hidden text-sm font-medium text-ink-700 hover:text-ink md:inline-block"
             >
-              تسجيل الدخول
+              {branding.copy_texts.nav_login}
             </Link>
           )}
           <Link
             href="/request-demo"
             className="hidden min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold text-white transition-transform active:scale-95 sm:inline-flex" style={{ background: branding.primary_color }}
           >
-            اطلب عرضًا
+            {branding.copy_texts.nav_demo}
           </Link>
           <button
             type="button"
@@ -106,7 +106,7 @@ export function LandingNavbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
               >
-                {link.label}
+                {branding.copy_texts[link.key]}
               </Link>
             ))}
             <Link
@@ -114,7 +114,7 @@ export function LandingNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
             >
-              اطلب عرضًا توضيحيًا
+              {branding.copy_texts.nav_demo}
             </Link>
             {status === "anonymous" && (
               <Link
@@ -122,7 +122,7 @@ export function LandingNavbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
               >
-                تسجيل الدخول
+                {branding.copy_texts.nav_login}
               </Link>
             )}
           </div>

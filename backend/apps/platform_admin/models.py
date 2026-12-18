@@ -1,6 +1,7 @@
 from django.db import models
 
 
+
 def default_announcements():
     return [
         {"title": "اجتماع أولياء الأمور", "detail": "الخميس القادم · ٥ مساءً"},
@@ -39,7 +40,7 @@ def default_about_sections():
         },
         {
             "title": "الاشتراك والأسعار",
-            "body": "باقتان مدفوعتان: الأساسية ٤٩٩ جنيهًا شهريًا، والاحترافية ٩٩٩ جنيهًا شهريًا. لا توجد باقة مجانية ولا تسجيل ذاتي؛ الانضمام يبدأ دائمًا بطلب عرض يراجعه صاحب المنصة. الأسعار الحالية وتفاصيل كل باقة معروضة في قسم الأسعار بالصفحة الرئيسية.",
+            "body": "الباقات مدفوعة، ولا توجد باقة مجانية ولا تسجيل ذاتي؛ يبدأ الانضمام دائمًا بطلب عرض يراجعه صاحب المنصة. الأسعار الحالية وحدود كل باقة ومزاياها معروضة في قسم الباقات والأسعار بالصفحة الرئيسية، لأن صاحب المنصة يستطيع تحديثها من لوحته.",
         },
         {
             "title": "الأمان وعزل البيانات",
@@ -61,17 +62,17 @@ class PlatformBranding(models.Model):
     hero_cta_label = models.CharField(max_length=60, default="اطلب عرضًا توضيحيًا")
     hero_secondary_label = models.CharField(max_length=60, default="جولة داخل المنصة")
     dashboard_welcome = models.CharField(max_length=120, default="مرحبًا بك في لوحة التحكم")
-    dashboard_subtitle = models.CharField(max_length=240, default="إدارة مدرستك أصبحت أسهل وأذكى — كل ما تحتاجه في مكان واحد.")
-    institution_title = models.CharField(max_length=140, default="مناسبة لجميع أنواع المؤسسات التعليمية")
-    institution_subtitle = models.CharField(max_length=320, blank=True, default="نفس النظام المنظم، بهوية وصلاحيات تناسب حجمك وطريقة عملك.")
+    dashboard_subtitle = models.CharField(max_length=240, default="متابعة مؤسستك اليومية من لوحة واحدة واضحة.")
+    institution_title = models.CharField(max_length=140, default="للمدارس والمراكز والمؤسسات التعليمية")
+    institution_subtitle = models.CharField(max_length=320, blank=True, default="نظام واحد منظم، بهوية وصلاحيات تناسب حجم مؤسستك وطريقة عملها.")
     institution_cards = models.JSONField(default=list, blank=True)
     benefits = models.JSONField(default=list, blank=True)
-    final_cta_title = models.CharField(max_length=140, default="جاهز ترى مدرستك منظمة؟")
-    final_cta_subtitle = models.CharField(max_length=320, blank=True, default="اطلب عرضًا توضيحيًا وسنراجع احتياج مؤسستك والباقة المناسبة معك.")
+    final_cta_title = models.CharField(max_length=140, default="هل تريد رؤية المنصة على بيانات مؤسستك؟")
+    final_cta_subtitle = models.CharField(max_length=320, blank=True, default="اطلب عرضًا توضيحيًا، وسيراجع صاحب المنصة احتياج مؤسستك والباقة المناسبة قبل أي التزام.")
     final_cta_label = models.CharField(max_length=60, default="اطلب عرضًا توضيحيًا")
     footer_text = models.CharField(max_length=320, blank=True, default="منصة عربية لإدارة المدارس والمراكز التعليمية — منظمة لكل دور، من صاحب المدرسة إلى ولي الأمر.")
     social_links = models.JSONField(default=list, blank=True)
-    pricing_title = models.CharField(max_length=140, default="أسعار واضحة، بدون مفاجآت")
+    pricing_title = models.CharField(max_length=140, default="باقات وأسعار واضحة")
     pricing_subtitle = models.CharField(max_length=400, blank=True, default="باقات مدفوعة للمؤسسات التعليمية — لا توجد باقة مجانية أو تسجيل ذاتي. اختر الباقة واطلب عرضًا توضيحيًا.")
     pricing_note = models.CharField(max_length=240, blank=True, default="")
     hero_eyebrow = models.CharField(max_length=80, default="منصة عربية للمدارس والمراكز التعليمية")
@@ -101,10 +102,19 @@ class PlatformBranding(models.Model):
             "والجدول والحضور والامتحانات والرسوم والإعلانات — منظمة بوضوح لكل دور، "
             "من صاحب المدرسة إلى ولي الأمر.\n\n"
             "صُممت لتكون بسيطة على الجوال أولًا: الطالب يدخل بكود طالب، والمعلم وولي "
-            "الأمر برقم الجوال، فلا يحتاج أحد إلى بريد إلكتروني ليبدأ."
+            "الأمر برقم الجوال، فلا يحتاج الطالب أو المعلم أو ولي الأمر إلى بريد إلكتروني لتسجيل الدخول."
         ),
     )
     about_sections = models.JSONField(default=default_about_sections, blank=True)
+    # Owner-editable plain-text interface copy; see copy_texts.py allowlist.
+    copy_texts = models.JSONField(default=dict, blank=True)
+    # Commercial defaults controlled by the platform owner. Each plan
+    # still carries its own currency; this is only the starting value
+    # for a newly created plan.
+    default_currency = models.CharField(max_length=3, default="EGP")
+    trial_enabled = models.BooleanField(default=True)
+    trial_default_days = models.PositiveSmallIntegerField(default=15)
+    trial_max_days = models.PositiveSmallIntegerField(default=365)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

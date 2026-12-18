@@ -47,7 +47,7 @@ export default function LoginTwoFactorPage() {
           (me.is_platform_admin ? "/platform" : "/dashboard"),
       );
     },
-    onError: (err) => toastError(err, "الرمز غير صحيح."),
+    onError: (err) => toastError(err, "الرمز غير صحيح أو منتهي الصلاحية."),
   });
 
   if (!pendingToken) return null;
@@ -61,20 +61,20 @@ export default function LoginTwoFactorPage() {
         </Link>
         <div className="mx-auto w-full max-w-md">
           <ShieldCheck size={40} aria-hidden="true" />
-          <h2 className="mt-4 font-display text-4xl font-bold leading-tight">طبقة حماية إضافية لحسابك.</h2>
-          <p className="mt-4 leading-8 text-white/80">حتى لو عرف أحدهم كلمة المرور، لن يدخل دون رمز تطبيق المصادقة أو رمز استرداد محفوظ لديك.</p>
+          <h2 className="mt-4 font-display text-4xl font-bold leading-tight">{branding.copy_texts.auth_twofa_title}</h2>
+          <p className="mt-4 leading-8 text-white/80">{branding.copy_texts.auth_twofa_subtitle}</p>
         </div>
-        <p className="text-sm text-white/70">اتصال مشفر عبر HTTPS وصلاحيات حسب الدور</p>
+        <p className="text-sm text-white/70">اتصال عبر HTTPS وصلاحيات بحسب الدور</p>
       </aside>
       <div className="flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
-        <MobileBenefits items={["رمز من تطبيق المصادقة يتجدد كل 30 ثانية", "رموز استرداد بديلة عند فقدان الهاتف"]} />
+        <MobileBenefits items={["رمز تطبيق المصادقة يتجدد دوريًا", "رموز الاسترداد بديل عند فقدان الهاتف"]} />
       <div className="card w-full p-8">
-        <h1 className="font-display text-xl font-bold text-ink">التحقق بخطوتين</h1>
+        <h1 className="font-display text-xl font-bold text-ink">{branding.copy_texts.auth_twofa_title}</h1>
         <p className="mt-1 text-sm text-ink-400">
           {useRecovery
             ? "أدخل أحد رموز الاسترداد التي حفظتها عند الإعداد"
-            : "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة"}
+            : "أدخل الرمز المكوّن من ٦ أرقام من تطبيق المصادقة"}
         </p>
 
         <form
@@ -86,7 +86,7 @@ export default function LoginTwoFactorPage() {
           className="mt-6 flex flex-col gap-4"
           noValidate
         >
-            <FormHint className="sm:col-span-full">بعد إدخال الرمز الصحيح ستكمل تسجيل الدخول وتنتقل إلى لوحة التحكم الخاصة بحسابك.</FormHint>
+            <FormHint className="sm:col-span-full">بعد إدخال الرمز الصحيح ستكمل تسجيل الدخول وتنتقل إلى اللوحة الخاصة بدورك.</FormHint>
           {useRecovery ? (
             <Input
               label="رمز الاسترداد"
@@ -112,7 +112,7 @@ export default function LoginTwoFactorPage() {
             disabled={mutation.isPending || code.length < 6}
             className="w-full"
           >
-            {mutation.isPending ? "جارٍ التحقق..." : "تحقق"}
+            {mutation.isPending ? "جارٍ التحقق…" : branding.copy_texts.auth_twofa_button}
           </Button>
 
           <button
@@ -123,11 +123,11 @@ export default function LoginTwoFactorPage() {
             }}
             className="text-xs text-ink-400 hover:text-ink"
           >
-            {useRecovery ? "→ استخدام رمز التطبيق" : "استخدام رمز استرداد بدلًا من ذلك"}
+            {useRecovery ? "استخدام رمز تطبيق المصادقة" : "استخدام رمز استرداد بدلًا من ذلك"}
           </button>
 
           <Link href="/login" className="text-center text-xs text-ink-400 hover:text-ink">
-            → العودة لتسجيل الدخول
+            العودة إلى تسجيل الدخول
           </Link>
         </form>
       </div>

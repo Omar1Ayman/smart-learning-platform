@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatMoney } from "@/lib/utils/currency";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -28,7 +29,7 @@ function planSummary(d: DemoRequest): string | null {
   const price = yearly ? d.desired_price_yearly : d.desired_price_monthly;
   const priceText =
     price !== null && Number(price) > 0
-      ? ` — ${Number(price).toLocaleString("ar-EG")} ${d.desired_currency}/${yearly ? "سنة" : "شهر"}`
+      ? ` — ${formatMoney(price, d.desired_currency)}/${yearly ? "سنة" : "شهر"}`
       : price !== null
         ? ""
         : "";

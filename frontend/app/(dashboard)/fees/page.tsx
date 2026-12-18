@@ -18,6 +18,7 @@ import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
 import { userDisplayName } from "@/lib/utils/identity";
+import { formatMoney } from "@/lib/utils/currency";
 
 const LABEL: Record<string, [string, string]> = {
   PAID: ["مدفوع", "bg-success/10 text-success"],
@@ -26,14 +27,11 @@ const LABEL: Record<string, [string, string]> = {
   OVERDUE: ["متأخر", "bg-danger/10 text-danger"],
 };
 
-// No per-tenant currency is exposed by the API yet; fees are billed in EGP
-// (the platform default). Latin digits keep amounts scannable next to dates.
-const CURRENCY = "EGP";
-const money = (v: string | number) =>
-  new Intl.NumberFormat("ar-EG-u-nu-latn", {
-    style: "currency", currency: CURRENCY,
-    minimumFractionDigits: 2, maximumFractionDigits: 2,
-  }).format(Number(v) || 0);
+// Every amount carries the institution currency from the API
+// (owner/admin change it in institution settings). Latin digits keep
+// amounts scannable next to dates.
+const money = (v: string | number, currency: string) =>
+  formatMoney(v, currency, { decimals: 2, latinDigits: true });
 const METHOD_LABEL: Record<string, string> = {
   CASH: "نقدًا", BANK: "تحويل بنكي", OTHER: "أخرى",
 };
@@ -129,7 +127,7 @@ export default function FeesPage() {
     >
       {sum.data && (
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[["المطلوب", money(sum.data.billed)], ["المحصّل", money(sum.data.collected)], ["المتبقي", money(sum.data.outstanding)],
+          {[["المطلوب", money(sum.data.billed, sum.data.currency)], ["المحصّل", money(sum.data.collected, sum.data.currency)], ["المتبقي", money(sum.data.outstanding, sum.data.currency)],
             ["نسبة التحصيل", sum.data.collection_rate === null ? "-" : `${sum.data.collection_rate}%`]].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-line bg-paper-elevated p-3">
               <div className="text-xs text-ink-500">{k}</div>
@@ -224,9 +222,9 @@ export default function FeesPage() {
               <Badge s={r.status} />
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المبلغ</dt><dd className="mt-1 font-bold text-ink">{money(r.net_amount ?? r.amount)}</dd></div>
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink">{money(r.paid)}</dd></div>
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المتبقي</dt><dd className="mt-1 font-bold text-ink">{money(r.remaining)}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المبلغ</dt><dd className="mt-1 font-bold text-ink">{money(r.net_amount ?? r.amount, r.currency)}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink">{money(r.paid, r.currency)}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المتبقي</dt><dd className="mt-1 font-bold text-ink">{money(r.remaining, r.currency)}</dd></div>
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink">{new Date(r.due_date).toLocaleDateString("ar-EG")}</dd></div>
             </dl>
             {!readOnly && r.status !== "PAID" && (
@@ -268,8 +266,8 @@ export default function FeesPage() {
                   <Button size="sm" variant="ghost" onClick={() => setInvoiceId(r.id)}>
                     {readOnly ? "عرض الفاتورة وطريقة السداد" : "الفاتورة"}
                   </Button></td>
-                <td className="p-2">{money(r.net_amount ?? r.amount)}</td><td className="p-2">{money(r.paid)}</td>
-                <td className="p-2 font-semibold">{money(r.remaining)}</td>
+                <td className="p-2">{money(r.net_amount ?? r.amount, r.currency)}</td><td className="p-2">{money(r.paid, r.currency)}</td>
+                <td className="p-2 font-semibold">{money(r.remaining, r.currency)}</td>
                 <td className="p-2">{new Date(r.due_date).toLocaleDateString("ar-EG")}</td><td className="p-2"><Badge s={r.status} /></td>
                 {!readOnly && (
                   <td className="p-2">
@@ -360,7 +358,7 @@ export default function FeesPage() {
                     ["المستحق", invoice.data.net_amount], ["المدفوع", invoice.data.paid],
                     ["المتبقي", invoice.data.remaining]].map(([k, v]) => (
                     <div key={k} className="rounded-lg bg-paper-muted p-2">
-                      <dt className="text-ink-500">{k}</dt><dd className="font-bold">{money(v)}</dd>
+                      <dt className="text-ink-500">{k}</dt><dd className="font-bold">{money(v, invoice.data.currency)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -373,7 +371,7 @@ export default function FeesPage() {
                   Number(invoice.data.remaining) > 0 ? (
                     <div className="invoice-no-print mt-4 rounded-xl border border-accent/50 bg-accent/10 p-3 text-sm">
                       <b>طريقة السداد:</b> لا يوجد دفع إلكتروني داخل المنصة حاليًا. سدّد المبلغ
-                      المتبقي ({money(invoice.data.remaining)}) لدى إدارة المدرسة نقدًا أو بتحويل
+                      المتبقي ({money(invoice.data.remaining, invoice.data.currency)}) لدى إدارة المدرسة نقدًا أو بتحويل
                       بنكي، واذكر رقم الفاتورة <b dir="ltr">{invoice.data.invoice_number}</b> واسم
                       الطالب، وسيظهر إيصال الدفع هنا فور تسجيله.
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -402,7 +400,7 @@ export default function FeesPage() {
                     <ul className="mt-1 space-y-1">
                       {invoice.data.payments.map((payRow) => (
                         <li key={payRow.id} className="rounded-lg bg-paper-muted p-2">
-                          إيصال <span dir="ltr">{payRow.receipt_number}</span> · {money(payRow.amount)} ·{" "}
+                          إيصال <span dir="ltr">{payRow.receipt_number}</span> · {money(payRow.amount, invoice.data.currency)} ·{" "}
                           {new Date(payRow.paid_on).toLocaleDateString("ar-EG")} · {methodLabel(payRow.method)}
                           {payRow.reference ? ` · مرجع: ${payRow.reference}` : ""}
                         </li>
@@ -417,9 +415,9 @@ export default function FeesPage() {
                     <ul className="mt-1 space-y-1">
                       {invoice.data.installments.map((i) => (
                         <li key={i.id} className="rounded-lg bg-paper-muted p-2">
-                          القسط {i.sequence}: {money(i.amount)} — استحقاق{" "}
+                          القسط {i.sequence}: {money(i.amount, invoice.data.currency)} — استحقاق{" "}
                           {new Date(i.due_date).toLocaleDateString("ar-EG")} — {LABEL[i.status]?.[0] ?? "غير معروف"}
-                          {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining)})` : ""}
+                          {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining, invoice.data.currency)})` : ""}
                         </li>
                       ))}
                     </ul>
