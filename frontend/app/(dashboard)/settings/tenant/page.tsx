@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -68,6 +70,7 @@ const PERMISSION_GROUPS: {
 ];
 
 export default function TenantSettingsPage() {
+  const { branding: platformBranding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
 
@@ -184,9 +187,9 @@ export default function TenantSettingsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-ink">إعدادات المؤسسة</h1>
+          <h1 className="text-2xl font-bold font-display text-ink">{platformBranding.copy_texts.settings_title}</h1>
           <p className="mt-1 text-sm text-ink-400">
-            إدارة سياسات الامتحانات والأسئلة والمحتوى والرسوم والهوية البصرية.
+            {platformBranding.copy_texts.settings_subtitle}
           </p>
         </div>
         <span

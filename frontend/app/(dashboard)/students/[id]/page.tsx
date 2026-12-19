@@ -268,7 +268,7 @@ export default function StudentDetailPage({
           <>
             {canWrite && data && (
               <Link href={`/students/${id}/card`}>
-                <Button variant="secondary">🎫 البطاقة</Button>
+                <Button variant="secondary">البطاقة</Button>
               </Link>
             )}
             {canWrite && data && (

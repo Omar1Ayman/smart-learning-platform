@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -21,6 +23,7 @@ const FILTERS: { key: "ALL" | PlatformTenantStatus; label: string }[] = [
 ];
 
 export default function PlatformTenantsPage() {
+  const { branding } = usePlatformBranding();
   const [filter, setFilter] = useState<"ALL" | PlatformTenantStatus>("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -39,9 +42,9 @@ export default function PlatformTenantsPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink">المؤسسات</h1>
+          <h1 className="font-display text-2xl font-bold text-ink">{branding.copy_texts.platform_tenants_page_title}</h1>
           <p className="mt-1 text-sm text-ink-400">
-            {data?.count ?? 0} مؤسسة مسجّلة
+            {branding.copy_texts.platform_tenants_page_subtitle} · {data?.count ?? 0} مؤسسة مسجّلة
           </p>
         </div>
         <Link href="/platform/tenants/new">

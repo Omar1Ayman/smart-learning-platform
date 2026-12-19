@@ -14,6 +14,7 @@ import {
 import { listGroups } from "@/lib/api/groups";
 import { useAuthStore } from "@/lib/auth/store";
 import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import type { AttendanceSessionStatus } from "@/types";
 
@@ -49,6 +50,7 @@ const isStaleOpen = (date: string, status: string) =>
   status === "OPEN" && date < localDateKey();
 
 export default function AttendancePage() {
+  const { branding } = usePlatformBranding();
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = useCanWrite();
   const isStaff = role === "OWNER" || role === "ADMIN" || role === "TEACHER";
@@ -89,7 +91,7 @@ export default function AttendancePage() {
   if (!isStaff) {
     return (
       <PageShell
-        title="الحضور والغياب"
+        title={branding.copy_texts.attendance_title}
         isError
         errorMessage="هذا القسم متاح فقط لفريق العمل (مالك/مسؤول/معلم)."
         isEmpty={false}
@@ -108,9 +110,9 @@ export default function AttendancePage() {
   return (
     <>
       <PageShell
-        title="الحضور والغياب"
+        title={branding.copy_texts.attendance_title}
         description={
-          total > 0 ? `${total} جلسة` : "سجّل حضور طلابك بمسح QR أو يدويًا"
+          total > 0 ? `${total} جلسة · ${branding.copy_texts.attendance_subtitle}` : branding.copy_texts.attendance_subtitle
         }
         isLoading={q.isLoading}
         isError={q.isError}

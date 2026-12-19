@@ -8,6 +8,7 @@ import { RoleOnboarding } from "@/components/dashboard/RoleOnboarding";
 import { PageShell } from "@/components/ui/PageShell";
 import { listMyChildren, RELATIONSHIP_LABEL } from "@/lib/api/parent";
 import { listNotifications } from "@/lib/api/notifications";
+import { AlertTriangle, Bell, Users } from "lucide-react";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Notification, ParentChildSummary } from "@/types";
 import { userDisplayName, userInitial } from "@/lib/utils/identity";
@@ -15,15 +16,16 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 export default function ParentHomePage() {
   const parentName = useAuthStore((s) => s.user?.first_name);
+  const userId = useAuthStore((s) => s.user?.id);
   const { branding } = usePlatformBranding();
 
   const childrenQ = useQuery({
-    queryKey: ["parent", "children"],
+    queryKey: ["parent", userId, "children"],
     queryFn: listMyChildren,
   });
 
   const notificationsQ = useQuery({
-    queryKey: ["parent", "notifications", "recent"],
+    queryKey: ["parent", userId, "notifications", "recent"],
     queryFn: () => listNotifications({ page: 1 }),
   });
 
@@ -46,9 +48,9 @@ export default function ParentHomePage() {
         onRetry={() => childrenQ.refetch()}
         loadingVariant="cards"
         isEmpty={children.length === 0}
-        emptyIcon="👨‍👩‍👧"
-        emptyTitle="لم يتم ربط أي طالب بحسابك بعد"
-        emptyDescription="تواصل مع إدارة المؤسسة لربط حسابك بأبنائك."
+        emptyIcon={<Users size={28} aria-hidden="true" />}
+        emptyTitle={branding.copy_texts.dashboard_parent_empty_title}
+        emptyDescription={branding.copy_texts.dashboard_parent_empty_text}
       >
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {children.map((c) => (
@@ -63,8 +65,8 @@ export default function ParentHomePage() {
       {recentNotifications.length > 0 && (
         <section className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-line bg-gradient-to-l from-info/10 to-transparent px-5 py-3">
-            <h2 className="font-display text-base font-bold text-ink">
-              🔔 آخر الإشعارات
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+              <Bell size={18} aria-hidden="true" /> {branding.copy_texts.dashboard_parent_notifications_title}
             </h2>
             <ButtonLink href="/notifications" variant="ghost" size="sm">
               الكل
@@ -191,7 +193,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
           </p>
           <p className="mt-1 text-[10px] text-ink-400">
             {child.total_attempts > 0
-              ? `من ${child.total_attempts} اختبار مصحح`
+              ? `من ${child.total_attempts} امتحان مصحح`
               : "لا توجد نتائج مصححة"}
           </p>
         </div>
@@ -211,7 +213,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
 
 function NotificationRow({ notification }: { notification: Notification }) {
   const isAbsence = notification.type === "ABSENCE_ALERT";
-  const icon = isAbsence ? "⚠️" : "🔔";
+  const Icon = isAbsence ? AlertTriangle : Bell;
   const bg = isAbsence ? "bg-danger/10" : "bg-ink-50";
 
   return (
@@ -225,7 +227,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base ${bg}`}
         >
-          {icon}
+          <Icon size={17} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
           <p

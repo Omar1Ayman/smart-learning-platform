@@ -2,7 +2,7 @@ import {
   AlertTriangle, Apple, BarChart3, Bell, BookOpen, Building2, Calendar, Camera, CheckCircle2, ClipboardList,
   FileText, Flag, GraduationCap, Inbox, Laptop, Link2, Lock, Mail, Notebook, Package, PenLine, Printer,
   RefreshCw, School, Search, Settings, Shield, Sparkles, Target, Ticket, UserRound, Users, XCircle, Database,
-  Smartphone, KeyRound, Rocket, Wrench, Lightbulb, Save, Star, Moon, Shuffle, Clock, Info, Monitor, type LucideIcon,
+  Smartphone, Tablet, Globe, KeyRound, Rocket, Wrench, Lightbulb, Save, Star, Moon, Shuffle, Clock, Info, Monitor, Megaphone, MessageCircle, Wallet, type LucideIcon,
 } from "lucide-react";
 
 /** Emoji strings used as `icon` props across the app, mapped to SVG icons so they render on every device. */
@@ -17,6 +17,7 @@ const MAP: Record<string, LucideIcon> = {
   "🛡": Shield, "💤": Moon, "🔗": Link2, "🍎": Apple, "📓": Notebook, "🎨": Sparkles, "👁": Search,
   "⏰": Clock, "ℹ️": Info, "ℹ": Info, "🖥️": Monitor, "🖥": Monitor,
   "👨‍👩‍👧": Users, "👨‍🏫": GraduationCap, "👧": UserRound,
+  "📥": Inbox, "📟": Tablet, "🌐": Globe, "⏳": Clock, "📢": Megaphone, "💰": Wallet, "💬": MessageCircle,
 };
 
 export function Glyph({ name, size = 24, className = "" }: { name?: string; size?: number; className?: string }) {

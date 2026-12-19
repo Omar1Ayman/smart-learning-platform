@@ -373,6 +373,22 @@ def manual_mark(
     if session.status == AttendanceSession.Status.CANCELLED:
         raise ValidationError("لا يمكن تعديل حضور جلسة ملغاة.")
 
+    # A fresh record may only be created for a student actively enrolled
+    # in this session's group (scan-card already enforced this; manual
+    # and bulk marking did not, so any tenant student could be marked
+    # into any session). Correcting an existing record stays allowed
+    # even after a transfer, so history remains fixable.
+    if not AttendanceRecord.objects.for_tenant(session.tenant).filter(
+        session=session, student=student
+    ).exists():
+        enrolled = Enrollment.objects.for_tenant(session.tenant).filter(
+            student=student,
+            group=session.group,
+            status=Enrollment.Status.ACTIVE,
+        ).exists()
+        if not enrolled:
+            raise ValidationError("الطالب غير مسجل في مجموعة هذه الجلسة.")
+
     record, created = AttendanceRecord.objects.get_or_create(
         tenant=session.tenant,
         session=session,

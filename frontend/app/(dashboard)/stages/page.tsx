@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ResourcePage } from "@/components/common/ResourcePage";
@@ -20,13 +22,15 @@ interface StageRow {
 }
 
 export default function StagesPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ["stages"] });
 
   return (
     <ResourcePage<StageRow, StageFormValues>
-      title="المراحل الدراسية"
+      title={branding.copy_texts.structure_stages_title}
+      description={branding.copy_texts.structure_stages_subtitle}
       queryKey={["stages"]}
       queryFn={listStages}
       columns={[

@@ -60,7 +60,7 @@ class User(AbstractUser):
 
     # ---- 2FA ----
     two_factor_enabled = models.BooleanField(default=False)
-    two_factor_secret = models.CharField(max_length=64, blank=True, default="")
+    two_factor_secret = models.CharField(max_length=255, blank=True, default="")
     two_factor_recovery_codes = models.JSONField(
         default=list,
         blank=True,

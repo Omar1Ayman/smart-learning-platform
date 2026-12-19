@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/auth/store";
 import { useActiveYearStore } from "@/lib/hooks/useActiveYear";
@@ -21,7 +22,7 @@ export function YearReadOnlyBanner() {
   if (!activeYearId) {
     return (
       <div className="mb-4 flex items-start gap-3 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3">
-        <span className="text-lg">📅</span>
+        <Glyph name="📅" size={18} />
         <div className="flex-1">
           <p className="text-sm font-bold text-ink">لم تختر السنة الدراسية</p>
           <p className="mt-0.5 text-xs text-ink">
@@ -42,7 +43,7 @@ export function YearReadOnlyBanner() {
   if (activeYearStatus === "ARCHIVED") {
     return (
       <div className="mb-4 flex items-start gap-3 rounded-lg border border-ink/30 bg-paper-muted px-4 py-3">
-        <span className="text-lg">📦</span>
+        <Glyph name="📦" size={18} />
         <div className="flex-1">
           <p className="text-sm font-bold text-ink">
             {activeYearName} — للقراءة فقط

@@ -92,6 +92,16 @@ export async function publishAssessment(id: string) {
   return data;
 }
 
+export async function closeAssessment(id: string) {
+  const { data } = await apiClient.post<StaffAssessment>(`/assessments/${id}/close/`);
+  return data;
+}
+
+export async function archiveAssessment(id: string) {
+  const { data } = await apiClient.post<StaffAssessment>(`/assessments/${id}/archive/`);
+  return data;
+}
+
 export async function duplicateAssessment(id: string) {
   const { data } = await apiClient.post<StaffAssessment>(
     `/assessments/${id}/duplicate/`

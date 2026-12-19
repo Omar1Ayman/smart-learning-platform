@@ -3,7 +3,20 @@
 from rest_framework import serializers
 
 
-class ExamPolicySerializer(serializers.Serializer):
+class StrictSerializer(serializers.Serializer):
+    """Reject unknown keys instead of silently reporting success."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            unknown = set(data) - set(self.fields)
+            if unknown:
+                raise serializers.ValidationError(
+                    {key: "إعداد غير معروف." for key in sorted(unknown)}
+                )
+        return super().to_internal_value(data)
+
+
+class ExamPolicySerializer(StrictSerializer):
     allow_retakes = serializers.BooleanField(default=True)
     max_attempts_default = serializers.IntegerField(min_value=1, max_value=20, default=2)
     force_fullscreen = serializers.BooleanField(default=False)
@@ -14,22 +27,22 @@ class ExamPolicySerializer(serializers.Serializer):
     shuffle_options_default = serializers.BooleanField(default=False)
 
 
-class QuestionPolicySerializer(serializers.Serializer):
+class QuestionPolicySerializer(StrictSerializer):
     require_review = serializers.BooleanField(default=True)
     owners_can_self_approve = serializers.BooleanField(default=True)
 
 
-class ContentPolicySerializer(serializers.Serializer):
+class ContentPolicySerializer(StrictSerializer):
     teachers_can_edit_others_content = serializers.BooleanField(default=False)
     max_file_size_mb = serializers.IntegerField(min_value=1, max_value=500, default=50)
 
 
-class NotificationPolicySerializer(serializers.Serializer):
+class NotificationPolicySerializer(StrictSerializer):
     email_on_exam_publish = serializers.BooleanField(default=True)
     email_on_result = serializers.BooleanField(default=True)
 
 
-class PermissionsSerializer(serializers.Serializer):
+class PermissionsSerializer(StrictSerializer):
     """Wave 35 — Granular permission toggles per role."""
 
     # Teacher
@@ -57,7 +70,7 @@ class PermissionsSerializer(serializers.Serializer):
     enable_bulk_import = serializers.BooleanField(default=True)
 
 
-class FinancePolicySerializer(serializers.Serializer):
+class FinancePolicySerializer(StrictSerializer):
     currency = serializers.CharField(max_length=3, default="EGP")
 
     def validate_currency(self, value):
@@ -68,7 +81,7 @@ class FinancePolicySerializer(serializers.Serializer):
         return value
 
 
-class TenantSettingsSerializer(serializers.Serializer):
+class TenantSettingsSerializer(StrictSerializer):
     """PATCH accepts any subset — missing keys keep their existing value."""
 
     exam_policy = ExamPolicySerializer(required=False)
@@ -90,7 +103,7 @@ class TenantSettingsSerializer(serializers.Serializer):
         return instance
 
 
-class TenantBrandingSerializer(serializers.Serializer):
+class TenantBrandingSerializer(StrictSerializer):
     # 🆕 Wave 35 — name is now editable
     name = serializers.CharField(max_length=255, required=False)
     primary_color = serializers.CharField(max_length=7, required=False)
@@ -121,17 +134,17 @@ class TenantBrandingSerializer(serializers.Serializer):
         return value
 
 
-class _AnnouncementSerializer(serializers.Serializer):
+class _AnnouncementSerializer(StrictSerializer):
     title = serializers.CharField(max_length=80)
     detail = serializers.CharField(max_length=160, allow_blank=True, required=False, default="")
 
 
-class _StaffSerializer(serializers.Serializer):
+class _StaffSerializer(StrictSerializer):
     name = serializers.CharField(max_length=80)
     role = serializers.CharField(max_length=80, allow_blank=True, required=False, default="")
 
 
-class PublicSiteSerializer(serializers.Serializer):
+class PublicSiteSerializer(StrictSerializer):
     """What a school chooses to show on its public page. Nothing is shown unless
     `enabled` is true, and staff names are only those typed here (never read from users)."""
 

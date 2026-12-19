@@ -39,7 +39,7 @@ function createAdminNavigation(canViewReports: boolean): NavGroup[] {
       label: "الهيكل الدراسي",
       items: [
         { href: "/academic-years", label: "السنوات الدراسية", icon: <Award size={16} /> },
-        { href: "/terms", label: "الترمات", icon: <Calendar size={16} /> },
+        { href: "/terms", label: "الفصول الدراسية", icon: <Calendar size={16} /> },
         { href: "/stages", label: "المراحل", icon: <GraduationCap size={16} /> },
         { href: "/grades", label: "الصفوف", icon: <GraduationCap size={16} /> },
         { href: "/subjects", label: "المواد", icon: <Book size={16} /> },
@@ -75,8 +75,13 @@ function createAdminNavigation(canViewReports: boolean): NavGroup[] {
     {
       label: "إعدادات النظام",
       items: [
+        { href: "/settings/tenant", label: "إعدادات المؤسسة", icon: <Settings size={16} /> },
+        { href: "/settings/data", label: "إدارة البيانات", icon: <Upload size={16} /> },
+        { href: "/settings/audit", label: "سجل الأحداث", icon: <FileText size={16} /> },
         { href: "/subscription", label: "الاشتراك والباقة", icon: <Award size={16} /> },
+        { href: "/settings/profile", label: "الملف الشخصي", icon: <User size={16} /> },
         { href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> },
+        { href: "/settings/sessions", label: "الجلسات", icon: <Settings size={16} /> },
       ],
     },
   ];
@@ -111,7 +116,11 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     },
     {
       label: "إعدادات الحساب",
-      items: [{ href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> }],
+      items: [
+        { href: "/settings/profile", label: "الملف الشخصي", icon: <User size={16} /> },
+        { href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> },
+        { href: "/settings/sessions", label: "الجلسات", icon: <Settings size={16} /> },
+      ],
     },
   ],
 
@@ -134,6 +143,14 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       label: "النظام",
       items: [{ href: "/notifications", label: "الإشعارات", icon: <Bell size={16} /> }],
     },
+    {
+      label: "إعدادات الحساب",
+      items: [
+        { href: "/settings/profile", label: "الملف الشخصي", icon: <User size={16} /> },
+        { href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> },
+        { href: "/settings/sessions", label: "الجلسات", icon: <Settings size={16} /> },
+      ],
+    },
   ],
 
   PARENT: [
@@ -143,6 +160,7 @@ const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "إعدادات الحساب",
       items: [
+        { href: "/settings/profile", label: "الملف الشخصي", icon: <User size={16} /> },
         { href: "/settings/security", label: "الأمان", icon: <Shield size={16} /> },
         { href: "/settings/sessions", label: "الجلسات", icon: <Settings size={16} /> },
       ],
@@ -231,8 +249,7 @@ export function Sidebar() {
                     <span className="flex-1 font-medium truncate">{item.label}</span>
                     {blocked && (
                       <span className="text-xs opacity-60" title="أكمل الخطوات السابقة أولًا">
-                        🔒
-                      </span>
+                                              </span>
                     )}
                   </Link>
                 );

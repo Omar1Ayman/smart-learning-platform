@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Button } from "./Button";
 import { Glyph } from "./Glyph";
+import { AlertTriangle, Inbox } from "lucide-react";
 
 // ---------------------------------------------------------------------------
 // Spinner — kept for inline use, but list pages should use Skeleton.
@@ -27,7 +28,7 @@ export function Spinner() {
 interface EmptyStateProps {
   title: string;
   description?: string;
-  icon?: string;
+  icon?: ReactNode;
   action?: ReactNode;
   variant?: "default" | "warning" | "error";
 }
@@ -41,7 +42,7 @@ interface EmptyStateProps {
 export function EmptyState({
   title,
   description,
-  icon = "📭",
+  icon,
   action,
   variant = "default",
 }: EmptyStateProps) {
@@ -60,7 +61,7 @@ export function EmptyState({
         className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-line bg-paper-elevated text-3xl shadow-sm"
         aria-hidden="true"
       >
-        <Glyph name={icon} size={30} className="text-ink-500" />
+        {typeof icon === "string" ? <Glyph name={icon} size={30} className="text-ink-500" /> : icon ?? <Inbox size={30} className="text-ink-500" />}
       </span>
       <p className="font-display text-base font-bold text-ink">{title}</p>
       {description && (
@@ -95,8 +96,8 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className="card flex flex-col items-center gap-3 border-danger/30 bg-danger/5 px-6 py-10 text-center">
-      <span className="text-4xl" aria-hidden="true">
-        ⚠️
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-danger/10 text-danger" aria-hidden="true">
+        <AlertTriangle size={28} />
       </span>
       <p className="font-display text-base font-bold text-danger">{title}</p>
       <p className="max-w-md text-sm text-ink-600">{message}</p>
@@ -109,8 +110,3 @@ export function ErrorState({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Re-export V2 alias for backwards compat
-// ---------------------------------------------------------------------------
-
-export const EmptyStateV2 = EmptyState;

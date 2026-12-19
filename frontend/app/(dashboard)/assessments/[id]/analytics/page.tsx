@@ -1,4 +1,5 @@
 "use client";
+import { Glyph } from "@/components/ui/Glyph";
 import { questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
@@ -59,7 +60,7 @@ export default function AssessmentAnalyticsPage({
 
       {!data.has_data ? (
         <div className="p-10 text-center card">
-          <p className="text-4xl">📊</p>
+          <p className="flex justify-center"><Glyph name="📊" size={36} /></p>
           <h2 className="mt-3 text-lg font-bold font-display text-ink">
             لا توجد بيانات كافية بعد
           </h2>
@@ -161,7 +162,7 @@ export default function AssessmentAnalyticsPage({
               </ResponsiveContainer>
             </div>
             <p className="mt-2 text-xs text-center text-ink-400">
-              🔴 ضعيف (0-40%) · 🟡 متوسط (40-70%) · 🟢 جيد (70-100%)
+              ضعيف (0-40%) · متوسط (40-70%) · جيد (70-100%)
             </p>
           </div>
 

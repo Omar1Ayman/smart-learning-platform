@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import { getAttendanceAnomalies } from "@/lib/api/dashboard";
 
 const KIND: Record<string, string> = {
@@ -12,7 +13,8 @@ const KIND: Record<string, string> = {
 
 /** Rule-based attendance patterns worth a look (streaks, same-weekday absences, drops, mass absence). */
 export function AnomaliesCard() {
-  const { data } = useQuery({ queryKey: ["att-anomalies"], queryFn: getAttendanceAnomalies });
+  const userId = useAuthStore((s) => s.user?.id);
+  const { data } = useQuery({ queryKey: ["dashboard", userId, "att-anomalies"], queryFn: getAttendanceAnomalies });
   if (!data || data.items.length === 0) return null;
   return (
     <section className="card p-5" aria-labelledby="anom-title">

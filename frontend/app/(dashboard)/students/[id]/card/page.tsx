@@ -62,7 +62,7 @@ export default function StudentCardPage({
             <Button variant="secondary">→ بيانات الطالب</Button>
           </Link>
           {data?.student_code && (
-            <Button onClick={() => window.print()}>🖨️ طباعة</Button>
+            <Button onClick={() => window.print()}>طباعة</Button>
           )}
         </>
       }

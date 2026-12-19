@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -29,6 +31,7 @@ interface GroupRow {
 }
 
 export default function GroupsPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const { data: grades } = useQuery({
     queryKey: ["grades"],
@@ -86,7 +89,7 @@ export default function GroupsPage() {
   return (
     <div >
       <ResourcePage<GroupRow, GroupFormValues>
-        title="المجموعات"
+        title={branding.copy_texts.structure_groups_title}
         description="إدارة المجموعات أو الشعب الدراسية وتوزيع الطلاب والمعلمين عليها."
         queryKey={["groups"]}
         queryFn={yearScopedQueryFn}

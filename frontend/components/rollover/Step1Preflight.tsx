@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Spinner } from "@/components/ui/States";
@@ -52,7 +53,7 @@ export function Step1Preflight({ year, onNext }: Step1Props) {
       {preflight.issues.length === 0 ? (
         <div className="rounded-lg border border-success/30 bg-success/5 p-4">
           <div className="flex items-start gap-2">
-            <span className="text-lg">✅</span>
+            <Glyph name="✅" size={18} />
             <div>
               <p className="font-medium text-success">السنة جاهزة للإغلاق</p>
               <p className="mt-0.5 text-xs text-ink-700">

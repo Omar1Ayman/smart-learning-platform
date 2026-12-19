@@ -22,6 +22,22 @@ from .models import (
 )
 
 
+def _clean_name(value):
+    value = " ".join(str(value or "").split())
+    if not value:
+        raise serializers.ValidationError("الاسم مطلوب.")
+    return value
+
+
+def _reject_duplicate(serializer, model, filters, field, message):
+    tenant = serializer.context["request"].tenant
+    qs = model.objects.for_tenant(tenant).filter(**filters)
+    if serializer.instance is not None:
+        qs = qs.exclude(pk=serializer.instance.pk)
+    if qs.exists():
+        raise serializers.ValidationError({field: message})
+
+
 class AcademicYearSerializer(serializers.ModelSerializer):
     """Exposes the new `status` field (read-only) alongside legacy `is_active`.
 
@@ -75,8 +91,22 @@ class AcademicYearSerializer(serializers.ModelSerializer):
         already ACTIVE would surface as a raw 500 (IntegrityError). We
         surface it as a clean 400 with an Arabic message instead.
         """
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        start = attrs.get("start_date") or getattr(self.instance, "start_date", None)
+        end = attrs.get("end_date") or getattr(self.instance, "end_date", None)
+        if start and end and end <= start:
+            raise serializers.ValidationError(
+                {"end_date": "تاريخ نهاية السنة الدراسية يجب أن يكون بعد تاريخ البداية."}
+            )
         request = self.context.get("request")
         tenant = getattr(request, "tenant", None) if request else None
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        if tenant is not None and name:
+            _reject_duplicate(
+                self, AcademicYear, {"name__iexact": name}, "name",
+                "توجد سنة دراسية بنفس الاسم.",
+            )
         wants_active = attrs.get("is_active") is True
 
         if wants_active and tenant is not None:
@@ -145,12 +175,48 @@ class TermSerializer(TenantScopedModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
+    def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        year = attrs.get("academic_year") or getattr(self.instance, "academic_year", None)
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        order = attrs.get("order", getattr(self.instance, "order", None))
+        start = attrs.get("start_date") or getattr(self.instance, "start_date", None)
+        end = attrs.get("end_date") or getattr(self.instance, "end_date", None)
+        if order is not None and order < 1:
+            raise serializers.ValidationError({"order": "ترتيب الترم يجب أن يكون 1 أو أكثر."})
+        if start and end and end <= start:
+            raise serializers.ValidationError(
+                {"end_date": "تاريخ نهاية الترم يجب أن يكون بعد تاريخ البداية."}
+            )
+        if year and start and end and (start < year.start_date or end > year.end_date):
+            raise serializers.ValidationError(
+                {"start_date": "تواريخ الترم يجب أن تكون داخل السنة الدراسية المختارة."}
+            )
+        if year and name:
+            _reject_duplicate(
+                self, Term, {"academic_year": year, "name__iexact": name}, "name",
+                "يوجد ترم بنفس الاسم في هذه السنة الدراسية.",
+            )
+        return attrs
+
 
 class StageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Stage
         fields = ["id", "name", "order", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        order = attrs.get("order", getattr(self.instance, "order", None))
+        if order is not None and order < 1:
+            raise serializers.ValidationError({"order": "ترتيب المرحلة يجب أن يكون 1 أو أكثر."})
+        if name:
+            _reject_duplicate(self, Stage, {"name__iexact": name}, "name", "توجد مرحلة بنفس الاسم.")
+        return attrs
 
 
 class GradeSerializer(TenantScopedModelSerializer):
@@ -160,6 +226,21 @@ class GradeSerializer(TenantScopedModelSerializer):
         model = Grade
         fields = ["id", "stage", "name", "order", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        stage = attrs.get("stage") or getattr(self.instance, "stage", None)
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        order = attrs.get("order", getattr(self.instance, "order", None))
+        if order is not None and order < 1:
+            raise serializers.ValidationError({"order": "ترتيب الصف يجب أن يكون 1 أو أكثر."})
+        if stage and name:
+            _reject_duplicate(
+                self, Grade, {"stage": stage, "name__iexact": name}, "name",
+                "يوجد صف بنفس الاسم في هذه المرحلة.",
+            )
+        return attrs
 
 
 class GroupSerializer(TenantScopedModelSerializer):
@@ -206,6 +287,22 @@ class GroupSerializer(TenantScopedModelSerializer):
         )
 
     def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        capacity = attrs.get("capacity", getattr(self.instance, "capacity", None))
+        if capacity is not None and capacity < 1:
+            raise serializers.ValidationError(
+                {"capacity": "سعة المجموعة يجب أن تكون طالبًا واحدًا على الأقل، أو اتركها فارغة بلا حد."}
+            )
+        grade = attrs.get("grade") or getattr(self.instance, "grade", None)
+        year = attrs.get("academic_year") or getattr(self.instance, "academic_year", None)
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        if grade and year and name:
+            _reject_duplicate(
+                self, Group,
+                {"grade": grade, "academic_year": year, "name__iexact": name},
+                "name", "توجد مجموعة بنفس الاسم في هذا الصف والسنة الدراسية.",
+            )
         # FIX (bug 12): changing academic_year on a group that already has
         # enrollments would leave every Enrollment.academic_year stale
         # (it's denormalized by design so the "one enrollment per student
@@ -240,6 +337,19 @@ class SubjectSerializer(serializers.ModelSerializer):
 
     def get_courses_count(self, obj):
         return obj.courses.count()
+
+    def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        if "code" in attrs and attrs["code"]:
+            attrs["code"] = " ".join(str(attrs["code"]).split()).upper()
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        code = attrs.get("code", getattr(self.instance, "code", None))
+        if name:
+            _reject_duplicate(self, Subject, {"name__iexact": name}, "name", "توجد مادة بنفس الاسم.")
+        if code:
+            _reject_duplicate(self, Subject, {"code__iexact": code}, "code", "يوجد رمز مادة مستخدم بالفعل.")
+        return attrs
 
 
 class CourseSerializer(TenantScopedModelSerializer):
@@ -327,8 +437,10 @@ class CourseSerializer(TenantScopedModelSerializer):
             self.fields["term"].allow_null = True
 
     def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
         academic_year = attrs.get("academic_year") or getattr(self.instance, "academic_year", None)
-        term = attrs.get("term") or getattr(self.instance, "term", None)
+        term = attrs["term"] if "term" in attrs else getattr(self.instance, "term", None)
 
         # Defensive: field has required=True, but keep for clarity.
         if academic_year is None:
@@ -408,6 +520,26 @@ class ChapterSerializer(TenantScopedModelSerializer):
         fields = ["id", "course", "name", "order", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
 
+    def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        course = attrs.get("course") or getattr(self.instance, "course", None)
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        order = attrs.get("order", getattr(self.instance, "order", None))
+        if order is not None and order < 1:
+            raise serializers.ValidationError({"order": "ترتيب الفصل يجب أن يكون 1 أو أكثر."})
+        if course and name:
+            _reject_duplicate(
+                self, Chapter, {"course": course, "name__iexact": name}, "name",
+                "يوجد فصل بنفس الاسم في هذا المقرر.",
+            )
+        if course and order is not None:
+            _reject_duplicate(
+                self, Chapter, {"course": course, "order": order}, "order",
+                "يوجد فصل آخر بنفس الترتيب في هذا المقرر.",
+            )
+        return attrs
+
 
 class LessonSerializer(TenantScopedModelSerializer):
     tenant_scoped_fields = {"chapter": Chapter}
@@ -416,6 +548,26 @@ class LessonSerializer(TenantScopedModelSerializer):
         model = Lesson
         fields = ["id", "chapter", "name", "order", "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        if "name" in attrs:
+            attrs["name"] = _clean_name(attrs["name"])
+        chapter = attrs.get("chapter") or getattr(self.instance, "chapter", None)
+        name = attrs.get("name") or getattr(self.instance, "name", None)
+        order = attrs.get("order", getattr(self.instance, "order", None))
+        if order is not None and order < 1:
+            raise serializers.ValidationError({"order": "ترتيب الدرس يجب أن يكون 1 أو أكثر."})
+        if chapter and name:
+            _reject_duplicate(
+                self, Lesson, {"chapter": chapter, "name__iexact": name}, "name",
+                "يوجد درس بنفس الاسم في هذا الفصل.",
+            )
+        if chapter and order is not None:
+            _reject_duplicate(
+                self, Lesson, {"chapter": chapter, "order": order}, "order",
+                "يوجد درس آخر بنفس الترتيب في هذا الفصل.",
+            )
+        return attrs
 
 
 # ============================================================================

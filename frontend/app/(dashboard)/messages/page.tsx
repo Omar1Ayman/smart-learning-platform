@@ -16,6 +16,7 @@ import {
 import { listGroups } from "@/lib/api/groups";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 const ROLE_LABEL: Record<string, string> = {
   OWNER: "مالك المدرسة", ADMIN: "إدارة المدرسة", TEACHER: "معلم",
@@ -28,6 +29,7 @@ const AUDIENCE_LABEL: Record<string, string> = {
 };
 
 function AnnouncementsSection() {
+  const { branding } = usePlatformBranding();
   const qc = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
   const userId = useAuthStore((s) => s.user?.id);
@@ -80,7 +82,7 @@ function AnnouncementsSection() {
   return (
     <section className="mb-6 rounded-xl border border-line bg-paper-elevated p-4" aria-label="الإعلانات">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-base font-bold text-ink">📣 الإعلانات</h2>
+        <h2 className="font-display text-base font-bold text-ink">الإعلانات</h2>
         {canSend && (
           <Button size="sm" variant={showForm ? "secondary" : "primary"} onClick={() => setShowForm((v) => !v)}>
             {showForm ? "إلغاء" : "+ إعلان جديد"}
@@ -92,7 +94,7 @@ function AnnouncementsSection() {
           className="mb-4 grid gap-3 rounded-lg border border-line bg-paper-muted/40 p-3 sm:grid-cols-2"
           onSubmit={(e) => { e.preventDefault(); send.mutate(); }}
         >
-            <FormHint className="sm:col-span-full">بعد إرسال الإعلان سيصل إلى الجمهور المختار فقط داخل صفحة الرسائل والإعلانات مع إشعار داخل المنصة، ولن يراه أي دور آخر.</FormHint>
+            <FormHint className="sm:col-span-full">{branding.copy_texts.messages_announcement_hint}</FormHint>
           <Input label="عنوان الإعلان" required maxLength={200} value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <Select label="الجمهور المستهدف" required value={form.audience}
@@ -159,6 +161,7 @@ function AnnouncementsSection() {
 }
 
 export default function MessagesPage() {
+  const { branding } = usePlatformBranding();
   const qc = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
   const userId = useAuthStore((s) => s.user?.id);
@@ -206,12 +209,10 @@ export default function MessagesPage() {
 
   return (
     <PageShell
-      title="الرسائل والإعلانات"
+      title={branding.copy_texts.messages_title}
       description={isStudent
-        ? "إعلانات المدرسة ومعلميك."
-        : isOversight
-          ? "إعلانات عامة، وإشراف الإدارة على محادثات المعلم وولي الأمر."
-          : "إعلانات عامة، ومحادثات بين المعلم وولي الأمر بخصوص طالب محدد."}
+        ? branding.copy_texts.messages_student_subtitle
+        : branding.copy_texts.messages_staff_subtitle}
       isLoading={!isStudent && threads.isLoading}
       isError={!isStudent && threads.isError}
       onRetry={() => threads.refetch()}

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { ArrowLeft, CreditCard, GraduationCap, Users } from "lucide-react";
 import { WhiteLabelEditor } from "@/components/platform/WhiteLabelEditor";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
@@ -26,14 +29,15 @@ const PLATFORM_CONTROLS = [
 ];
 
 export default function PlatformSettingsPage() {
+  const { branding } = usePlatformBranding();
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-8">
       <header>
         <h1 className="font-display text-2xl font-bold text-ink">
-          إعدادات المنصة
+          {branding.copy_texts.platform_settings_title}
         </h1>
         <p className="mt-1 text-sm text-ink-400">
-          إدارة حسابك وأمانه، والوصول السريع إلى أدوات التحكم العامة.
+          {branding.copy_texts.platform_settings_subtitle}
         </p>
       </header>
 

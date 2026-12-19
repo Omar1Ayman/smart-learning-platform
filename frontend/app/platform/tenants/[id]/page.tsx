@@ -18,11 +18,16 @@ import type { PlatformTenantStatus } from "@/types";
 
 const STATUS_OPTIONS: PlatformTenantStatus[] = [
   "PENDING",
-  "TRIAL",
-  "ACTIVE",
   "SUSPENDED",
   "CHURNED",
 ];
+const ROLE_LABELS: Record<string, string> = {
+  OWNER: "مالك المؤسسة",
+  ADMIN: "مسؤول",
+  TEACHER: "معلم",
+  STUDENT: "طالب",
+  PARENT: "ولي أمر",
+};
 
 export default function TenantDetailPage({
   params,
@@ -32,7 +37,7 @@ export default function TenantDetailPage({
   const { id } = use(params);
   const queryClient = useQueryClient();
   const [newStatus, setNewStatus] = useState<PlatformTenantStatus | "">("");
-  const [internalNotes, setInternalNotes] = useState<string>("");
+  const [notesDraft, setNotesDraft] = useState<{ tenantId: string; value: string } | null>(null);
   const [newPassword, setNewPassword] = useState<string>("");
 
   const { data: tenant, isLoading, isError } = useQuery({
@@ -40,9 +45,14 @@ export default function TenantDetailPage({
     queryFn: () => getPlatformTenant(id),
   });
 
+  const internalNotes =
+    notesDraft?.tenantId === id ? notesDraft.value : tenant?.internal_notes ?? "";
+  const setInternalNotes = (value: string) =>
+    setNotesDraft({ tenantId: id, value });
+
   const statusMutation = useMutation({
     mutationFn: (s: PlatformTenantStatus) =>
-      updateTenantStatus(id, s, internalNotes || undefined),
+      updateTenantStatus(id, s, internalNotes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["platform-tenant", id] });
       queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
@@ -56,7 +66,7 @@ export default function TenantDetailPage({
   const passwordMutation = useMutation({
     mutationFn: () => resetOwnerPassword(id, newPassword),
     onSuccess: () => {
-      toastSuccess("تمت إعادة تعيين كلمة المرور");
+      toastSuccess("تمت إعادة تعيين كلمة المرور وإلغاء جلسات المالك السابقة");
       setNewPassword("");
     },
     onError: (err) => toastError(err, "تعذّرت إعادة التعيين."),
@@ -98,18 +108,18 @@ export default function TenantDetailPage({
           <div>
             <dt className="text-xs text-ink-400">تاريخ الإنشاء</dt>
             <dd className="mt-0.5 text-sm text-ink">
-              {new Date(tenant.created_at).toLocaleDateString("ar-EG")}
+              {new Date(tenant.created_at).toLocaleDateString("ar", { timeZone: "Asia/Riyadh" })}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-ink-400">عدد المستخدمين</dt>
-            <dd className="mt-0.5 text-sm text-ink">{tenant.users.length}</dd>
+            <dd className="mt-0.5 text-sm text-ink">{tenant.users_total ?? tenant.users.length}</dd>
           </div>
           {tenant.trial_ends_at && (
             <div>
               <dt className="text-xs text-ink-400">انتهاء الفترة التجريبية</dt>
               <dd className="mt-0.5 text-sm text-ink">
-                {new Date(tenant.trial_ends_at).toLocaleDateString("ar-EG")}
+                {new Date(tenant.trial_ends_at).toLocaleDateString("ar", { timeZone: "Asia/Riyadh" })}
               </dd>
             </div>
           )}
@@ -146,17 +156,25 @@ export default function TenantDetailPage({
           <Button
             variant="secondary"
             disabled={!newStatus || statusMutation.isPending}
-            onClick={() => newStatus && statusMutation.mutate(newStatus)}
+            onClick={() => {
+              if (!newStatus) return;
+              if (window.confirm(`تأكيد تغيير حالة المؤسسة إلى «${platformStatusLabel(newStatus)}»؟`)) {
+                statusMutation.mutate(newStatus);
+              }
+            }}
           >
             {statusMutation.isPending ? "..." : "تحديث الحالة"}
           </Button>
         </div>
+        <p className="mt-3 text-xs leading-6 text-ink-400">
+          التفعيل وبدء الفترة التجريبية يتم من <Link href="/platform/billing" className="font-bold text-brand-violet hover:underline">صفحة الباقات والاشتراكات</Link> حتى تتزامن الباقة والمدة مع الحالة. من هنا يمكنك الإيقاف أو الإلغاء أو إعادة المؤسسة إلى الانتظار.
+        </p>
 
         <div className="mt-4 flex flex-col gap-1.5">
           <label className="text-xs text-ink-400">ملاحظات داخلية</label>
           <textarea
             rows={3}
-            defaultValue={tenant.internal_notes}
+            value={internalNotes}
             onChange={(e) => setInternalNotes(e.target.value)}
             placeholder="ملاحظات للمراجعة الداخلية"
             className="rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-ink"
@@ -170,7 +188,7 @@ export default function TenantDetailPage({
           إعادة تعيين كلمة مرور المالك
         </h2>
         <p className="mb-3 text-xs text-ink-400">
-          استخدم هذا فقط عند طلب المالك الدعم — لن يتم إبلاغه تلقائيًا.
+          استخدم هذا فقط عند طلب المالك الدعم. سيتم إلغاء كل جلساته السابقة فورًا، ولن يتم إبلاغه تلقائيًا.
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-1 flex-col gap-1.5">
@@ -187,7 +205,11 @@ export default function TenantDetailPage({
           <Button
             variant="secondary"
             disabled={newPassword.length < 10 || passwordMutation.isPending}
-            onClick={() => passwordMutation.mutate()}
+            onClick={() => {
+              if (window.confirm("تأكيد إعادة تعيين كلمة مرور مالك المؤسسة وإلغاء جلساته السابقة؟")) {
+                passwordMutation.mutate();
+              }
+            }}
           >
             {passwordMutation.isPending ? "..." : "إعادة تعيين"}
           </Button>
@@ -197,8 +219,13 @@ export default function TenantDetailPage({
       {/* Users list */}
       <div className="card p-5">
         <h2 className="mb-3 font-display text-base font-bold text-ink">
-          المستخدمون ({tenant.users.length})
+          المستخدمون ({tenant.users_total ?? tenant.users.length})
         </h2>
+        {tenant.users_truncated && (
+          <p className="mb-3 rounded-xl bg-accent/10 px-3 py-2 text-xs text-ink-700">
+            تُعرض أول 100 حساب فقط من أصل {tenant.users_total}. استخدم صفحة مستخدمي المنصة للبحث في كل الحسابات.
+          </p>
+        )}
         <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-sm">
           <thead className="border-b border-line bg-ink-50 text-start text-ink-700">
@@ -213,15 +240,15 @@ export default function TenantDetailPage({
             {tenant.users.map((u) => (
               <tr key={u.id} className="border-b border-line last:border-0">
                 <td className="px-3 py-2 text-ink" dir="ltr">{userContactLabel(u)}</td>
-                <td className="px-3 py-2 text-ink-400">{u.role}</td>
+                <td className="px-3 py-2 text-ink-400">{ROLE_LABELS[u.role] ?? u.role}</td>
                 <td className="px-3 py-2 text-ink-400">
                   {[u.first_name, u.last_name].filter(Boolean).join(" ") || "—"}
                 </td>
                 <td className="px-3 py-2">
                   {u.is_active ? (
-                    <span className="text-success">✓</span>
+                    <span className="text-success">نشط</span>
                   ) : (
-                    <span className="text-ink-400">—</span>
+                    <span className="text-ink-400">موقوف</span>
                   )}
                 </td>
               </tr>

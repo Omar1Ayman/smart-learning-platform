@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQueryClient } from "@tanstack/react-query";
 import { ResourcePage } from "@/components/common/ResourcePage";
 import { SubjectForm } from "@/components/subjects/SubjectForm";
@@ -21,14 +23,15 @@ interface SubjectRow {
 }
 
 export default function SubjectsPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ["subjects"] });
 
   return (
     <ResourcePage<SubjectRow, SubjectFormValues>
-      title="المواد الأساسية" // تغيير الاسم لمنع التشويش
-      description="التصنيفات العامة للمواد (مثل: رياضيات، أحياء). هذه المواد لا ترتبط بصف معين، بل يتم بناء 'مقررات' منها لاحقاً."
+      title={branding.copy_texts.structure_subjects_title}
+      description={branding.copy_texts.structure_subjects_subtitle} // تغيير الاسم لمنع التشويش
       queryKey={["subjects"]}
       queryFn={listSubjects}
       columns={[

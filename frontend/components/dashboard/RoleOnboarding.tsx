@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, Compass, X } from "lucide-react";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Role } from "@/types";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 /**
  * First-run guidance per role (UI/UX brief: onboarding). The school
@@ -44,6 +45,7 @@ const STEPS: Partial<Record<Role, { title: string; text: string; href: string }[
 
 export function RoleOnboarding() {
   const user = useAuthStore((s) => s.user);
+  const { branding } = usePlatformBranding();
   const [hidden, setHidden] = useState(true);
   const [done, setDone] = useState<string[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -97,13 +99,13 @@ export function RoleOnboarding() {
       </button>
       <div className="flex items-center gap-2 pe-10">
         <Compass size={20} className="shrink-0 text-accent" aria-hidden="true" />
-        <h2 className="font-display text-lg font-bold">من أين تبدأ؟</h2>
+        <h2 className="font-display text-lg font-bold">{branding.copy_texts.dashboard_onboarding_title}</h2>
         <span className="text-xs font-semibold text-ink-500">
           {done.length} من {steps.length}
         </span>
       </div>
       <p className="mt-1 text-sm leading-7 text-ink-500">
-        ثلاث خطوات تختصر عليك أول يوم. علّم على ما أنجزته، ويمكنك إخفاء الدليل في أي وقت.
+        {branding.copy_texts.dashboard_onboarding_text}
       </p>
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">
         {steps.map((step) => {
@@ -120,7 +122,7 @@ export function RoleOnboarding() {
                       false,
                     )
                   }
-                  className="mt-1 h-5 w-5 shrink-0 accent-teal-700"
+                  className="mt-1 h-5 w-5 shrink-0 accent-violet-700"
                 />
                 <span>
                   <span className={`block font-bold ${checked ? "text-ink-500 line-through" : ""}`}>

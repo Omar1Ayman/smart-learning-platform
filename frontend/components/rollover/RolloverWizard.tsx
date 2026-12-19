@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -318,7 +319,7 @@ function Step5Done({
 
   return (
     <div className="flex flex-col items-center gap-5 py-8 text-center">
-      <div className="text-6xl">🎉</div>
+      <div className="flex justify-center"><Glyph name="🎉" size={56} /></div>
       <div>
         <h2 className="text-xl font-bold font-display text-ink">
           تم إغلاق السنة الدراسية

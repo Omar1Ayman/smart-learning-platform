@@ -1,10 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import { getWeeklyDigest } from "@/lib/api/parent";
 
 export function WeeklyDigestCard() {
-  const q = useQuery({ queryKey: ["parent", "weekly-digest"], queryFn: getWeeklyDigest });
+  const userId = useAuthStore((s) => s.user?.id);
+  const q = useQuery({ queryKey: ["parent", userId, "weekly-digest"], queryFn: getWeeklyDigest });
   const children = q.data?.children ?? [];
   if (q.isLoading || q.isError || children.length === 0) return null;
 
@@ -24,7 +26,7 @@ export function WeeklyDigestCard() {
               <span>الحضور: {c.attendance.present} من {c.attendance.sessions}</span>
               <span>تأخر: {c.attendance.late}</span>
               <span>غياب: {c.attendance.absent}</span>
-              <span>اختبارات: {c.exams.length}</span>
+              <span>امتحانات: {c.exams.length}</span>
             </div>
             {c.attention.length === 0 ? (
               <p className="text-sm text-success">لا توجد ملاحظات هذا الأسبوع.</p>

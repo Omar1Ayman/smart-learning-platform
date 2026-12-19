@@ -87,6 +87,8 @@ class TenantAdminDetailSerializer(serializers.ModelSerializer):
     """Full read shape for /platform/tenants/<id>."""
 
     users = serializers.SerializerMethodField()
+    users_total = serializers.SerializerMethodField()
+    users_truncated = serializers.SerializerMethodField()
     plan_key = serializers.SerializerMethodField()
     plan_name = serializers.SerializerMethodField()
     subscription_status = serializers.SerializerMethodField()
@@ -109,6 +111,8 @@ class TenantAdminDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "users",
+            "users_total",
+            "users_truncated",
         ]
         read_only_fields = fields
 
@@ -142,8 +146,14 @@ class TenantAdminDetailSerializer(serializers.ModelSerializer):
                 "first_name": u.first_name,
                 "last_name": u.last_name,
             }
-            for u in obj.users.all().order_by("role", "email")
+            for u in obj.users.all().order_by("role", "email")[:100]
         ]
+
+    def get_users_total(self, obj):
+        return obj.users.count()
+
+    def get_users_truncated(self, obj):
+        return obj.users.count() > 100
 
 
 class CreateTenantSerializer(serializers.Serializer):
@@ -696,6 +706,10 @@ class PlatformAssignSubscriptionSerializer(serializers.Serializer):
     )
 
     def validate_feature_overrides(self, value):
+        if value.get("api_access"):
+            raise serializers.ValidationError(
+                "ميزة الوصول عبر API غير مفعّلة في المنصة ولا يمكن بيعها أو منحها كاستثناء."
+            )
         unknown = set(value) - set(FEATURES)
         if unknown:
             raise serializers.ValidationError(
@@ -865,13 +879,15 @@ class PlatformBrandingSerializer(serializers.Serializer):
         return self._https(value, "رابط صورة الواجهة")
 
     def validate_social_links(self, value):
-        links=[]
+        links = []
         for item in value:
-            title=(item.get("title") or "").strip(); url=(item.get("detail") or "").strip()
-            if not title and not url: continue
+            title = (item.get("title") or "").strip()
+            url = (item.get("detail") or "").strip()
+            if not title and not url:
+                continue
             if not title or not url.lower().startswith("https://"):
                 raise serializers.ValidationError("كل رابط اجتماعي يحتاج اسمًا ورابط https://")
-            links.append({"title":title,"detail":url})
+            links.append({"title": title, "detail": url})
         return links
 
     def _clean_cards(self, value):
@@ -903,6 +919,22 @@ class PlatformEmailSettingsSerializer(serializers.Serializer):
     smtp_password=serializers.CharField(max_length=512,required=False,allow_blank=True,write_only=True,trim_whitespace=False)
     clear_smtp_password=serializers.BooleanField(required=False,write_only=True)
     def validate_smtp_host(self,v):
-        v=v.strip().lower()
-        if v and ("://" in v or "/" in v or " " in v): raise serializers.ValidationError("اكتب اسم خادم SMTP فقط، مثال smtp.gmail.com")
+        import ipaddress
+        import re
+
+        v=v.strip().lower().rstrip(".")
+        if not v:
+            return v
+        if "://" in v or "/" in v or " " in v or "_" in v:
+            raise serializers.ValidationError("اكتب اسم خادم SMTP فقط، مثال smtp.gmail.com")
+        if v in {"localhost"} or v.endswith(".local") or v.endswith(".internal"):
+            raise serializers.ValidationError("لا يمكن استخدام خادم SMTP محلي أو داخلي من إعدادات المنصة.")
+        try:
+            ip = ipaddress.ip_address(v)
+        except ValueError:
+            ip = None
+        if ip is not None and (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved):
+            raise serializers.ValidationError("لا يمكن استخدام عنوان SMTP خاص أو محلي.")
+        if ip is None and not re.fullmatch(r"[a-z0-9.-]+", v):
+            raise serializers.ValidationError("اسم خادم SMTP غير صالح.")
         return v

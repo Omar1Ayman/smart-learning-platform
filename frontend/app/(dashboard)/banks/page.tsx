@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -271,7 +272,7 @@ export default function QuestionBanksPage() {
         <ErrorState message="تعذّر تحميل البنوك." onRetry={() => refetch()} />
       ) : banks.length === 0 ? (
         <div className="card p-12 text-center border-dashed">
-          <p className="text-5xl mb-4">📚</p>
+          <p className="mb-4 flex justify-center"><Glyph name="📚" size={44} /></p>
           <h3 className="text-lg font-bold text-ink">لا يوجد بنوك بعد</h3>
           <p className="mt-2 text-sm text-ink-400">
             أنشئ بنك الأسئلة الأول لتبدأ بتنظيم أسئلتك بذكاء.
@@ -296,7 +297,7 @@ export default function QuestionBanksPage() {
                   {/* Top row: Icon & Badge */}
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                      <span className="text-xl">📚</span>
+                      <Glyph name="📚" size={20} />
                     </div>
                     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
                       hasQuestions 
@@ -401,7 +402,7 @@ export default function QuestionBanksPage() {
                         href={`/questions?bank=${bank.id}`}
                         className="font-medium text-ink hover:underline block"
                       >
-                        📚 {bank.name}
+                        {bank.name}
                       </Link>
                       {bank.description && (
                         <p className="mt-0.5 text-xs text-ink-400 line-clamp-1 max-w-xs">

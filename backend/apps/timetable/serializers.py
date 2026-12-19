@@ -35,8 +35,15 @@ class TimetableSlotSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"group": "المجموعة غير موجودة."})
         if not Course.objects.for_tenant(tenant).filter(pk=c.pk).exists():
             raise serializers.ValidationError({"course": "المادة غير موجودة."})
-        if t.tenant_id != tenant.id or t.role != User.Role.TEACHER:
+        if t.tenant_id != tenant.id or t.role != User.Role.TEACHER or not t.is_active:
             raise serializers.ValidationError({"teacher": "المعلم غير صالح."})
+        if c.grade_id != g.grade_id or c.academic_year_id != g.academic_year_id:
+            raise serializers.ValidationError(
+                {"course": "المقرر لا ينتمي إلى صف المجموعة وسنتها الدراسية."}
+            )
+        # Normalize the room so " Room 1 " and "room 1" are one room.
+        room = " ".join(str(attrs.get("room", getattr(inst, "room", "")) or "").split())
+        attrs["room"] = room
         weekday = attrs.get("weekday", getattr(inst, "weekday", None))
         if weekday == 4:  # Friday — weekend, no lessons
             raise serializers.ValidationError(
@@ -48,7 +55,7 @@ class TimetableSlotSerializer(serializers.ModelSerializer):
             tenant,
             group=g,
             teacher=t,
-            room=attrs.get("room", getattr(inst, "room", "")),
+            room=room,
             weekday=weekday,
             start_time=start,
             end_time=end,

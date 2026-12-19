@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -431,7 +432,7 @@ export default function PromotionPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <div className="card p-6 text-center sm:p-8">
-          <p className="text-5xl font-display">✅</p>
+          <p className="flex justify-center"><Glyph name="✅" size={44} /></p>
           <h1 className="mt-4 text-xl font-bold font-display text-ink">
             اكتملت قرارات الطلاب
           </h1>

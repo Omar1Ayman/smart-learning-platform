@@ -210,7 +210,7 @@ export function QuestionCard({
       {/* Footer: bank name */}
       <div className="flex items-center gap-1 border-t border-line pt-2.5">
         <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700">
-          📚 {bankName}
+          {bankName}
         </span>
       </div>
     </div>

@@ -171,12 +171,12 @@ def test_fees_discount_invoice_installments_receipt():
     assert oc.post(f"/api/v1/fees/charges/{row['id']}/installments/", {
         "count": 2, "first_due": future}, format="json").status_code == 400
 
-    # invoice: parent of kid1 ok, unrelated student 403, cross-tenant 404
+    # invoice: parent of kid1 ok, unrelated student 404 (existence hidden), cross-tenant 404
     inv = _client(parent).get(f"/api/v1/fees/charges/{row['id']}/invoice/")
     assert inv.status_code == 200
     assert inv.data["installments"][0]["status"] == "PAID"
     assert inv.data["payments"][0]["receipt_number"] == pay.data["receipt_number"]
-    assert _client(kid2).get(f"/api/v1/fees/charges/{row['id']}/invoice/").status_code == 403
+    assert _client(kid2).get(f"/api/v1/fees/charges/{row['id']}/invoice/").status_code == 404
     _, _, owner2, *_ = _world()
     assert _client(owner2).get(f"/api/v1/fees/charges/{row['id']}/invoice/").status_code == 404
 

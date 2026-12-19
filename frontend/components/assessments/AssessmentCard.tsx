@@ -82,7 +82,7 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
       {/* Targeting */}
       <div className="flex flex-col gap-1.5 rounded-lg bg-paper-muted/40 p-3">
         <p className="text-[10px] font-medium uppercase tracking-wide text-ink-400">
-          🎯 الفئة المستهدفة
+          الفئة المستهدفة
         </p>
         {targets.length === 0 ? (
           <p className="text-xs text-danger">
@@ -106,7 +106,7 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
       {hasSchedule && (
         <div className="flex flex-col gap-1.5 rounded-lg bg-accent/5 p-3">
           <p className="text-[10px] font-medium uppercase tracking-wide text-ink-400">
-            📅 الجدول الزمني
+            الجدول الزمني
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-700">
             {assessment.starts_at && (
@@ -156,11 +156,11 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
         {assessment.duration_minutes && (
           <span>⏱ {assessment.duration_minutes} دقيقة</span>
         )}
-        <span>🔄 {assessment.max_attempts} محاولة</span>
+        <span>{assessment.max_attempts} محاولة</span>
         {assessment.passing_score && (
-          <span>🎯 {assessment.passing_score}%</span>
+          <span>{assessment.passing_score}%</span>
         )}
-        {assessment.randomize_question_order && <span>🔀 خلط</span>}
+        {assessment.randomize_question_order && <span>خلط</span>}
         <span className="text-ink-300">
           أُنشئ: {formatDate(assessment.created_at)}
         </span>

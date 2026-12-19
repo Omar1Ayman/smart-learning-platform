@@ -65,6 +65,26 @@ class AssessmentSerializer(TenantScopedModelSerializer):
             "updated_at",
         ]
 
+    def validate_title(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("عنوان الامتحان مطلوب.")
+        return value
+
+    def validate_max_attempts(self, value):
+        if value is not None and not (1 <= value <= 20):
+            raise serializers.ValidationError("عدد المحاولات يجب أن يكون بين 1 و20.")
+        return value
+
+    def validate(self, attrs):
+        starts = attrs.get("starts_at", getattr(self.instance, "starts_at", None))
+        ends = attrs.get("ends_at", getattr(self.instance, "ends_at", None))
+        if starts and ends and ends <= starts:
+            raise serializers.ValidationError(
+                {"ends_at": "وقت انتهاء الامتحان يجب أن يكون بعد وقت البدء."}
+            )
+        return attrs
+
     def validate_passing_score(self, value):
         # passing_score is a percentage (see ExamAttempt.compute_is_passed);
         # >100 can never pass and <0 always passes — both are authoring
@@ -250,6 +270,8 @@ class AssessmentQuestionSerializer(TenantScopedModelSerializer):
         # the bank — only APPROVED questions belong in an assessment.
         if question.review_status != Question.ReviewStatus.APPROVED:
             raise serializers.ValidationError("لا يمكن إضافة سؤال غير معتمد إلى امتحان.")
+        if question.is_archived or (question.bank_id and question.bank.is_archived):
+            raise serializers.ValidationError("لا يمكن إضافة سؤال مؤرشف إلى امتحان.")
         return question
 
 
@@ -279,7 +301,7 @@ class AssessmentTargetSerializer(TenantScopedModelSerializer):
         read_only_fields = ["id", "created_at"]
 
     def validate(self, attrs):
-        target_type = attrs.get("target_type")
+        target_type = attrs.get("target_type", getattr(self.instance, "target_type", None))
         field_by_type = {
             AssessmentTarget.TargetType.STAGE: "stage",
             AssessmentTarget.TargetType.GRADE: "grade",
@@ -291,7 +313,7 @@ class AssessmentTargetSerializer(TenantScopedModelSerializer):
             {required_field} if required_field else set()
         )
 
-        if required_field and not attrs.get(required_field):
+        if required_field and not attrs.get(required_field, getattr(self.instance, required_field, None)):
             raise serializers.ValidationError(
                 {required_field: f"مطلوب عندما يكون target_type = {target_type}."}
             )
@@ -300,4 +322,10 @@ class AssessmentTargetSerializer(TenantScopedModelSerializer):
                 raise serializers.ValidationError(
                     {field: f"لا يُحدَّد عندما يكون target_type = {target_type}."}
                 )
+        opens = attrs.get("opens_at", getattr(self.instance, "opens_at", None))
+        closes = attrs.get("closes_at", getattr(self.instance, "closes_at", None))
+        if opens and closes and closes <= opens:
+            raise serializers.ValidationError(
+                {"closes_at": "وقت إغلاق الدخول يجب أن يكون بعد وقت الفتح."}
+            )
         return attrs

@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import Link from "next/link";
 import { getParentGaps } from "@/lib/api/dashboard";
 
 /** Students nobody can notify: no linked parent. Hidden when there are no gaps. */
 export function ParentGapsCard() {
-  const { data } = useQuery({ queryKey: ["parent-gaps"], queryFn: getParentGaps });
+  const userId = useAuthStore((s) => s.user?.id);
+  const { data } = useQuery({ queryKey: ["dashboard", userId, "parent-gaps"], queryFn: getParentGaps });
   if (!data) return null;
   const spare = data.parents_without_child.length;
   if (data.students_without_parent_count === 0 && spare === 0) return null;

@@ -17,11 +17,7 @@ import { admissionStatus, applyAdmission } from "@/lib/api/phase2";
 import { fetchPublicSchool, type PublicSchool } from "@/lib/api/publicSite";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const BENEFITS = [
-  { icon: ClipboardList, title: "طلب واحد واضح", text: "بيانات الطالب وولي الأمر والصف المطلوب في نموذج واحد تراجعه إدارة المؤسسة." },
-  { icon: SearchCheck, title: "رقم متابعة", text: "يظهر رقم المتابعة بعد إرسال الطلب، وتستخدمه مع رقم هاتف ولي الأمر لمعرفة الحالة." },
-  { icon: PhoneCall, title: "تواصل من الإدارة", text: "تراجع إدارة المؤسسة الطلب وتتواصل معك بشأن الخطوات التالية أو أي بيانات مطلوبة." },
-];
+const BENEFIT_ICONS = [ClipboardList, SearchCheck, PhoneCall];
 
 export default function ApplyPage() {
   const params = useParams();
@@ -53,7 +49,9 @@ export default function ApplyPage() {
       guardian_name: f.guardian_name.trim(),
       guardian_phone: f.guardian_phone.trim(),
       guardian_email: f.guardian_email.trim(),
-      desired_grade: f.desired_grade.trim(),
+      ...(school?.grade_options?.some((g) => g.id === f.desired_grade)
+        ? { desired_grade_id: f.desired_grade }
+        : { desired_grade: f.desired_grade.trim() }),
       notes: f.notes.trim(),
     }),
     onSuccess: (d) => {
@@ -117,17 +115,23 @@ export default function ApplyPage() {
             </h2>
             {school?.tagline && <p className="mt-2 leading-7 text-white/80">{school.tagline}</p>}
             <ul className="mt-7 space-y-5">
-              {BENEFITS.map((b) => (
+              {BENEFIT_ICONS.map((Icon, i) => {
+                const b = {
+                  title: branding.copy_texts[`apply_benefit_${i + 1}_title` as keyof typeof branding.copy_texts],
+                  text: branding.copy_texts[`apply_benefit_${i + 1}_text` as keyof typeof branding.copy_texts],
+                };
+                return (
                 <li key={b.title} className="flex gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-                    <b.icon size={19} aria-hidden="true" />
+                    <Icon size={19} aria-hidden="true" />
                   </span>
                   <span>
                     <span className="block font-bold">{b.title}</span>
                     <span className="mt-0.5 block text-sm leading-6 text-white/75">{b.text}</span>
                   </span>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             {(school?.phone || school?.contact_email) && (
               <p className="mt-7 border-t border-white/15 pt-5 text-sm text-white/80">
@@ -187,20 +191,22 @@ export default function ApplyPage() {
               <Input label="اسم ولي الأمر" required value={f.guardian_name}
                 onChange={(e) => setF({ ...f, guardian_name: e.target.value })} />
               <Input label="رقم هاتف ولي الأمر" required type="tel" dir="ltr" autoComplete="tel"
-                placeholder="+966 5X XXX XXXX"
+                placeholder="+20 10X XXX XXXX / +966 5X XXX XXXX"
                 hint="سيُستخدم للتواصل معك ولمتابعة حالة الطلب."
                 value={f.guardian_phone}
                 onChange={(e) => setF({ ...f, guardian_phone: e.target.value })} />
               <Input label="البريد الإلكتروني (اختياري)" type="email" dir="ltr" autoComplete="email"
                 value={f.guardian_email}
                 onChange={(e) => setF({ ...f, guardian_email: e.target.value })} />
-              {school && school.classes.length > 0 ? (
+              {school && (school.grade_options?.length || school.classes.length) ? (
                 <Select
                   label="الصف المطلوب"
                   placeholder="اختر الصف المطلوب"
                   value={f.desired_grade}
                   onChange={(e) => setF({ ...f, desired_grade: e.target.value })}
-                  options={school.classes.map((c) => ({ value: c, label: c }))}
+                  options={(school.grade_options?.length
+                    ? school.grade_options.map((g) => ({ value: g.id, label: g.name }))
+                    : school.classes.map((c) => ({ value: c, label: c })))}
                 />
               ) : (
                 <Input label="الصف المطلوب (اختياري)" placeholder="مثال: الصف الأول الابتدائي"

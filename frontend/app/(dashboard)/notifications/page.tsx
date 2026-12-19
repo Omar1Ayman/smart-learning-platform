@@ -23,6 +23,7 @@ import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastInfo, toastSuccess } from "@/lib/utils/toast";
 import type { Notification, NotificationType } from "@/types";
 import { Glyph } from "@/components/ui/Glyph";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 // ---- Type metadata ---------------------------------------------------------
 
@@ -174,6 +175,7 @@ function relativeTime(iso: string): string {
 // ---- Page -----------------------------------------------------------------
 
 export default function NotificationsPage() {
+  const { branding } = usePlatformBranding();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -416,11 +418,11 @@ export default function NotificationsPage() {
       )}
 
       <PageShell
-        title="الإشعارات"
+        title={branding.copy_texts.notifications_title}
         description={
           total > 0
-            ? `${total} إشعار${unreadCount > 0 ? ` · ${unreadCount} غير مقروء` : ""}`
-            : undefined
+            ? `${total} إشعار${unreadCount > 0 ? ` · ${unreadCount} غير مقروء` : ""} · ${branding.copy_texts.notifications_subtitle}`
+            : branding.copy_texts.notifications_subtitle
         }
         isLoading={q.isLoading}
         isError={q.isError}

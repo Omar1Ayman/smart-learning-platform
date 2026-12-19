@@ -349,3 +349,18 @@ def test_teacher_dashboard_attendance_is_scoped_to_assigned_sessions(api_client)
             "absence_count": 2,
         }
     ]
+
+
+def test_dashboard_endpoints_reject_other_roles(api_client):
+    """Each role dashboard is server-enforced, not merely hidden in UI."""
+    cases = [
+        ("PARENT", ["/api/v1/dashboard/admin/", "/api/v1/dashboard/teacher/", "/api/v1/dashboard/student/"]),
+        ("STUDENT", ["/api/v1/dashboard/teacher/"]),
+        ("TEACHER", ["/api/v1/dashboard/student/"]),
+        ("ADMIN", ["/api/v1/dashboard/teacher/", "/api/v1/dashboard/student/"]),
+    ]
+    for role, urls in cases:
+        user = UserFactory(role=role)
+        client = login_as(api_client, user)
+        for url in urls:
+            assert client.get(url).status_code == 403, (role, url)

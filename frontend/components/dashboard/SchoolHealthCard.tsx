@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import { getSchoolHealth, type DashboardRange } from "@/lib/api/dashboard";
 
 function tone(score: number | null) {
@@ -13,8 +14,9 @@ function tone(score: number | null) {
 
 /** One-glance school health: a 0-100 score, the main numbers, and what needs attention. */
 export function SchoolHealthCard({ days }: { days: DashboardRange }) {
+  const userId = useAuthStore((s) => s.user?.id);
   const { data } = useQuery({
-    queryKey: ["school-health", days],
+    queryKey: ["dashboard", userId, "school-health", days],
     queryFn: () => getSchoolHealth(days),
   });
   if (!data) return null;

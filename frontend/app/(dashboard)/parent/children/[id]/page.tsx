@@ -163,7 +163,7 @@ export default function ParentChildDetailPage({
           }
           hint={
             child.exams.total_graded > 0
-              ? `من ${child.exams.total_graded} اختبار مصحح`
+              ? `من ${child.exams.total_graded} امتحان مصحح`
               : "لا توجد نتائج مصححة بعد"
           }
           accent={

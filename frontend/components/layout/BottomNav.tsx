@@ -71,7 +71,7 @@ export function BottomNav() {
                 href={t.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                  active ? "text-brand-violet dark:text-teal-300" : "text-ink-500"
+                  active ? "text-brand-violet dark:text-cyan-300" : "text-ink-500"
                 }`}
               >
                 <span

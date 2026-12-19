@@ -148,6 +148,19 @@ class AttemptViewSet(TenantScopedViewSet):
         if attempt.student_id != self.request.user.id:
             raise PermissionDenied("لا يمكنك تعديل محاولة طالب آخر.")
 
+    def _ensure_staff_can_manage_attempt(self, attempt):
+        """Reopen/void/finalize change a student's record. A teacher who
+        merely shares a subject/grade with one question may grade that
+        question, but must not reopen or void another teacher's exam."""
+        user = self.request.user
+        if user.role in ("OWNER", "ADMIN"):
+            return
+        if attempt.assessment.created_by_id == user.id:
+            return
+        if user_can(user, "teachers_can_view_all_student_results"):
+            return
+        raise PermissionDenied("هذا الإجراء متاح لصاحب الامتحان أو الإدارة فقط.")
+
     def _teacher_can_grade_question(self, teacher, question):
         if not question.bank_id:
             return False
@@ -346,6 +359,13 @@ class AttemptViewSet(TenantScopedViewSet):
         )
         recalculate_attempt_score(attempt)
         attempt.refresh_from_db()
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="attempt.essay_graded",
+            obj=attempt,
+            metadata={"question_id": str(serializer.validated_data["question"])},
+        )
         return Response(AttemptResultSerializer(attempt).data)
 
     @action(
@@ -355,6 +375,7 @@ class AttemptViewSet(TenantScopedViewSet):
     )
     def finalize(self, request, pk=None):
         attempt = self.get_object()
+        self._ensure_staff_can_manage_attempt(attempt)
         finalize_attempt(attempt)
         attempt.refresh_from_db()
         return Response(AttemptResultSerializer(attempt).data)
@@ -367,6 +388,7 @@ class AttemptViewSet(TenantScopedViewSet):
     def reopen(self, request, pk=None):
         """POST /attempts/<id>/reopen/ — reopen a closed attempt."""
         attempt = self.get_object()
+        self._ensure_staff_can_manage_attempt(attempt)
 
         if attempt.status == ExamAttempt.Status.IN_PROGRESS:
             return Response(
@@ -439,6 +461,7 @@ class AttemptViewSet(TenantScopedViewSet):
     def void(self, request, pk=None):
         """POST /attempts/<id>/void/ — mark an attempt as VOIDED."""
         attempt = self.get_object()
+        self._ensure_staff_can_manage_attempt(attempt)
 
         if attempt.status == ExamAttempt.Status.VOIDED:
             return Response({"detail": "المحاولة ملغاة بالفعل."})
@@ -504,7 +527,11 @@ class AttemptViewSet(TenantScopedViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        requested_ids = [str(a.get("attempt_id")) for a in attempts_data if a.get("attempt_id")]
+        requested_ids = [
+            str(a.get("attempt_id"))
+            for a in attempts_data
+            if isinstance(a, dict) and a.get("attempt_id")
+        ]
         visible_ids = set(
             str(i)
             for i in self.get_queryset().filter(id__in=requested_ids).values_list("id", flat=True)
@@ -512,6 +539,9 @@ class AttemptViewSet(TenantScopedViewSet):
 
         results = []
         for entry in attempts_data:
+            if not isinstance(entry, dict):
+                results.append({"attempt_id": None, "error": "بيانات المحاولة غير صالحة."})
+                continue
             attempt_id = entry.get("attempt_id")
             grades = entry.get("grades", [])
             finalize = bool(entry.get("finalize", False))

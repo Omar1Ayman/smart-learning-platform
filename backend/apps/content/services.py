@@ -63,7 +63,9 @@ def visible_content_for_student(tenant, student):
         )
     )
 
-    qs = Content.objects.for_tenant(tenant).filter(is_published=True)
+    qs = Content.objects.for_tenant(tenant).filter(
+        is_published=True, scan_status=Content.ScanStatus.CLEAN
+    )
     qs = qs.filter(Q(stage__isnull=True) | Q(stage=stage))
     qs = qs.filter(Q(grade__isnull=True) | Q(grade=grade))
     qs = qs.filter(Q(group__isnull=True) | Q(group=group))

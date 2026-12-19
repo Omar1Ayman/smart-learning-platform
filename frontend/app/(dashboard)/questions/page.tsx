@@ -26,6 +26,7 @@ import {
   type ReviewStatus,
 } from "@/lib/api/questions";
 import { useAuthStore } from "@/lib/auth/store";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
@@ -51,6 +52,7 @@ const SORT_OPTIONS = [
 
 export default function QuestionsPage() {
   const router = useRouter();
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const role = useAuthStore((s) => s.user?.role);
   const userId = useAuthStore((s) => s.user?.id);
@@ -377,7 +379,7 @@ export default function QuestionsPage() {
   if (!isStaff) {
     return (
       <ListPage
-        title="الأسئلة"
+        title={branding.copy_texts.questions_title}
         isLoading={false}
         isError={false}
         isEmpty={false}
@@ -422,18 +424,12 @@ export default function QuestionsPage() {
   return (
     <>
       <ListPage
-        title="الأسئلة"
-        description={
-          stats
-            ? `${stats.total} سؤال في البنك${
-                stats.pending > 0 ? ` · ${stats.pending} بانتظار المراجعة` : ""
-              }`
-            : undefined
-        }
+        title={branding.copy_texts.questions_title}
+        description={branding.copy_texts.questions_subtitle}
         actions={
           <>
             <Link href="/banks">
-              <Button variant="secondary">📚 البنوك</Button>
+              <Button variant="secondary">بنوك الأسئلة</Button>
             </Link>
             <Link href="/questions/import">
               <Button variant="secondary">

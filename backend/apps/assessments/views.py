@@ -112,6 +112,25 @@ class AssessmentViewSet(YearAwareViewSet):
         )
 
     def perform_update(self, serializer):
+        instance = serializer.instance
+        critical = {
+            "assessment_type", "starts_at", "ends_at", "duration_minutes",
+            "max_attempts", "passing_score", "randomize_question_order",
+            "randomize_option_order", "question_count", "late_entry_minutes",
+            "entry_cutoff_minutes",
+        }
+        changed = {
+            field for field in critical
+            if field in serializer.validated_data
+            and serializer.validated_data[field] != getattr(instance, field)
+        }
+        if changed and (
+            instance.status != Assessment.Status.DRAFT or instance.attempts.exists()
+        ):
+            raise PermissionDenied(
+                "لا يمكن تغيير إعدادات امتحان منشور أو له محاولات. "
+                "انسخه إلى مسودة جديدة لإجراء تغيير جوهري."
+            )
         super().perform_update(serializer)
         log_action(
             actor=self.request.user,
@@ -197,7 +216,11 @@ class AssessmentViewSet(YearAwareViewSet):
             errors["questions"] = "يجب إضافة سؤال واحد على الأقل قبل النشر."
         else:
             unapproved = [
-                str(link.question_id) for link in links if link.question.review_status != "APPROVED"
+                str(link.question_id)
+                for link in links
+                if link.question.review_status != "APPROVED"
+                or link.question.is_archived
+                or (link.question.bank_id and link.question.bank.is_archived)
             ]
             if unapproved:
                 errors["questions"] = f"بعض الأسئلة لم تعد معتمدة: {', '.join(unapproved)}"
@@ -237,6 +260,37 @@ class AssessmentViewSet(YearAwareViewSet):
                 assessment.id,
             )
 
+        return Response(AssessmentSerializer(assessment).data)
+
+    @action(detail=True, methods=["post"])
+    def close(self, request, pk=None):
+        assessment = self.get_object()
+        if assessment.status != Assessment.Status.PUBLISHED:
+            return Response(
+                {"error": {"status": 400, "detail": "لا يمكن إغلاق امتحان غير منشور."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        assessment.status = Assessment.Status.CLOSED
+        assessment.save(update_fields=["status", "updated_at"])
+        log_action(actor=request.user, tenant=request.tenant,
+                   action="assessment.closed", obj=assessment)
+        return Response(AssessmentSerializer(assessment).data)
+
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):
+        assessment = self.get_object()
+        if assessment.status == Assessment.Status.ARCHIVED:
+            return Response(AssessmentSerializer(assessment).data)
+        if assessment.attempts.filter(status="IN_PROGRESS").exists():
+            return Response(
+                {"error": {"status": 400,
+                           "detail": "لا يمكن أرشفة امتحان له محاولات قيد التنفيذ."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        assessment.status = Assessment.Status.ARCHIVED
+        assessment.save(update_fields=["status", "updated_at"])
+        log_action(actor=request.user, tenant=request.tenant,
+                   action="assessment.archived", obj=assessment)
         return Response(AssessmentSerializer(assessment).data)
 
     @action(
@@ -481,8 +535,14 @@ class AssessmentViewSet(YearAwareViewSet):
         def fmt(dt):
             return dt.strftime("%Y-%m-%d %H:%M") if dt else ""
 
+        def safe_cell(value):
+            text = str(value or "")
+            return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
         for row_idx, attempt in enumerate(attempts, start=2):
-            name = f"{attempt.student.first_name} {attempt.student.last_name}".strip() or "—"
+            name = safe_cell(
+                f"{attempt.student.first_name} {attempt.student.last_name}".strip() or "—"
+            )
             passed_ar = (
                 "ناجح"
                 if attempt.is_passed is True
@@ -491,7 +551,7 @@ class AssessmentViewSet(YearAwareViewSet):
                 else "—"
             )
             ws.cell(row=row_idx, column=1, value=name)
-            ws.cell(row=row_idx, column=2, value=attempt.student.email)
+            ws.cell(row=row_idx, column=2, value=safe_cell(attempt.student.email))
             ws.cell(row=row_idx, column=3, value=attempt.attempt_number)
             ws.cell(
                 row=row_idx,
@@ -637,7 +697,11 @@ class AssessmentViewSet(YearAwareViewSet):
                     "question_text": q.text,
                     "question_type": q.question_type,
                     "order": link.order,
-                    "points": str(link.points_override or q.points),
+                    "points": str(
+                        link.points_override
+                        if link.points_override is not None
+                        else q.points
+                    ),
                     "total_answers": s.get("total", 0),
                     "correct_count": s.get("correct", 0),
                     "wrong_count": s.get("wrong", 0),

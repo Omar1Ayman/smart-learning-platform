@@ -1,6 +1,9 @@
 
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -255,6 +258,7 @@ function TeamSkeleton() {
 // ============================================================================
 
 export default function TeamPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -661,7 +665,7 @@ export default function TeamPage() {
   return (
     <>
       <ListPage
-        title="الفريق"
+        title={branding.copy_texts.users_team_title}
         description={description}
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-elevated px-2.5 py-1 text-[11px] font-semibold text-ink-500">
@@ -954,7 +958,7 @@ export default function TeamPage() {
                           <td className="px-4 py-4">
                             {user.role === "TEACHER" ? (
                               <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent/5 px-2.5 py-1.5 text-xs font-semibold text-accent-dark dark:text-accent">
-                                <span aria-hidden="true">📚</span>
+                                <Glyph name="📚" size={16} />
                                 {(user.assignments_count ?? 0).toLocaleString("ar-EG")}
                                 <span>مقرر</span>
                               </span>
@@ -1104,8 +1108,7 @@ export default function TeamPage() {
 
                       {user.role === "TEACHER" && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-accent/5 px-2.5 py-1 text-[11px] font-semibold text-accent-dark dark:text-accent">
-                          📚
-                          {(user.assignments_count ?? 0).toLocaleString("ar-EG")}
+                                                    {(user.assignments_count ?? 0).toLocaleString("ar-EG")}
                           مقرر
                         </span>
                       )}

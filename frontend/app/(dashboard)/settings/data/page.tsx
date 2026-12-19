@@ -1,8 +1,11 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { listAcademicYears } from "@/lib/api/academicYears";
 import {
   commitStudentImport,
@@ -14,6 +17,7 @@ import { toastError, toastSuccess } from "@/lib/utils/toast";
 import type { ImportPreviewResponse } from "@/types";
 
 export default function DataSettingsPage() {
+  const { branding } = usePlatformBranding();
   const { data: years, isLoading: yearsLoading } = useQuery({
     queryKey: ["academic-years"],
     queryFn: () => listAcademicYears(),
@@ -29,7 +33,7 @@ export default function DataSettingsPage() {
     setExporting(true);
     try {
       await downloadTenantExport();
-      toastSuccess("تم تنزيل نسخة من بياناتك بنجاح");
+      toastSuccess("تم تنزيل تصدير بيانات مؤسستك");
     } catch (err) {
       toastError(err, "تعذّر تصدير البيانات.");
     } finally {
@@ -47,7 +51,7 @@ export default function DataSettingsPage() {
     mutationFn: () => commitStudentImport(file!, selectedYear),
     onSuccess: (data) => {
       toastSuccess(
-        `تم استيراد ${data.result.created_students} طالب (${data.result.skipped} تم تخطيهم)`
+        `تم إنشاء ${data.result.created_students} حساب و${data.result.created_enrollments} تسجيل (${data.result.skipped} تم تخطيهم)`
       );
       setPreview(null);
       setFile(null);
@@ -60,9 +64,9 @@ export default function DataSettingsPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold font-display text-ink">إدارة البيانات</h1>
+        <h1 className="text-2xl font-bold font-display text-ink">{branding.copy_texts.settings_data_title}</h1>
         <p className="mt-1 text-sm text-ink-400">
-          تصدير بياناتك أو استيراد طلاب دفعة واحدة من ملف Excel.
+          {branding.copy_texts.settings_data_subtitle}
         </p>
       </div>
 
@@ -73,11 +77,11 @@ export default function DataSettingsPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold font-display text-ink flex items-center gap-2">
-                <span className="text-xl">📦</span> تصدير البيانات
+                <Download size={20} aria-hidden /> تصدير البيانات
               </h2>
               <p className="mt-1 text-sm text-ink-400 max-w-lg leading-relaxed">
-                نزّل نسخة احتياطية كاملة من بيانات مؤسستك (CSV داخل ملف ZIP). 
-                يمكنك فتحها في Excel. (ملاحظة: ملفات الفيديو والـ PDF غير مضمنة).
+                نزّل تصديرًا بصيغ CSV وJSON داخل ملف ZIP للمستخدمين والهيكل والتسجيلات والامتحانات والمحتوى الوصفي والإعدادات والاشتراك.
+                ليس نسخة احتياطية كاملة لقاعدة البيانات، ولا يشمل الملفات المرفوعة نفسها أو الرسوم والواجبات والحضور والرسائل وسجل التدقيق.
               </p>
             </div>
             <Button
@@ -86,7 +90,7 @@ export default function DataSettingsPage() {
               variant="secondary"
               className="shrink-0"
             >
-              {exporting ? "جارٍ التحضير..." : "تنزيل النسخة الاحتياطية"}
+              {exporting ? "جارٍ التحضير..." : "تنزيل التصدير"}
             </Button>
           </div>
         </div>
@@ -100,11 +104,11 @@ export default function DataSettingsPage() {
               استيراد الطلاب دفعة واحدة
             </h2>
             <p className="mt-1 text-sm text-ink-400">
-              أضف عشرات أو مئات الطلاب من ملف Excel أو CSV في خطوة واحدة.
+              أضف الطلاب من ملف Excel أو CSV. البريد اختياري لأن الطالب يدخل بكود يُنشأ تلقائيًا؛ أضف grade_name عند تكرار اسم المجموعة في أكثر من صف.
             </p>
           </div>
           <Button variant="ghost" onClick={downloadImportTemplate} className="text-sm">
-            ⬇️ تحميل قالب الاستيراد
+            <Download size={16} aria-hidden /> تحميل قالب الاستيراد
           </Button>
         </div>
 
@@ -146,7 +150,7 @@ export default function DataSettingsPage() {
                 }}
                 className="hidden"
               />
-              <span className="text-3xl mb-2">{file ? "📄" : "📤"}</span>
+              {file ? <FileSpreadsheet size={32} aria-hidden /> : <Upload size={32} aria-hidden />}
               <p className="text-sm font-semibold text-ink">
                 {file ? file.name : "اضغط لاختيار ملف أو اسحبه هنا"}
               </p>
@@ -194,7 +198,7 @@ export default function DataSettingsPage() {
                     <thead className="bg-ink-50 text-start text-ink-700 sticky top-0 z-10">
                       <tr>
                         <th className="px-4 py-3 font-medium text-start">#</th>
-                        <th className="px-4 py-3 font-medium text-start">البريد</th>
+                        <th className="px-4 py-3 font-medium text-start">التواصل</th>
                         <th className="px-4 py-3 font-medium text-start">الاسم</th>
                         <th className="px-4 py-3 font-medium text-start">المجموعة</th>
                         <th className="px-4 py-3 font-medium text-start">الحالة</th>
@@ -205,7 +209,7 @@ export default function DataSettingsPage() {
                       {preview.rows.slice(0, 100).map((r) => (
                         <tr key={r.row} className="border-b border-line last:border-0 hover:bg-ink-50/30">
                           <td className="px-4 py-3 text-ink-400">{r.row}</td>
-                          <td className="px-4 py-3 font-medium text-ink">{r.email || "—"}</td>
+                          <td className="px-4 py-3 font-medium text-ink">{r.email || r.phone || "كود طالب تلقائي"}</td>
                           <td className="px-4 py-3 text-ink-700">
                             {[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}
                           </td>
@@ -216,8 +220,9 @@ export default function DataSettingsPage() {
                               : r.status === "skip" ? "bg-accent/10 text-accent-dark" 
                               : "bg-danger/10 text-danger"
                             }`}>
-                              {r.status === "valid" ? "سيُنشأ" : r.status === "skip" ? "سيُتخطّى" : "خطأ"}
+                              {r.status === "valid" ? (r.existing_student_id ? "سيُسجّل" : "سيُنشأ") : r.status === "skip" ? "سيُتخطّى" : "خطأ"}
                             </span>
+                            {r.reason && <p className="mt-1 text-[11px] text-ink-400">{r.reason}</p>}
                             {r.errors.length > 0 && (
                               <p className="mt-1 text-[11px] text-danger font-medium">{r.errors.join(" · ")}</p>
                             )}
@@ -238,7 +243,7 @@ export default function DataSettingsPage() {
               {preview.summary.errors === 0 && preview.summary.valid > 0 && (
                 <div className="p-4 rounded-xl border border-success/30 bg-success/5 flex items-center justify-between gap-4">
                   <p className="text-sm text-ink-700">
-                    الملف جاهز! سيتم إنشاء <strong className="text-success">{preview.summary.valid}</strong> حساب طالب جديد.
+                    الملف جاهز. سيتم تنفيذ <strong className="text-success">{preview.summary.valid}</strong> تسجيلًا، وقد يشمل طلابًا موجودين دون إنشاء حسابات جديدة لهم.
                   </p>
                   <Button
                     onClick={() => commitMutation.mutate()}

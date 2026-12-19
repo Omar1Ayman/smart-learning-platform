@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -9,6 +11,7 @@ import { listPlatformAuditLogs } from "@/lib/api/platformAdmin";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 
 export default function PlatformAuditPage() {
+  const { branding } = usePlatformBranding();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -29,11 +32,10 @@ export default function PlatformAuditPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
       <header>
         <h1 className="font-display text-2xl font-bold text-ink">
-          سجل إدارة المنصة
+          {branding.copy_texts.platform_audit_title}
         </h1>
         <p className="mt-1 text-sm text-ink-400">
-          يعرض إجراءات مسؤولي المنصة فقط، ولا يعرض السجلات التعليمية داخل
-          المؤسسات.
+          {branding.copy_texts.platform_audit_subtitle} لا يعرض السجلات التعليمية داخل المؤسسات.
         </p>
       </header>
 

@@ -77,7 +77,7 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
       ) : (
         <div className="p-6 text-center card">
           <p className="text-sm text-ink-400">
-            🔒 عرض الإجابات التفصيلية غير متاح حسب سياسة المؤسسة.
+            عرض الإجابات التفصيلية غير متاح حسب سياسة المؤسسة.
           </p>
         </div>
       )}
@@ -85,7 +85,7 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
       {/* ============ Next steps — F-21 ============ */}
       <div className="p-5 card">
         <h2 className="mb-3 text-base font-bold font-display text-ink">
-          إيه اللي بعد كده؟
+          ما الخطوة التالية؟
         </h2>
 
         <div className="flex flex-col gap-2">
@@ -95,7 +95,7 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
               disabled={retryMutation.isPending}
               className="justify-center w-full"
             >
-              {retryMutation.isPending ? "جارٍ البدء..." : "🔄 حاول مرة أخرى"}
+              {retryMutation.isPending ? "جارٍ البدء..." : "حاول مرة أخرى"}
             </Button>
           ) : (
             <div className="p-3 border rounded-lg border-line bg-paper-muted/30">
@@ -110,13 +110,13 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
 
           <Link href="/assessments" className="block">
             <Button variant="secondary" className="justify-center w-full">
-              📋 العودة لقائمة الامتحانات
+              العودة لقائمة الامتحانات
             </Button>
           </Link>
 
           <Link href="/content" className="block">
             <Button variant="ghost" className="justify-center w-full text-sm">
-              📚 راجع محتوى المادة
+              راجع محتوى المادة
             </Button>
           </Link>
         </div>
@@ -169,7 +169,7 @@ function AnswerCard({ answer, index }: { answer: AttemptResultAnswer; index: num
           {answer.explanation && (
             <div className="p-3 mt-3 border rounded-lg border-accent/20 bg-accent/5">
               <p className="flex items-center gap-1 mb-1 text-xs font-medium text-accent-dark">
-                💡 الشرح
+                الشرح
               </p>
               <p className="text-sm leading-relaxed whitespace-pre-wrap text-ink-700">
                 {answer.explanation}

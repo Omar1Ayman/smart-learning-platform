@@ -50,9 +50,9 @@ class StudentImportTemplateView(TenantContextMixin, APIView):
     def get(self, request):
         csv_content = (
             "\ufeff"  # BOM for Excel
-            "email,first_name,last_name,group_name\n"
-            "student1@example.com,أحمد,محمد,1ث - أ\n"
-            "student2@example.com,فاطمة,علي,1ث - أ\n"
+            "first_name,last_name,group_name,grade_name,email,phone,parent_name,parent_phone\n"
+            "أحمد,محمد,1ث - أ,الصف الأول الثانوي,,,\n"
+            "فاطمة,علي,1ث - أ,الصف الأول الثانوي,student2@example.com,,,\n"
         ).encode("utf-8")
         response = HttpResponse(csv_content, content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = 'attachment; filename="students_template.csv"'
@@ -111,6 +111,15 @@ class StudentImportView(TenantContextMixin, APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        try:
+            import uuid
+
+            academic_year_id = uuid.UUID(str(academic_year_id))
+        except (TypeError, ValueError, AttributeError):
+            return Response(
+                {"error": {"status": 400, "detail": "معرّف السنة الدراسية غير صالح."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         academic_year = (
             AcademicYear.objects.for_tenant(request.tenant).filter(id=academic_year_id).first()
         )
@@ -118,6 +127,19 @@ class StudentImportView(TenantContextMixin, APIView):
             return Response(
                 {"error": {"status": 404, "detail": "السنة الدراسية غير موجودة."}},
                 status=status.HTTP_404_NOT_FOUND,
+            )
+        if academic_year.status in (
+            AcademicYear.Status.CLOSING,
+            AcademicYear.Status.ARCHIVED,
+        ):
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "لا يمكن استيراد طلاب إلى سنة دراسية قيد الإغلاق أو مؤرشفة.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         try:

@@ -1,102 +1,279 @@
 "use client";
-import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PageShell } from "@/components/ui/PageShell";
 import { apiMessage } from "@/lib/api/campus";
-import { convertAdmission, listAdmissions, updateAdmission } from "@/lib/api/phase2";
+import {
+  convertAdmission,
+  listAdmissions,
+  updateAdmission,
+  type AdmissionRow,
+  type ConvertedAdmission,
+} from "@/lib/api/phase2";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
+import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 const STATUS: Record<string, string> = {
-  NEW: "جديد", UNDER_REVIEW: "قيد المراجعة", NEEDS_INFO: "يحتاج استكمالًا",
-  ACCEPTED: "مقبول", REJECTED: "مرفوض", WAITLIST: "قائمة انتظار",
+  NEW: "جديد",
+  UNDER_REVIEW: "قيد المراجعة",
+  NEEDS_INFO: "يحتاج استكمالًا",
+  ACCEPTED: "مقبول",
+  REJECTED: "مرفوض",
+  WAITLIST: "قائمة انتظار",
 };
+const PAGE_SIZE = 20;
+
+function AdmissionCard({
+  admission,
+  onStatus,
+  onConvert,
+  busy,
+}: {
+  admission: AdmissionRow;
+  onStatus: (status: string) => void;
+  onConvert: () => void;
+  busy: boolean;
+}) {
+  const qc = useQueryClient();
+  const [notes, setNotes] = useState(admission.admin_notes ?? "");
+  const [error, setError] = useState("");
+  const saveNotes = useMutation({
+    mutationFn: () => updateAdmission(admission.id, { admin_notes: notes }),
+    onSuccess: () => {
+      setError("");
+      toastSuccess("حُفظت ملاحظات الإدارة");
+      qc.invalidateQueries({ queryKey: ["admissions"] });
+    },
+    onError: (e) => setError(apiMessage(e, "تعذّر حفظ الملاحظات.")),
+  });
+  const converted = Boolean(admission.converted_student_id);
+
+  return (
+    <article className="rounded-xl border border-line bg-paper-elevated p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 text-sm">
+          <h2 className="text-base font-bold text-ink">{admission.student_name}</h2>
+          <p className="mt-1 text-ink-500">
+            ولي الأمر: {admission.guardian_name} ·{" "}
+            <bdi dir="ltr">{admission.guardian_phone}</bdi>
+            {admission.guardian_email ? (
+              <> · <bdi dir="ltr">{admission.guardian_email}</bdi></>
+            ) : null}
+          </p>
+          <p className="mt-1 text-ink-500">
+            {admission.desired_grade ? `الصف المطلوب: ${admission.desired_grade}` : "الصف المطلوب: غير محدد"}
+            {admission.desired_group ? ` · المجموعة: ${admission.desired_group}` : ""}
+            {" · "}رقم المتابعة{" "}
+            <span dir="ltr" className="font-mono">{admission.tracking_code}</span>
+            {" · "}
+            {new Date(admission.created_at).toLocaleDateString("ar")}
+          </p>
+          {admission.notes && (
+            <p className="mt-2 whitespace-pre-wrap leading-7 text-ink-700">
+              ملاحظات ولي الأمر: {admission.notes}
+            </p>
+          )}
+          <p className="mt-2">
+            الحالة: <b>{statusLabelAr(admission.status)}</b>
+            {converted ? " · حُوّل إلى سجل طالب" : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <Select
+            label="حالة الطلب"
+            value={admission.status}
+            disabled={busy || converted}
+            onChange={(e) => onStatus(e.target.value)}
+            options={Object.entries(STATUS).map(([value, label]) => ({ value, label }))}
+          />
+          {admission.status === "ACCEPTED" && !converted && (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm(
+                  `تحويل طلب ${admission.student_name} إلى سجل طالب وربط ولي أمره؟ لن يمكن تغيير حالة الطلب بعد التحويل.`,
+                )) onConvert();
+              }}
+            >
+              تحويل إلى طالب
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">
+          ملاحظات داخلية للإدارة
+          <textarea
+            value={notes}
+            maxLength={2000}
+            rows={2}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="لا تظهر هذه الملاحظات لولي الأمر."
+            className="rounded-lg border border-line bg-paper px-3 py-2 leading-7"
+          />
+        </label>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={saveNotes.isPending || notes === (admission.admin_notes ?? "")}
+          onClick={() => saveNotes.mutate()}
+        >
+          حفظ الملاحظات
+        </Button>
+      </div>
+      {error && <p className="mt-2 text-sm text-danger" role="alert">{error}</p>}
+    </article>
+  );
+}
 
 export default function AdmissionsPage() {
+  const { branding } = usePlatformBranding();
   const user = useAuthStore((s) => s.user);
   const qc = useQueryClient();
   const [err, setErr] = useState("");
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [converted, setConverted] = useState<ConvertedAdmission | null>(null);
   const rows = useQuery({
-    queryKey: ["admissions", filter], queryFn: () => listAdmissions(filter || undefined),
+    queryKey: ["admissions", user?.id, filter, search.trim(), page],
+    queryFn: () => listAdmissions({
+      status: filter || undefined,
+      q: search.trim() || undefined,
+      page,
+      page_size: PAGE_SIZE,
+    }),
     enabled: !!user,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["admissions"] });
   const onErr = (e: unknown) => setErr(apiMessage(e, "حدث خطأ."));
   const setStatus = useMutation({
-    mutationFn: (v: { id: string; status: string }) => updateAdmission(v.id, { status: v.status }),
-    onSuccess: () => { setErr(""); refresh(); }, onError: onErr,
+    mutationFn: (v: { id: string; status: string }) =>
+      updateAdmission(v.id, { status: v.status }),
+    onSuccess: () => { setErr(""); refresh(); },
+    onError: onErr,
   });
   const convert = useMutation({
     mutationFn: (id: string) => convertAdmission(id),
     onSuccess: (d) => {
       setErr("");
-      toastSuccess(`حُوّل لطالب — كود الطالب ${d.student_code}${d.enrolled ? " وسُجّل في مجموعته" : ""}`);
+      setConverted(d);
+      toastSuccess("حُوّل الطلب إلى سجل طالب");
       refresh();
     },
     onError: onErr,
   });
   const slug = user?.tenant?.slug;
+  const applyPath = slug ? `/apply/${slug}` : "";
+  const applyUrl = applyPath && typeof window !== "undefined"
+    ? `${window.location.origin}${applyPath}`
+    : applyPath;
+  const totalPages = Math.max(1, rows.data?.pages ?? 1);
+  const safePage = Math.min(page, totalPages);
 
   return (
     <PageShell
-      title="طلبات الالتحاق"
-      description="طلبات القبول الإلكتروني الواردة من صفحة مدرستك العامة. اقبل الطلب ثم حوّله لسجل طالب دون إعادة إدخال."
-      isLoading={rows.isLoading} isError={rows.isError} onRetry={() => rows.refetch()}
-      isEmpty={(rows.data ?? []).length === 0}
-      emptyTitle="لا طلبات بعد"
-      emptyDescription={slug ? `شارك رابط التقديم: /apply/${slug}` : "ستظهر الطلبات هنا."}
+      title={branding.copy_texts.admissions_title}
+      description={branding.copy_texts.admissions_subtitle}
+      isLoading={rows.isLoading}
+      isError={rows.isError}
+      onRetry={() => rows.refetch()}
+      isEmpty={(rows.data?.count ?? 0) === 0 && !search.trim() && !filter}
+      emptyTitle={branding.copy_texts.admissions_empty_title}
+      emptyDescription={branding.copy_texts.admissions_empty_text}
     >
-      {err && <div className="mb-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{err}</div>}
-      {slug && (
-        <div className="mb-4 rounded-xl border border-line bg-paper-elevated p-3 text-sm">
-          رابط التقديم العام لمدرستك:{" "}
-          <span dir="ltr" className="font-mono">/apply/{slug}</span>
+      {err && (
+        <div className="mb-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger" role="alert">
+          {err}
         </div>
       )}
-      <div className="mb-4 max-w-xs">
-        <Select label="تصفية بالحالة" value={filter} onChange={(e) => setFilter(e.target.value)}
-          options={[{ value: "", label: "كل الحالات" },
-            ...Object.entries(STATUS).map(([value, label]) => ({ value, label }))]} />
+      {converted && (
+        <div className="mb-4 rounded-xl border border-success/30 bg-success/10 p-4 text-sm leading-7">
+          <b>اكتمل التحويل:</b> {converted.student_name} · كود الطالب{" "}
+          <span dir="ltr" className="font-mono font-bold">{converted.student_code}</span>
+          {converted.enrolled ? " · سُجّل في المجموعة المختارة" : " · لم يُسجَّل في مجموعة بعد"}
+          {converted.parent_link_status === "created_and_linked" &&
+            " · أُنشئ حساب ولي الأمر ورُبط بالطالب"}
+          {converted.parent_link_status === "linked_existing" &&
+            " · رُبط حساب ولي الأمر الموجود بالطالب"}
+          {converted.parent_link_status === "manual_review" &&
+            " · يحتاج ربط ولي الأمر إلى مراجعة يدوية لأن بيانات التواصل مرتبطة بحساب آخر"}
+          <p className="text-ink-600">
+            أرسل روابط تفعيل حسابي الطالب وولي الأمر من صفحتي إدارة الطلاب وأولياء الأمور قبل تسليم بيانات الدخول.
+          </p>
+        </div>
+      )}
+      {slug && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper-elevated p-3 text-sm">
+          <span>
+            رابط التقديم العام لمؤسستك:{" "}
+            <bdi dir="ltr" className="font-mono">{applyUrl}</bdi>
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => navigator.clipboard?.writeText(applyUrl)}
+          >
+            نسخ الرابط
+          </Button>
+        </div>
+      )}
+      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-end">
+        <Input
+          label="بحث"
+          placeholder="ابحث باسم الطالب أو ولي الأمر أو الهاتف أو رقم المتابعة…"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+        />
+        <Select
+          label="تصفية بالحالة"
+          value={filter}
+          onChange={(e) => { setFilter(e.target.value); setPage(1); }}
+          options={[
+            { value: "", label: "كل الحالات" },
+            ...Object.entries(STATUS).map(([value, label]) => ({ value, label })),
+          ]}
+        />
       </div>
+      <p className="mb-3 text-sm text-ink-500">
+        عرض {rows.data?.results.length ?? 0} من {rows.data?.count ?? 0} طلب
+      </p>
       <div className="space-y-3">
-        {(rows.data ?? []).map((a) => (
-          <div key={a.id} className="rounded-xl border border-line bg-paper-elevated p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="text-sm">
-                <div className="text-base font-bold">{a.student_name}</div>
-                <div className="text-ink-500">
-                  ولي الأمر: {a.guardian_name} · <span dir="ltr">{a.guardian_phone}</span>
-                  {a.guardian_email ? ` · ${a.guardian_email}` : ""}
-                </div>
-                <div className="text-ink-500">
-                  {a.desired_grade ? `الصف: ${a.desired_grade} ` : ""}
-                  {a.desired_group ? `· المجموعة: ${a.desired_group} ` : ""}
-                  · رقم المتابعة <span dir="ltr" className="font-mono">{a.tracking_code}</span>
-                  {" "}· {new Date(a.created_at).toLocaleDateString("ar-EG")}
-                </div>
-                {a.notes && <p className="mt-1">{a.notes}</p>}
-                <div className="mt-1">الحالة: <b>{statusLabelAr(a.status)}</b>
-                  {a.converted_student_id ? " · حُوّل لطالب ✓" : ""}</div>
-              </div>
-              <div className="flex flex-wrap items-end gap-2">
-                <Select label="الحالة" value={a.status}
-                  onChange={(e) => setStatus.mutate({ id: a.id, status: e.target.value })}
-                  options={Object.entries(STATUS).map(([value, label]) => ({ value, label }))} />
-                {a.status === "ACCEPTED" && !a.converted_student_id && (
-                  <Button size="sm" disabled={convert.isPending} onClick={() => convert.mutate(a.id)}>
-                    تحويل لطالب
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
+        {(rows.data?.results ?? []).map((a) => (
+          <AdmissionCard
+            key={`${a.id}:${a.admin_notes ?? ""}`}
+            admission={a}
+            busy={setStatus.isPending || convert.isPending}
+            onStatus={(status) => setStatus.mutate({ id: a.id, status })}
+            onConvert={() => convert.mutate(a.id)}
+          />
         ))}
+        {(rows.data?.count ?? 0) === 0 && (search.trim() || filter) && (
+          <p className="rounded-xl border border-line bg-paper-elevated p-4 text-ink-500">
+            لا توجد طلبات مطابقة للبحث أو التصفية الحالية.
+          </p>
+        )}
       </div>
+      {totalPages > 1 && (
+        <nav className="mt-4 flex flex-wrap items-center justify-center gap-3" aria-label="صفحات طلبات الالتحاق">
+          <Button size="sm" variant="secondary" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+            السابق
+          </Button>
+          <span className="text-sm text-ink-500">
+            صفحة {safePage} من {totalPages} · {rows.data?.count ?? 0} طلب
+          </span>
+          <Button size="sm" variant="secondary" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
+            التالي
+          </Button>
+        </nav>
+      )}
     </PageShell>
   );
 }

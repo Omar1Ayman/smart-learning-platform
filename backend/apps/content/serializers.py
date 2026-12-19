@@ -86,6 +86,7 @@ class ContentSerializer(TenantScopedModelSerializer):
             "id",
             "original_filename",
             "scan_status",
+            "is_public",
             "created_by",
             "created_at",
             "updated_at",
@@ -133,6 +134,30 @@ class ContentSerializer(TenantScopedModelSerializer):
         if course and grade and course.grade_id != grade.id:
             raise serializers.ValidationError({"grade": "الصف المحدد لا يطابق صف المادة الدراسية."})
 
+        stage = current("stage", None)
+        group = current("group", None)
+        subject = current("subject", None)
+        if grade and stage and grade.stage_id != stage.id:
+            raise serializers.ValidationError(
+                {"stage": "المرحلة المحددة لا تطابق مرحلة الصف."}
+            )
+        if group and grade and group.grade_id != grade.id:
+            raise serializers.ValidationError(
+                {"group": "المجموعة المحددة لا تنتمي إلى الصف المحدد."}
+            )
+        if group and academic_year and group.academic_year_id != academic_year.id:
+            raise serializers.ValidationError(
+                {"group": "المجموعة المحددة لا تنتمي إلى السنة الدراسية المحددة."}
+            )
+        if course and subject and course.subject_id != subject.id:
+            raise serializers.ValidationError(
+                {"subject": "المادة المحددة لا تطابق مادة المقرر."}
+            )
+        if course and academic_year and course.academic_year_id != academic_year.id:
+            raise serializers.ValidationError(
+                {"course": "المقرر المحدد لا ينتمي إلى السنة الدراسية المحددة."}
+            )
+
         # -------------------------------------------------------------------
         # Content-type vs payload consistency (unchanged).
         # -------------------------------------------------------------------
@@ -158,6 +183,10 @@ class ContentSerializer(TenantScopedModelSerializer):
                 except DjangoValidationError as exc:
                     raise serializers.ValidationError({"file": list(exc.messages)})
         elif content_type in URL_CONTENT_TYPES:
+            if external_url and not external_url.lower().startswith("https://"):
+                raise serializers.ValidationError(
+                    {"external_url": "يجب أن يبدأ الرابط الخارجي بـ https://."}
+                )
             if not external_url:
                 raise serializers.ValidationError(
                     {"external_url": "هذا النوع من المحتوى يتطلب رابطًا خارجيًا."}

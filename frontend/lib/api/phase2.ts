@@ -13,6 +13,7 @@ export interface HomeworkRow {
   submission_counts?: { enrolled: number; submitted: number; graded: number; late: number; missing: number };
   my_submission?: Submission | null;
   children_submissions?: Submission[];
+  children?: { student_id: string; student: string; submitted: boolean }[];
   students?: { student_id: string; student: string; submission: Submission | null }[];
 }
 export const listHomework = async () =>
@@ -37,13 +38,21 @@ export interface AdmissionRow {
   notes: string; status: string; admin_notes: string; tracking_code: string;
   converted_student_id: string | null; created_at: string;
 }
-export const listAdmissions = async (status?: string) =>
-  (await apiClient.get<AdmissionRow[]>("/admissions/", { params: status ? { status } : {} })).data;
+export interface AdmissionPage {
+  count: number; page: number; page_size: number; pages: number; results: AdmissionRow[];
+}
+export const listAdmissions = async (params: {
+  status?: string; q?: string; page?: number; page_size?: number;
+} = {}) => (await apiClient.get<AdmissionPage>("/admissions/", { params })).data;
 export const updateAdmission = async (id: string, i: { status?: string; admin_notes?: string }) =>
   (await apiClient.patch<AdmissionRow>(`/admissions/${id}/`, i)).data;
+export interface ConvertedAdmission extends AdmissionRow {
+  student_code: string; enrolled: boolean;
+  parent_link_status: "created_and_linked" | "linked_existing" | "manual_review";
+  parent_id: string | null;
+}
 export const convertAdmission = async (id: string) =>
-  (await apiClient.post<AdmissionRow & { student_code: string; enrolled: boolean }>(
-    `/admissions/${id}/convert/`, {})).data;
+  (await apiClient.post<ConvertedAdmission>(`/admissions/${id}/convert/`, {})).data;
 export const applyAdmission = async (slug: string, i: Record<string, string>) =>
   (await apiClient.post<{ tracking_code: string; status: string; detail: string }>(
     `/admissions/apply/${slug}/`, i)).data;
@@ -80,7 +89,7 @@ export interface Invoice {
   id: string; school: string; student: string; title: string; amount: string;
   discount_amount: string; discount_reason: string; net_amount: string;
   invoice_number: string; paid: string; remaining: string; due_date: string;
-  status: string; note: string; currency: string;
+  status: string; note: string; currency: string; guardian?: string;
   payments: { id: string; receipt_number: string; amount: string; paid_on: string; method: string; reference: string }[];
   installments: { id: string; sequence: number; amount: string; paid: string; remaining: string; due_date: string; status: string }[];
 }

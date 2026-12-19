@@ -564,7 +564,7 @@ function EssayCard({
       {explanation && (
         <div className="p-3 mt-3 border rounded-lg border-accent/20 bg-accent/5">
           <p className="mb-1 text-xs font-medium text-accent-dark">
-            💡 التوجيه / معايير التصحيح
+            التوجيه / معايير التصحيح
           </p>
           <p className="text-sm whitespace-pre-wrap text-ink-700">
             {explanation}

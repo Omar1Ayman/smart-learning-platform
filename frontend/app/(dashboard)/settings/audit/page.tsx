@@ -56,7 +56,7 @@ export default function AuditPage() {
         </p>
       </div>
 
-      {/* 🌟 Horizontal Filter Toolbar */}
+      {/* Horizontal Filter Toolbar */}
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-paper-elevated p-3 shadow-sm">
         <div className="flex flex-col gap-1.5 min-w-[160px]">
           <label className="text-xs font-medium text-ink-500">نوع الحدث</label>

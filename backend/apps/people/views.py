@@ -47,6 +47,12 @@ class TeacherAssignmentViewSet(YearAwareViewSet):
     ]
     ordering = ["-created_at"]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.user.role == User.Role.TEACHER:
+            return qs.filter(teacher=self.request.user)
+        return qs
+
 
 class EnrollmentViewSet(YearAwareViewSet):
     """Read access is role-scoped (spec #12/#13), not just tenant-scoped:

@@ -173,8 +173,16 @@ class NotificationViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelView
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        import uuid as _uuid
+
+        clean_ids = []
+        for raw in ids:
+            try:
+                clean_ids.append(_uuid.UUID(str(raw)))
+            except (ValueError, TypeError, AttributeError):
+                continue
         # Only own notifications are visible — others are silently ignored.
-        deleted_qs = Notification.objects.filter(user=request.user, id__in=ids)
+        deleted_qs = Notification.objects.filter(user=request.user, id__in=clean_ids)
         count = deleted_qs.count()
         deleted_qs.delete()
 
@@ -225,13 +233,18 @@ class NotificationPreferenceView(TenantContextMixin, APIView):
         pref, _ = NotificationPreference.objects.get_or_create(user=request.user)
         for field in ("in_app", "email", "push", "whatsapp"):
             if field in request.data:
-                setattr(pref, field, bool(request.data[field]))
+                value = request.data[field]
+                if not isinstance(value, bool):
+                    return Response(
+                        {"detail": f"قيمة {field} يجب أن تكون صحيحة أو خاطئة."}, status=400
+                    )
+                setattr(pref, field, value)
         if "muted_types" in request.data:
             muted = request.data["muted_types"]
             if not isinstance(muted, list):
                 return Response({"detail": "muted_types يجب أن تكون قائمة."}, status=400)
             valid = set(Notification.Type.values)
-            pref.muted_types = [m for m in muted if m in valid][:30]
+            pref.muted_types = list(dict.fromkeys(m for m in muted if m in valid))[:30]
         pref.save()
         return Response(self._row(pref))
 

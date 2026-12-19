@@ -16,7 +16,7 @@ def find_conflicts(tenant, *, group, teacher, room, weekday, start_time, end_tim
         msgs.append("المعلم لديه حصة أخرى في نفس الوقت.")
     if qs.filter(group=group).exists():
         msgs.append("المجموعة لديها حصة أخرى في نفس الوقت.")
-    if room and qs.filter(room=room).exists():
+    if room and qs.filter(room__iexact=room).exists():
         msgs.append("القاعة محجوزة في نفس الوقت.")
     return msgs
 
@@ -47,7 +47,7 @@ def suggest_slots(tenant, *, group, teacher, minutes=45, room="", day_start=8 * 
                 and (
                     s.group_id == group.id
                     or s.teacher_id == teacher.id
-                    or (room and s.room == room)
+                    or (room and s.room.lower() == room.lower())
                 )
                 for s in today
             )

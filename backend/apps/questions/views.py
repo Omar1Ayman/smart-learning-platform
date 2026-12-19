@@ -87,6 +87,15 @@ class QuestionBankViewSet(YearAwareViewSet):
                 {"error": {"detail": "يجب تحديد بنك الهدف."}}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        import uuid
+
+        try:
+            target_bank_id = uuid.UUID(str(target_bank_id))
+        except (TypeError, ValueError, AttributeError):
+            return Response(
+                {"error": {"detail": "معرّف بنك الهدف غير صالح."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         try:
             target_bank = QuestionBank.objects.for_tenant(request.tenant).get(id=target_bank_id)
         except QuestionBank.DoesNotExist:
@@ -100,8 +109,29 @@ class QuestionBankViewSet(YearAwareViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Perform the move
+        if target_bank.is_archived:
+            return Response(
+                {"error": {"detail": "لا يمكن نقل الأسئلة إلى بنك مؤرشف."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if (
+            request.user.role == User.Role.TEACHER
+            and target_bank.created_by_id != request.user.id
+        ):
+            raise PermissionDenied("يمكنك نقل الأسئلة إلى بنوكك فقط.")
+        if Question.objects.filter(
+            bank=source_bank, assessment_links__assessment__attempts__isnull=False
+        ).exists():
+            return Response(
+                {"error": {"detail": "لا يمكن نقل أسئلة مرتبطة بمحاولات سابقة."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         moved_count = Question.objects.filter(bank=source_bank).update(bank=target_bank)
+        log_action(
+            actor=request.user, tenant=request.tenant,
+            action="question_bank.questions_moved", obj=source_bank,
+            metadata={"target_bank_id": str(target_bank.id), "moved_count": moved_count},
+        )
 
         return Response(
             {
@@ -433,7 +463,13 @@ class QuestionViewSet(YearAwareViewSet):
         question.review_status = new_status
         question.reviewed_by = request.user
         question.reviewed_at = timezone.now()
-        question.review_note = request.data.get("review_note", "")
+        review_note = request.data.get("review_note", "")
+        if not isinstance(review_note, str) or len(review_note) > 2000:
+            return Response(
+                {"error": {"status": 400, "detail": "ملاحظة المراجعة غير صالحة."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        question.review_note = review_note.strip()
         question.save(
             update_fields=[
                 "review_status",

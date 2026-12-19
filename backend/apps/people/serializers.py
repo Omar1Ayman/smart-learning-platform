@@ -44,6 +44,7 @@ class TeacherAssignmentSerializer(TenantScopedModelSerializer):
             "created_at",
             "updated_at",
         ]
+        validators = []
         read_only_fields = [
             "id",
             "teacher_email",
@@ -77,6 +78,20 @@ class TeacherAssignmentSerializer(TenantScopedModelSerializer):
             raise serializers.ValidationError(
                 {"teacher": "يمكن إسناد المعلمين فقط (role=TEACHER)."}
             )
+        if teacher and not teacher.is_active:
+            raise serializers.ValidationError(
+                {"teacher": "لا يمكن إسناد مقرر إلى معلم موقوف. فعّل حساب المعلم أولًا."}
+            )
+        if teacher and course:
+            duplicates = TeacherAssignment.objects.for_tenant(
+                self.context["request"].tenant
+            ).filter(teacher=teacher, course=course)
+            if self.instance is not None:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError(
+                    {"course": "هذا المعلم مسند بالفعل إلى المقرر. عدّل الإسناد الحالي بدل إنشاء إسناد مكرر."}
+                )
 
         # 👇 التحقق الصارم من الصف والسنة 👇
         if course and effective_groups:
@@ -176,6 +191,23 @@ class EnrollmentSerializer(TenantScopedModelSerializer):
                 raise serializers.ValidationError(
                     {"student": "يمكن تسجيل الطلاب فقط (role=STUDENT)."}
                 )
+            status_value = attrs.get(
+                "status", getattr(self.instance, "status", Enrollment.Status.ACTIVE)
+            )
+            if status_value == Enrollment.Status.ACTIVE and not student.is_active:
+                raise serializers.ValidationError(
+                    {"student": "لا يمكن تسجيل طالب موقوف في مجموعة. فعّل حساب الطالب أولًا."}
+                )
+            if status_value == Enrollment.Status.ACTIVE and group.capacity:
+                active_count = Enrollment.objects.for_tenant(
+                    self.context["request"].tenant
+                ).filter(group=group, status=Enrollment.Status.ACTIVE)
+                if self.instance is not None:
+                    active_count = active_count.exclude(pk=self.instance.pk)
+                if active_count.count() >= group.capacity:
+                    raise serializers.ValidationError(
+                        {"group": "المجموعة ممتلئة بحسب السعة المحددة. اختر مجموعة أخرى أو زد السعة أولًا."}
+                    )
 
             if term is not None and term.academic_year_id != academic_year.id:
                 raise serializers.ValidationError(
@@ -192,9 +224,9 @@ class EnrollmentSerializer(TenantScopedModelSerializer):
                 qs = qs.exclude(id=self.instance.id)
             if qs.exists():
                 msg = (
-                    "هذا الطالب لديه بالفعل enrollment في نفس السنة الدراسية."
+                    "هذا الطالب مسجل بالفعل في نفس السنة الدراسية."
                     if term is None
-                    else "هذا الطالب لديه بالفعل enrollment في نفس السنة والترم."
+                    else "هذا الطالب مسجل بالفعل في نفس السنة والترم."
                 )
                 raise serializers.ValidationError({"student": msg})
 

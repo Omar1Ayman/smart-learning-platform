@@ -50,7 +50,7 @@ export function SetupProgressCard() {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-lg font-bold text-ink">
-              🚀 لنُجهّز مؤسستك
+              لنُجهّز مؤسستك
             </h2>
             <p className="mt-1 text-sm text-ink-400">
               أكملت {doneCount} من {totalCount} خطوة أساسية

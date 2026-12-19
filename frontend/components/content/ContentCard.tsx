@@ -213,7 +213,7 @@ export function ContentCard({
         <div className="flex flex-wrap items-center gap-1 border-t border-line pt-2.5">
           {isWide ? (
             <span className="rounded-full bg-info/5 px-2 py-0.5 text-[10px] font-medium text-info">
-              🌐 كل المؤسسة
+              كل المؤسسة
             </span>
           ) : (
             scopeChips.map((chip, idx) => (

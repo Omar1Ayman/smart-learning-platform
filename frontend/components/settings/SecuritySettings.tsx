@@ -83,7 +83,7 @@ export function SecuritySettings({
           <div>
             <div className="flex items-start justify-between gap-4 mb-4">
               <div>
-                <h3 className="text-lg font-bold font-display text-ink flex items-center gap-2">🔐 المصادقة الثنائية (2FA)</h3>
+                <h3 className="text-lg font-bold font-display text-ink flex items-center gap-2">المصادقة الثنائية (2FA)</h3>
                 <p className="mt-1 text-sm text-ink-400 leading-relaxed">طبقة أمان إضافية تتطلب رمزًا من تطبيق على هاتفك بعد كلمة المرور.</p>
               </div>
               <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${user?.two_factor_enabled ? "bg-success/10 text-success" : "bg-ink-50 text-ink-400"}`}>
@@ -139,7 +139,7 @@ export function SecuritySettings({
         </div>
 
         <div className="card p-6">
-          <h3 className="text-lg font-bold font-display text-ink">🔑 تغيير كلمة المرور</h3>
+          <h3 className="text-lg font-bold font-display text-ink">تغيير كلمة المرور</h3>
           <p className="mt-1 mb-4 text-sm text-ink-400">أدخل كلمتك الحالية ثم الجديدة. سيتم إنهاء جميع الجلسات الأخرى تلقائيًا.</p>
           <form onSubmit={(event) => { event.preventDefault(); passwordMutation.mutate(); }} className="flex flex-col gap-4" noValidate>
             <Input label="كلمة المرور الحالية" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />

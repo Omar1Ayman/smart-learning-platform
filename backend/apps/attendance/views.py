@@ -124,6 +124,50 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             metadata={"group": group.name, "date": str(serializer.instance.date)},
         )
 
+    def perform_update(self, serializer):
+        # Generic PATCH must not bypass the operate gate or rewrite a
+        # closed/cancelled session's history (reopen it first).
+        session = serializer.instance
+        self._ensure_can_operate(session)
+        if session.status in (
+            AttendanceSession.Status.CLOSED,
+            AttendanceSession.Status.CANCELLED,
+        ):
+            raise PermissionDenied(
+                "لا يمكن تعديل جلسة مغلقة أو ملغاة؛ أعد فتح الجلسة المغلقة أولًا."
+            )
+        if self.request.user.role == User.Role.TEACHER:
+            new_group = serializer.validated_data.get("group", session.group)
+            if not teacher_can_manage_group(self.request.user, new_group):
+                raise PermissionDenied("لا يمكنك نقل الجلسة إلى مجموعة خارج نطاقك.")
+            serializer.validated_data["teacher"] = self.request.user
+        super().perform_update(serializer)
+        log_action(
+            actor=self.request.user,
+            tenant=self.request.tenant,
+            action="attendance_session.updated",
+            obj=serializer.instance,
+        )
+
+    def perform_destroy(self, instance):
+        # Attendance history is an audit record: only owner/admin may
+        # delete, and only a session that never ran.
+        if self.request.user.role not in (User.Role.OWNER, User.Role.ADMIN):
+            raise PermissionDenied("حذف جلسات الحضور متاح لمالك أو مسؤول المؤسسة فقط.")
+        if instance.status not in (
+            AttendanceSession.Status.SCHEDULED,
+            AttendanceSession.Status.CANCELLED,
+        ):
+            raise PermissionDenied("لا يمكن حذف جلسة بدأت أو أُغلقت؛ سجلها محفوظ للمراجعة.")
+        log_action(
+            actor=self.request.user,
+            tenant=self.request.tenant,
+            action="attendance_session.deleted",
+            obj=instance,
+            metadata={"group": instance.group.name, "date": str(instance.date)},
+        )
+        super().perform_destroy(instance)
+
     # ------------------------------------------------------------------
     # Open / close / reopen
     # ------------------------------------------------------------------
@@ -258,32 +302,48 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                 {"error": {"status": 400, "detail": "تاريخ الجلسة غير صالح."}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if date_obj < today:
+        if date_obj != today:
             return Response(
                 {
                     "error": {
                         "status": 400,
-                        "detail": "لا يمكن بدء جلسة حضور بتاريخ ماضٍ (أمس أو قبل).",
+                        "detail": "البدء السريع لجلسة اليوم فقط؛ أنشئ جلسة مجدولة لأي تاريخ آخر.",
                     }
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        def _bad(detail):
+            return Response(
+                {"error": {"status": 400, "detail": detail}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        mode = request.data.get("mode", AttendanceSession.Mode.HYBRID)
+        if mode not in AttendanceSession.Mode.values:
+            return _bad("وضع تسجيل الحضور غير صالح.")
+        try:
+            late_minutes = int(request.data.get("late_threshold_minutes", 15))
+        except (ValueError, TypeError):
+            return _bad("مهلة التأخير يجب أن تكون عددًا من الدقائق.")
+        if not 0 <= late_minutes <= 240:
+            return _bad("مهلة التأخير يجب أن تكون بين صفر و240 دقيقة.")
+
         start_str = request.data.get("start_time")
         if start_str:
             try:
-                start_obj = datetime.strptime(start_str, "%H:%M").time()
+                start_obj = datetime.strptime(str(start_str), "%H:%M").time()
             except (ValueError, TypeError):
-                start_obj = now.time().replace(second=0, microsecond=0)
+                return _bad("وقت بداية الجلسة غير صالح.")
         else:
             start_obj = now.time().replace(second=0, microsecond=0)
 
         end_str = request.data.get("end_time")
         if end_str:
             try:
-                end_obj = datetime.strptime(end_str, "%H:%M").time()
+                end_obj = datetime.strptime(str(end_str), "%H:%M").time()
             except (ValueError, TypeError):
-                end_obj = None
+                return _bad("وقت نهاية الجلسة غير صالح.")
         else:
             end_obj = None
 
@@ -350,8 +410,8 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             date=date_obj,
             start_time=start_obj,
             end_time=end_obj,
-            mode=request.data.get("mode", AttendanceSession.Mode.HYBRID),
-            late_threshold_minutes=int(request.data.get("late_threshold_minutes", 15) or 15),
+            mode=mode,
+            late_threshold_minutes=late_minutes,
             created_by=user,
         )
 
@@ -546,7 +606,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                 {
                     "error": {
                         "status": 400,
-                        "detail": f"الطالب {student.email} غير مسجل في هذه المجموعة.",
+                        "detail": "الطالب غير مسجل في هذه المجموعة.",
                     }
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -564,7 +624,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             AttendanceRecord.Status.LATE,
             AttendanceRecord.Status.EXCUSED,
         ):
-            full_name = f"{student.first_name} {student.last_name}".strip() or student.email
+            full_name = f"{student.first_name} {student.last_name}".strip() or student.student_code or "طالب"
             return Response(
                 {
                     "student_id": str(student.id),
@@ -592,7 +652,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                 record.status = AttendanceRecord.Status.LATE
                 record.save(update_fields=["status", "updated_at"])
 
-        full_name = f"{student.first_name} {student.last_name}".strip() or student.email
+        full_name = f"{student.first_name} {student.last_name}".strip() or student.student_code or "طالب"
         return Response(
             {
                 "student_id": str(student.id),
@@ -1121,8 +1181,11 @@ class LookupStudentByCodeView(TenantContextMixin, APIView):
                 "found": True,
                 "student": {
                     "id": str(student.id),
-                    "name": (f"{student.first_name} {student.last_name}".strip() or student.email),
-                    "email": student.email,
+                    "name": (
+                        f"{student.first_name} {student.last_name}".strip()
+                        or student.student_code
+                        or "طالب"
+                    ),
                 },
             }
         )

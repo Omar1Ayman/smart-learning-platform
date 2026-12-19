@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import Link from "next/link";
 import { getClassPulse } from "@/lib/api/dashboard";
 
@@ -8,7 +9,8 @@ const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
 
 /** One row per group the teacher teaches: attendance, exam average, students to watch. */
 export function ClassPulseCard() {
-  const { data } = useQuery({ queryKey: ["class-pulse"], queryFn: getClassPulse });
+  const userId = useAuthStore((s) => s.user?.id);
+  const { data } = useQuery({ queryKey: ["dashboard", userId, "class-pulse"], queryFn: getClassPulse });
   if (!data || data.groups.length === 0) return null;
 
   return (

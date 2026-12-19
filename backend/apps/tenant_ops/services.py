@@ -41,6 +41,7 @@ Wave Zero fixes:
 
 import csv
 import io
+import json
 import zipfile
 from datetime import date, datetime
 from decimal import Decimal
@@ -115,8 +116,17 @@ def export_tenant_data(tenant) -> dict[str, bytes]:
 
     users = User.objects.filter(tenant=tenant).order_by("role", "email")
     out["users.csv"] = _write_csv(
-        ["email", "first_name", "last_name", "role", "is_active", "created_at"],
-        [(u.email, u.first_name, u.last_name, u.role, u.is_active, u.created_at) for u in users],
+        [
+            "email", "phone", "student_code", "first_name", "last_name", "role",
+            "is_active", "parent_name", "parent_email", "parent_phone", "created_at",
+        ],
+        [
+            (
+                u.email, u.phone, u.student_code, u.first_name, u.last_name, u.role,
+                u.is_active, u.parent_name, u.parent_email, u.parent_phone, u.created_at,
+            )
+            for u in users
+        ],
     )
 
     out["stages.csv"] = _write_csv(
@@ -170,11 +180,14 @@ def export_tenant_data(tenant) -> dict[str, bytes]:
     )
 
     out["enrollments.csv"] = _write_csv(
-        ["student_email", "group", "academic_year", "status", "enrolled_at"],
+        ["student_email", "student_code", "group", "grade", "academic_year", "status", "enrolled_at"],
         [
-            (e.student.email, e.group.name, e.academic_year.name, e.status, e.enrolled_at)
+            (
+                e.student.email, e.student.student_code, e.group.name,
+                e.group.grade.name, e.academic_year.name, e.status, e.enrolled_at,
+            )
             for e in Enrollment.objects.for_tenant(tenant).select_related(
-                "student", "group", "academic_year"
+                "student", "group", "group__grade", "academic_year"
             )
         ],
     )
@@ -225,6 +238,7 @@ def export_tenant_data(tenant) -> dict[str, bytes]:
         [
             (
                 a.student.email,
+                a.student.student_code,
                 a.assessment.title,
                 a.attempt_number,
                 a.status,
@@ -303,11 +317,42 @@ def export_tenant_data(tenant) -> dict[str, bytes]:
         ],
     )
 
+    out["tenant_settings.json"] = json.dumps(
+        {
+            "name": tenant.name,
+            "slug": tenant.slug,
+            "status": tenant.status,
+            "contact_email": tenant.contact_email,
+            "primary_color": tenant.primary_color,
+            "accent_color": tenant.accent_color,
+            "logo_url": tenant.logo_url,
+            "settings": tenant.get_settings(),
+            "public_site": (tenant.settings or {}).get("public_site", {}),
+        },
+        ensure_ascii=False,
+        indent=2,
+        default=str,
+    ).encode()
+    subscription = getattr(tenant, "subscription", None)
+    out["subscription.json"] = json.dumps(
+        {
+            "plan_key": subscription.plan.key if subscription else None,
+            "plan_name": subscription.plan.name if subscription else None,
+            "status": subscription.status if subscription else None,
+            "current_period_start": subscription.current_period_start if subscription else None,
+            "current_period_end": subscription.current_period_end if subscription else None,
+            "trial_end": subscription.trial_end if subscription else None,
+        },
+        ensure_ascii=False,
+        indent=2,
+        default=str,
+    ).encode()
     out["README.txt"] = (
         "تصدير بيانات مؤسستك من منصة التعلم الذكية\n"
         f"التاريخ: {datetime.now().isoformat()}\n\n"
-        "كل ملف CSV يمكن فتحه في Excel أو Google Sheets.\n"
-        "الملفات المرفوعة (PDF، فيديو، إلخ) غير مضمنة، لكن أسماءها محفوظة في content.csv.\n"
+        "هذا تصدير CSV/JSON للبيانات الأساسية والهيكل والمستخدمين والتسجيلات والامتحانات والمحتوى الوصفي والإعدادات والاشتراك.\n"
+        "ليس نسخة احتياطية كاملة لقاعدة البيانات: لا يشمل كلمات المرور أو الجلسات أو الملفات المرفوعة نفسها أو الرسوم والواجبات والحضور والرسائل والإشعارات وسجل التدقيق.\n"
+        "أسماء الملفات المرفوعة محفوظة في content.csv، وكل ملف CSV يمكن فتحه في Excel أو Google Sheets.\n"
     ).encode()
 
     return out
@@ -327,7 +372,7 @@ def export_to_zip(tenant) -> io.BytesIO:
 # Import — Students
 # ============================================================================
 
-REQUIRED_CSV_HEADERS = {"email", "first_name", "last_name", "group_name"}
+REQUIRED_CSV_HEADERS = {"first_name", "group_name"}
 
 
 def _read_rows(raw_bytes: bytes) -> list[dict]:
@@ -391,67 +436,162 @@ def _read_xlsx(raw_bytes: bytes) -> list[dict]:
 def validate_student_rows(tenant, academic_year, rows: list[dict]) -> list[dict]:
     """Return per-row analysis with status: valid / skip / error.
 
-    Row analysis is READ-ONLY — used by the dry_run endpoint to preview
-    the import before committing.
+    Email is optional because students sign in with an auto-generated
+    student code. Optional phone/parent fields are accepted when present.
+    The preview also enforces group capacity and the plan student limit,
+    and refuses ambiguous group names unless grade_name disambiguates.
     """
-    groups = {
-        g.name.strip(): g
-        for g in Group.objects.for_tenant(tenant).filter(academic_year=academic_year)
-    }
+    from collections import defaultdict
 
-    existing_tenant_emails = set(User.objects.filter(tenant=tenant).values_list("email", flat=True))
+    from apps.accounts.identity import normalize_phone
+    from apps.billing.services import get_limit
+
+    groups_by_name = defaultdict(list)
+    for group in (
+        Group.objects.for_tenant(tenant)
+        .filter(academic_year=academic_year)
+        .select_related("grade")
+    ):
+        groups_by_name[group.name.strip().casefold()].append(group)
+
+    tenant_users = list(User.objects.filter(tenant=tenant))
+    existing_by_email = {u.email: u for u in tenant_users if u.email}
+    existing_by_phone = {u.phone: u for u in tenant_users if u.phone}
     existing_global_emails = set(
-        User.objects.values_list("email", flat=True).exclude(tenant=tenant)
+        User.objects.exclude(tenant=tenant).exclude(email__isnull=True).values_list("email", flat=True)
     )
+    existing_global_phones = set(
+        User.objects.exclude(tenant=tenant).exclude(phone="").values_list("phone", flat=True)
+    )
+    enrolled_student_ids = set(
+        Enrollment.objects.for_tenant(tenant)
+        .filter(academic_year=academic_year)
+        .values_list("student_id", flat=True)
+    )
+    active_group_counts = {
+        group.id: Enrollment.objects.for_tenant(tenant)
+        .filter(group=group, status=Enrollment.Status.ACTIVE)
+        .count()
+        for groups in groups_by_name.values()
+        for group in groups
+    }
+    planned_group_counts = defaultdict(int)
+    student_limit = get_limit(tenant, "max_students")
+    current_students = User.objects.for_tenant(tenant).filter(role=User.Role.STUDENT).count()
+    planned_new_students = 0
 
     analysis = []
-    seen_in_this_file = set()
+    seen_emails = set()
+    seen_phones = set()
 
-    for idx, row in enumerate(rows, start=2):  # header = row 1
+    for idx, row in enumerate(rows, start=2):
         email = (row.get("email") or "").strip().lower()
+        phone = normalize_phone(row.get("phone") or "")
         first = (row.get("first_name") or "").strip()
         last = (row.get("last_name") or "").strip()
         group_name = (row.get("group_name") or "").strip()
+        grade_name = (row.get("grade_name") or "").strip()
+        parent_name = (row.get("parent_name") or "").strip()
+        parent_email = (row.get("parent_email") or "").strip().lower()
+        parent_phone = normalize_phone(row.get("parent_phone") or "")
 
         errors = []
         status = "valid"
         reason = ""
+        existing_student = None
 
-        if not email:
-            errors.append("البريد الإلكتروني مطلوب")
-        elif "@" not in email or "." not in email.split("@")[-1]:
-            errors.append("البريد الإلكتروني غير صحيح")
-        elif email in seen_in_this_file:
-            errors.append("البريد مكرر داخل الملف")
-        elif email in existing_global_emails:
-            errors.append("البريد مستخدم في مؤسسة أخرى")
-
+        if email:
+            if "@" not in email or "." not in email.split("@")[-1]:
+                errors.append("البريد الإلكتروني غير صحيح")
+            elif email in seen_emails:
+                errors.append("البريد مكرر داخل الملف")
+            elif email in existing_global_emails:
+                errors.append("البريد مستخدم في مؤسسة أخرى")
+            elif email in existing_by_email:
+                existing_student = existing_by_email[email]
+        if phone:
+            if phone in seen_phones:
+                errors.append("رقم الجوال مكرر داخل الملف")
+            elif phone in existing_global_phones:
+                errors.append("رقم الجوال مستخدم في مؤسسة أخرى")
+            elif phone in existing_by_phone:
+                phone_user = existing_by_phone[phone]
+                if existing_student is not None and phone_user.id != existing_student.id:
+                    errors.append("البريد ورقم الجوال يخصان حسابين مختلفين")
+                existing_student = phone_user
+        if parent_email and ("@" not in parent_email or "." not in parent_email.split("@")[-1]):
+            errors.append("بريد ولي الأمر غير صحيح")
         if not first:
             errors.append("الاسم الأول مطلوب")
         if not group_name:
             errors.append("المجموعة مطلوبة")
 
-        group = groups.get(group_name) if group_name else None
-        if group_name and group is None:
+        candidates = groups_by_name.get(group_name.casefold(), []) if group_name else []
+        if grade_name:
+            candidates = [g for g in candidates if g.grade.name.strip().casefold() == grade_name.casefold()]
+        group = candidates[0] if len(candidates) == 1 else None
+        if group_name and not candidates:
             errors.append(f"المجموعة '{group_name}' غير موجودة في هذه السنة")
+        elif len(candidates) > 1:
+            errors.append(
+                f"اسم المجموعة '{group_name}' مكرر في أكثر من صف؛ أضف عمود grade_name لتحديد الصف"
+            )
+
+        if existing_student is not None:
+            if existing_student.role != User.Role.STUDENT:
+                errors.append("بيانات التواصل تخص حسابًا ليس طالبًا")
+            elif not existing_student.is_active:
+                errors.append("حساب الطالب موقوف؛ فعّله قبل تسجيله في مجموعة")
+            elif existing_student.id in enrolled_student_ids:
+                status = "skip"
+                reason = "الطالب مسجل بالفعل في هذه السنة الدراسية"
+
+        if not errors and status == "valid":
+            if existing_student is None:
+                if student_limit is not None and current_students + planned_new_students >= student_limit:
+                    errors.append(
+                        f"سيتجاوز الاستيراد حد الطلاب في الباقة الحالية ({student_limit})"
+                    )
+                else:
+                    planned_new_students += 1
+            if group is not None and group.capacity:
+                projected = active_group_counts[group.id] + planned_group_counts[group.id] + 1
+                if projected > group.capacity:
+                    errors.append(f"المجموعة '{group.name}' ممتلئة بحسب سعتها ({group.capacity})")
+                else:
+                    planned_group_counts[group.id] += 1
+            elif group is not None:
+                planned_group_counts[group.id] += 1
 
         if errors:
             status = "error"
-        elif email in existing_tenant_emails:
-            status = "skip"
-            reason = "الطالب موجود بالفعل في هذه المؤسسة"
+            # A failed row must not consume capacity/limit for later rows.
+            # The counters above only increment after their own checks; if a
+            # later independent error exists, this row was already counted
+            # only when errors was empty at that point, so no rollback needed
+            # for errors detected before capacity/limit checks.
+        elif existing_student is not None and status == "valid":
+            reason = "طالب موجود؛ سيتم تسجيله في المجموعة دون إنشاء حساب جديد"
 
         if email:
-            seen_in_this_file.add(email)
+            seen_emails.add(email)
+        if phone:
+            seen_phones.add(phone)
 
         analysis.append(
             {
                 "row": idx,
                 "email": email,
+                "phone": phone,
                 "first_name": first,
                 "last_name": last,
                 "group_name": group_name,
+                "grade_name": grade_name,
                 "group_id": str(group.id) if group else None,
+                "existing_student_id": str(existing_student.id) if existing_student else None,
+                "parent_name": parent_name,
+                "parent_email": parent_email,
+                "parent_phone": parent_phone,
                 "status": status,
                 "reason": reason,
                 "errors": errors,
@@ -462,42 +602,56 @@ def validate_student_rows(tenant, academic_year, rows: list[dict]) -> list[dict]
 
 
 def import_students(tenant, academic_year, analysis: list[dict]) -> dict:
-    """Actually create the students + enrollments. Atomic.
-
-    Caller MUST have run `validate_student_rows` first and decided to
-    proceed (either all rows are valid/skip, or the user accepted the
-    preview). This function does not re-validate.
-
-    H-7: the previous version wrote a second `students.bulk_imported` audit
-    log here (with actor=None). The view already writes one with the real
-    actor, so every import produced two confusing entries. Removed.
-    M-11: an IntegrityError from a true race (two admins importing the same
-    email between dry_run and commit) now surfaces as a clean 400.
-    """
+    """Create/link students and enrollments atomically after validation."""
     created_students = 0
     created_enrollments = 0
     skipped = 0
 
     with transaction.atomic():
+        # Lock groups in a stable order and recheck capacity at commit time;
+        # the dry-run preview alone cannot prevent two concurrent imports.
+        group_ids = sorted({row["group_id"] for row in analysis if row.get("group_id")})
+        locked_groups = {
+            str(group.id): group
+            for group in Group.objects.for_tenant(tenant)
+            .select_for_update()
+            .filter(id__in=group_ids)
+        }
         for row in analysis:
             if row["status"] == "skip":
                 skipped += 1
                 continue
             if row["status"] != "valid":
                 continue
-
+            group = locked_groups.get(row["group_id"])
+            if group is None:
+                raise ValueError(f"فشل الاستيراد عند الصف {row['row']}: المجموعة غير موجودة.")
+            if group.capacity:
+                active_count = Enrollment.objects.for_tenant(tenant).filter(
+                    group=group, status=Enrollment.Status.ACTIVE
+                ).count()
+                if active_count >= group.capacity:
+                    raise ValueError(
+                        f"فشل الاستيراد عند الصف {row['row']}: المجموعة '{group.name}' أصبحت ممتلئة."
+                    )
             try:
-                student = User.objects.create_user(
-                    email=row["email"],
-                    password=None,  # unusable password — owner sends reset link later
-                    tenant=tenant,
-                    role=User.Role.STUDENT,
-                    first_name=row["first_name"],
-                    last_name=row["last_name"],
-                )
-                created_students += 1
-
-                group = Group.objects.for_tenant(tenant).get(id=row["group_id"])
+                if row.get("existing_student_id"):
+                    student = User.objects.for_tenant(tenant).get(
+                        id=row["existing_student_id"], role=User.Role.STUDENT
+                    )
+                else:
+                    student = User.objects.create_user(
+                        email=row["email"] or None,
+                        phone=row.get("phone", ""),
+                        tenant=tenant,
+                        role=User.Role.STUDENT,
+                        first_name=row["first_name"],
+                        last_name=row["last_name"],
+                        parent_name=row.get("parent_name", ""),
+                        parent_email=row.get("parent_email", ""),
+                        parent_phone=row.get("parent_phone", ""),
+                    )
+                    created_students += 1
                 Enrollment.objects.create(
                     tenant=tenant,
                     student=student,
@@ -507,15 +661,9 @@ def import_students(tenant, academic_year, analysis: list[dict]) -> dict:
                 )
                 created_enrollments += 1
             except IntegrityError as exc:
-                # M-11: the row passed validation but lost a race at commit
-                # time (e.g. another admin imported the same email between
-                # dry_run and this request). Roll back the whole batch to
-                # preserve the all-or-nothing contract, but surface a clear
-                # 400 identifying which row failed — not a raw 500.
                 raise ValueError(
-                    f"فشل الاستيراد عند الصف {row['row']} ({row['email']}): "
-                    f"البريد الإلكتروني أو التسجيل مكرر. "
-                    f"أعد تشغيل المعاينة للتأكد من البيانات."
+                    f"فشل الاستيراد عند الصف {row['row']}: بيانات التواصل أو التسجيل مكررة. "
+                    "أعد تشغيل المعاينة للتأكد من البيانات."
                 ) from exc
 
     return {

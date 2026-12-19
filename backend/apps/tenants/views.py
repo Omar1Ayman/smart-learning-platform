@@ -202,12 +202,17 @@ class PublicSchoolView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         classes = []
+        grade_options = []
         if site["show_classes"]:
-            classes = list(
+            grades = list(
                 Grade.objects.filter(tenant=t)
                 .order_by("stage__order", "order")
-                .values_list("name", flat=True)[:24]
+                .values("id", "name")[:24]
             )
+            classes = [g["name"] for g in grades]
+            grade_options = [
+                {"id": str(g["id"]), "name": g["name"]} for g in grades
+            ]
         return Response(
             {
                 "name": t.name,
@@ -223,5 +228,6 @@ class PublicSchoolView(APIView):
                 "announcements": site["announcements"],
                 "staff": site["staff"],
                 "classes": classes,
+                "grade_options": grade_options,
             }
         )

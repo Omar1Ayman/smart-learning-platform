@@ -1,7 +1,6 @@
 from django.db import models
 
 
-
 def default_announcements():
     return [
         {"title": "اجتماع أولياء الأمور", "detail": "الخميس القادم · ٥ مساءً"},

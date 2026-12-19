@@ -4,6 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Spinner } from "@/components/ui/States";
+import type { LucideIcon } from "lucide-react";
+import { AlertTriangle, BarChart3, Building2, CheckCircle2, ClipboardList, Inbox, Palette, PenLine, RefreshCw, Target, TrendingUp, Users, Wallet } from "lucide-react";
+import { useAuthStore } from "@/lib/auth/store";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import {
   getPlatformMetrics,
   listDemoRequests,
@@ -13,17 +17,20 @@ import {
 } from "@/lib/api/platformAdmin";
 
 export default function PlatformDashboardPage() {
+  const userId = useAuthStore((s) => s.user?.id);
+  const { branding } = usePlatformBranding();
+  const copy = branding.copy_texts;
   const { data: metrics, isLoading: mLoad, isError: mErr } = useQuery({
-    queryKey: ["platform-metrics"],
+    queryKey: ["platform", userId, "metrics"],
     queryFn: getPlatformMetrics,
     refetchInterval: 30_000,
   });
   const { data: recentTenants } = useQuery({
-    queryKey: ["platform-tenants", "recent"],
+    queryKey: ["platform", userId, "tenants", "recent"],
     queryFn: () => listPlatformTenants(),
   });
   const { data: recentLeads } = useQuery({
-    queryKey: ["platform-demo-requests", "NEW"],
+    queryKey: ["platform", userId, "demo-requests", "NEW"],
     queryFn: () => listDemoRequests({ status: "NEW" }),
   });
 
@@ -38,13 +45,13 @@ export default function PlatformDashboardPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-display text-ink">
-            لوحة إدارة المنصة
+            {copy.platform_dashboard_title}
           </h1>
           <p className="mt-1 text-sm text-ink-400">
-            نظرة حية على صحة الامتحانات والمؤسسات
+            {copy.platform_dashboard_subtitle}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2"><Link href="/platform/settings#white-label"><Button variant="secondary">🎨 هوية المنصة والصفحة الرئيسية</Button></Link><Link href="/platform/tenants/new"><Button>+ إنشاء مؤسسة</Button></Link></div>
+        <div className="flex flex-wrap gap-2"><Link href="/platform/settings#white-label"><Button variant="secondary"><Palette size={16} aria-hidden="true" /> هوية المنصة والصفحة الرئيسية</Button></Link><Link href="/platform/tenants/new"><Button>+ إنشاء مؤسسة</Button></Link></div>
       </div>
 
       {/* New demo leads — the owner's sales inbox, first thing on the page */}
@@ -58,11 +65,10 @@ export default function PlatformDashboardPage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-display text-base font-bold text-ink">
-              طلبات عرض جديدة بانتظار مراجعتك
+              {copy.platform_demo_inbox_title}
             </span>
             <span className="mt-0.5 block text-xs text-ink-500">
-              وصلت من صفحة طلب العرض العامة إلى صندوق طلباتك أنت كصاحب منصة — لا
-              تظهر لأي مدرسة. اضغط للمراجعة والتواصل أو التحويل إلى مؤسسة.
+              وصلت من صفحة طلب العرض العامة، ولا تظهر لأي مؤسسة. افتحها للمراجعة والتواصل أو التحويل إلى مؤسسة.
             </span>
           </span>
           <span className="shrink-0 text-sm font-bold text-danger">فتح الصندوق ←</span>
@@ -72,33 +78,33 @@ export default function PlatformDashboardPage() {
       {/* Exam KPIs — the product's heartbeat */}
       <div>
         <h2 className="mb-2 text-xs font-medium tracking-wide uppercase text-ink-400">
-          نشاط الامتحانات
+          {copy.platform_exam_activity_title}
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard
             label="امتحانات منشورة"
             value={exams.published_total}
-            icon="📝"
+            icon={ClipboardList}
             accent="default"
           />
           <KpiCard
             label="محاولات جارية الآن"
             value={exams.in_progress_now}
-            icon="🎯"
+            icon={Target}
             accent={exams.in_progress_now > 0 ? "success" : "default"}
-            hint="الطلاب بيمتحنوا حاليًا"
+            hint="محاولات لم تُسلّم بعد"
           />
           <KpiCard
             label="بانتظار التصحيح"
             value={exams.pending_grading}
-            icon="✍️"
+            icon={PenLine}
             accent={exams.pending_grading > 0 ? "warning" : "default"}
             hint="محاولات تحتاج مراجعة يدوية"
           />
           <KpiCard
             label="مُسلَّمة هذا الأسبوع"
             value={exams.submissions_this_week}
-            icon="📊"
+            icon={BarChart3}
             accent="success"
             hint={`${exams.submissions_today} اليوم`}
           />
@@ -109,7 +115,7 @@ export default function PlatformDashboardPage() {
       {exams.suspicious_attempts_week > 0 && (
         <div className="p-4 border rounded-lg border-accent/30 bg-accent/5">
           <div className="flex items-start gap-3">
-            <span className="text-xl">⚠️</span>
+            <AlertTriangle size={22} className="shrink-0 text-accent-dark" aria-hidden="true" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold font-display text-ink">
                 نشاط مشبوه هذا الأسبوع
@@ -127,33 +133,33 @@ export default function PlatformDashboardPage() {
       {/* Tenant metrics */}
       <div>
         <h2 className="mb-2 text-xs font-medium tracking-wide uppercase text-ink-400">
-          المؤسسات
+          {copy.platform_tenants_title}
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard
             label="إجمالي المؤسسات"
             value={metrics.tenants.total}
-            icon="🏫"
+            icon={Building2}
             accent="default"
             hint={`${metrics.tenants.active} نشطة · ${metrics.tenants.trial} تجريبية`}
           />
           <KpiCard
             label="المستخدمون"
             value={metrics.total_users}
-            icon="👥"
+            icon={Users}
             accent="default"
             hint="عبر جميع المؤسسات"
           />
           <KpiCard
             label="مؤسسات نشطة"
             value={metrics.tenants.active}
-            icon="✅"
+            icon={CheckCircle2}
             accent="success"
           />
           <KpiCard
             label="طلبات جديدة"
             value={metrics.demo_requests_new}
-            icon="📬"
+            icon={Inbox}
             accent={metrics.demo_requests_new > 0 ? "warning" : "default"}
             hint="بانتظار المراجعة"
           />
@@ -164,20 +170,20 @@ export default function PlatformDashboardPage() {
       {metrics.business && (
         <div>
           <h2 className="mb-2 text-xs font-medium tracking-wide uppercase text-ink-400">
-            مؤشرات الأعمال
+            {copy.platform_business_title}
           </h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiCard label="الإيراد الشهري المتكرر MRR" icon="💰" accent="success"
+            <KpiCard label="الإيراد الشهري المتكرر MRR" icon={Wallet} accent="success"
               value={Object.entries(metrics.business.mrr_by_currency)
                 .map(([cur, v]) => `${Number(v).toLocaleString("en-US")} ${cur}`).join(" · ") || "0"}
               hint={`${metrics.business.active_subscriptions} اشتراك نشط`} />
-            <KpiCard label="الإيراد السنوي المتوقع ARR" icon="📈" accent="default"
+            <KpiCard label="الإيراد السنوي المتوقع ARR" icon={TrendingUp} accent="default"
               value={Object.entries(metrics.business.arr_by_currency)
                 .map(([cur, v]) => `${Number(v).toLocaleString("en-US")} ${cur}`).join(" · ") || "0"} />
-            <KpiCard label="تحويل التجربة لاشتراك" icon="🔁" accent="default"
+            <KpiCard label="تحويل التجربة لاشتراك" icon={RefreshCw} accent="default"
               value={metrics.business.trial_conversion_rate === null ? "-" : `${metrics.business.trial_conversion_rate}%`}
               hint={`معدل الإلغاء ${metrics.business.churn_rate === null ? "-" : `${metrics.business.churn_rate}%`}`} />
-            <KpiCard label="تجارب تنتهي خلال 7 أيام" icon="⏳"
+            <KpiCard label="تجارب تنتهي خلال 7 أيام" icon={Target}
               accent={metrics.business.trials_expiring_7d > 0 ? "warning" : "default"}
               value={metrics.business.trials_expiring_7d}
               hint={`${metrics.business.new_tenants_30d} مؤسسة جديدة آخر 30 يوم`} />
@@ -189,7 +195,7 @@ export default function PlatformDashboardPage() {
       <div className="p-5 card">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-bold font-display text-ink">
-            أكثر المؤسسات نشاطًا في الامتحانات
+            {copy.platform_top_tenants_title}
           </h2>
           <Link href="/platform/tenants">
             <Button variant="ghost" className="text-xs">
@@ -261,7 +267,7 @@ export default function PlatformDashboardPage() {
         <div className="p-5 card">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold font-display text-ink">
-              أحدث المؤسسات
+              {copy.platform_recent_tenants_title}
             </h2>
             <Link href="/platform/tenants">
               <Button variant="ghost" className="text-xs">
@@ -313,8 +319,7 @@ export default function PlatformDashboardPage() {
           </div>
           {!recentLeads || recentLeads.results.length === 0 ? (
             <p className="text-sm text-ink-400">
-              لا توجد طلبات جديدة. أي طلب يُرسل من صفحة «اطلب عرضًا توضيحيًا»
-              العامة يصل هنا مباشرة إلى صندوقك كصاحب منصة.
+              لا توجد طلبات جديدة. تصل طلبات صفحة «اطلب عرضًا توضيحيًا» العامة إلى هنا مباشرة.
             </p>
           ) : (
             <ul className="divide-y divide-line">
@@ -346,11 +351,11 @@ export default function PlatformDashboardPage() {
 // ---------------------------------------------------------------------------
 
 function KpiCard({
-  label, value, icon, accent = "default", hint,
+  label, value, icon: Icon, accent = "default", hint,
 }: {
   label: string;
   value: number | string;
-  icon: string;
+  icon: LucideIcon;
   accent?: "default" | "success" | "warning";
   hint?: string;
 }) {
@@ -372,7 +377,7 @@ function KpiCard({
         <span
           className={`flex h-7 w-7 items-center justify-center rounded-lg text-sm ${accentBg[accent]}`}
         >
-          {icon}
+          <Icon size={16} aria-hidden="true" />
         </span>
       </div>
       <p className={`mt-2 font-display text-3xl font-bold tabular-nums ${accentColors[accent]}`}>

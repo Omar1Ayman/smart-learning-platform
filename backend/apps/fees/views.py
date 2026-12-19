@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal
 
 from django.db import transaction
@@ -50,7 +51,7 @@ def tenant_currency(tenant) -> str:
 
 
 def _search(qs, request):
-    q = (request.query_params.get("q") or request.query_params.get("search") or "").strip()
+    q = (request.query_params.get("q") or request.query_params.get("search") or "").strip()[:100]
     if q:
         qs = qs.filter(
             Q(title__icontains=q) | Q(invoice_number__icontains=q)
@@ -100,6 +101,23 @@ def _row(c, today, currency="EGP"):
     }
 
 
+
+def _apply_status(qs, request, today):
+    st = request.query_params.get("status")
+    if not st:
+        return qs, None
+    net = F("amount") - F("discount_amount")
+    if st == "PAID":
+        return qs.filter(paid__gte=net), None
+    if st == "OVERDUE":
+        return qs.filter(paid__lt=net, due_date__lt=today), None
+    if st == "PARTIAL":
+        return qs.filter(paid__gt=0, paid__lt=net, due_date__gte=today), None
+    if st == "UNPAID":
+        return qs.filter(paid=0, due_date__gte=today), None
+    return qs, Response({"detail": "حالة رسوم غير صالحة."}, status=400)
+
+
 class ChargeSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=150)
     amount = serializers.DecimalField(**MONEY)
@@ -133,18 +151,15 @@ class ChargesView(TenantContextMixin, APIView):
         t, today = request.tenant, timezone.localdate()
         qs = _annotated(FeeCharge.objects.for_tenant(t).select_related("student"))
         if sid := request.query_params.get("student"):
+            try:
+                sid = uuid.UUID(sid)
+            except (TypeError, ValueError, AttributeError):
+                return Response({"detail": "معرّف الطالب غير صالح."}, status=400)
             qs = qs.filter(student_id=sid)
-        # status filter runs in the database BEFORE the 500-row cap, otherwise a filter would
-        # silently miss rows beyond the first 500
-        st = request.query_params.get("status")
-        if st == "PAID":
-            qs = qs.filter(paid__gte=F("amount") - F("discount_amount"))
-        elif st == "OVERDUE":
-            qs = qs.filter(paid__lt=F("amount") - F("discount_amount"), due_date__lt=today)
-        elif st == "PARTIAL":
-            qs = qs.filter(paid__gt=0, paid__lt=F("amount") - F("discount_amount"), due_date__gte=today)
-        elif st == "UNPAID":
-            qs = qs.filter(paid=0, due_date__gte=today)
+        # Status/search filters run in the database before pagination/caps.
+        qs, error = _apply_status(qs, request, today)
+        if error:
+            return error
         return _paginate(_search(qs, request), request, today, tenant_currency(t))
 
     @transaction.atomic
@@ -154,14 +169,14 @@ class ChargesView(TenantContextMixin, APIView):
         d, t = s.validated_data, request.tenant
         if d.get("student_id"):
             ids = list(
-                User.objects.filter(tenant=t, role="STUDENT", pk=d["student_id"]).values_list(
+                User.objects.filter(tenant=t, role="STUDENT", is_active=True, pk=d["student_id"]).values_list(
                     "id", flat=True
                 )
             )
         else:
             ids = list(
                 Enrollment.objects.for_tenant(t)
-                .filter(group_id=d["group_id"], status=Enrollment.Status.ACTIVE)
+                .filter(group_id=d["group_id"], status=Enrollment.Status.ACTIVE, student__is_active=True)
                 .values_list("student_id", flat=True)
                 .distinct()
             )
@@ -206,7 +221,7 @@ class ChargesView(TenantContextMixin, APIView):
         net = d["amount"] - d["discount_amount"]
         notify_many(
             students + parents, "FEE_DUE", f"رسوم مستحقة: {d['title']}",
-            f"المبلغ المستحق {net} — الاستحقاق {d['due_date']}", "/fees",
+            f"المبلغ المستحق {net} {tenant_currency(t)} — الاستحقاق {d['due_date']}", "/fees",
         )
         out = {"created": len(ids)}
         if skipped:
@@ -318,16 +333,9 @@ class MyFeesView(TenantContextMixin, APIView):
             .filter(student_id__in=student_ids)
             .select_related("student")
         )
-        st = request.query_params.get("status")
-        if st == "PAID":
-            qs = qs.filter(paid__gte=F("amount") - F("discount_amount"))
-        elif st == "OVERDUE":
-            qs = qs.filter(paid__lt=F("amount") - F("discount_amount"), due_date__lt=today)
-        elif st == "PARTIAL":
-            qs = qs.filter(paid__gt=0, paid__lt=F("amount") - F("discount_amount"),
-                           due_date__gte=today)
-        elif st == "UNPAID":
-            qs = qs.filter(paid=0, due_date__gte=today)
+        qs, error = _apply_status(qs, request, today)
+        if error:
+            return error
         return _paginate(_search(qs, request), request, today, tenant_currency(t))
 
 
@@ -366,12 +374,12 @@ class ReminderDraftsView(TenantContextMixin, APIView):
                     rem = c.net_amount - c.paid
                     total += rem
                     name = f"{c.student.first_name} {c.student.last_name}".strip()
-                    lines.append(f"- {name}: {c.title}، المتبقي {rem}، كان الاستحقاق {c.due_date}")
+                    lines.append(f"- {name}: {c.title}، المتبقي {rem} {tenant_currency(t)}، كان الاستحقاق {c.due_date}")
             pname = f"{p['parent'].first_name} {p['parent'].last_name}".strip()
             text = (
                 f"السلام عليكم {pname}،\nنود تذكيركم بوجود رسوم دراسية متأخرة:\n"
                 + "\n".join(lines)
-                + f"\nالإجمالي المتبقي: {total}.\nنرجو التفضل بالسداد أو التواصل مع الإدارة إن كان هناك أي استفسار. شكرًا لكم."
+                + f"\nالإجمالي المتبقي: {total} {tenant_currency(t)}.\nنرجو التفضل بالسداد أو التواصل مع الإدارة إن كان هناك أي استفسار. شكرًا لكم."
             )
             drafts.append({"parent_id": str(p["parent"].id), "parent": pname, "total": str(total), "currency": tenant_currency(t),
                            "message": text, "sent": False})  # fmt: skip
@@ -425,12 +433,14 @@ class InvoiceView(TenantContextMixin, APIView):
             ).exists()
         )
         if not allowed:
-            return Response({"detail": "غير مسموح."}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"detail": "غير موجود."}, status=status.HTTP_404_NOT_FOUND)
         today = timezone.localdate()
         currency = tenant_currency(request.tenant)
         row = _row(charge, today, currency)
         guardian = ""
-        if role == "PARENT":
+        if role == "STUDENT":
+            guardian = charge.student.parent_name or ""
+        elif role == "PARENT":
             guardian = (f"{request.user.first_name} {request.user.last_name}".strip()
                         or request.user.email or request.user.phone or "")
         else:
@@ -477,6 +487,10 @@ class InstallmentsView(TenantContextMixin, APIView):
             return Response(
                 {"detail": "لا يمكن تغيير جدول التقسيط بعد تسجيل دفعات."}, status=400
             )
+        if isinstance(request.data.get("count"), bool) or isinstance(
+            request.data.get("interval_days"), bool
+        ):
+            return Response({"detail": "عدد الأقساط غير صالح."}, status=400)
         try:
             count = int(request.data.get("count", 0))
             interval = int(request.data.get("interval_days", 30))

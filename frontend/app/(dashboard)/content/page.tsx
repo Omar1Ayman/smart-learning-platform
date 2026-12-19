@@ -22,6 +22,7 @@ import {
 } from "@/lib/api/content";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
 import { useAuthStore } from "@/lib/auth/store";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useUrlEnumState } from "@/lib/hooks/useUrlEnumState";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
@@ -46,6 +47,7 @@ interface TextPreview {
 export default function ContentPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { branding } = usePlatformBranding();
   const canWrite = useCanWriteContent();
 
   const [page, setPage] = useUrlState("p", "1");
@@ -202,8 +204,8 @@ export default function ContentPage() {
   return (
     <>
       <ListPage
-        title="المكتبة التعليمية"
-        description={`${total} مادة تعليمية. ${canWrite ? "ابحث عن الملفات والنصوص والروابط، وأضف مادة عامة أو اربطها بصف أو مقرر أو درس." : "ابحث عن الملفات والنصوص والروابط المتاحة لك."}`}
+        title={branding.copy_texts.content_title}
+        description={`${total} مادة تعليمية. ${canWrite ? branding.copy_texts.content_staff_subtitle : branding.copy_texts.content_reader_subtitle}`}
         actions={
           canWrite ? (
             <Button onClick={() => router.push("/content/new")}>
@@ -315,7 +317,7 @@ export default function ContentPage() {
                     <span className="mt-1 block text-xs leading-5 text-ink-500">
                       {card.hint}
                     </span>
-                    <span className="mt-2 block text-xs font-bold text-brand-violet dark:text-teal-300">
+                    <span className="mt-2 block text-xs font-bold text-brand-violet dark:text-cyan-300">
                       إضافة الآن ←
                     </span>
                   </button>
@@ -346,7 +348,7 @@ export default function ContentPage() {
               className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm leading-6 text-ink-700"
               role="status"
             >
-              🏫 هذه <strong>مدرسة تجريبية للعرض</strong> — المواد المعروضة هنا
+              هذه <strong>مدرسة تجريبية للعرض</strong> — المواد المعروضة هنا
               محتوى تجريبي لاستكشاف المنصة، وليست مواد مدرسة حقيقية.
             </div>
           )}

@@ -12,6 +12,7 @@ Permission logic (enforced server-side, tenant-scoped querysets throughout):
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -21,7 +22,9 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.academics.models import Grade, Group, Lesson, Subject
+from apps.accounts.identity import is_valid_phone, normalize_phone
 from apps.accounts.models import ParentChild, User
+from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
 from apps.messaging.views_announcements import teacher_group_ids
@@ -111,7 +114,7 @@ def _sub_row(s):
 
 class HomeworkCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200)
-    description = serializers.CharField(required=False, allow_blank=True, default="")
+    description = serializers.CharField(required=False, allow_blank=True, default="", max_length=5000)
     group_id = serializers.UUIDField()
     subject_id = serializers.UUIDField(required=False, allow_null=True)
     due_at = serializers.DateTimeField()
@@ -123,6 +126,22 @@ class HomeworkCreateSerializer(serializers.Serializer):
     status = serializers.ChoiceField(
         choices=Homework.Status.choices, required=False, default=Homework.Status.PUBLISHED
     )
+
+    def validate_title(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("عنوان الواجب مطلوب.")
+        return value
+
+    def validate(self, attrs):
+        if (
+            attrs.get("status", Homework.Status.PUBLISHED) == Homework.Status.PUBLISHED
+            and attrs["due_at"] <= timezone.now()
+        ):
+            raise serializers.ValidationError(
+                {"due_at": "الموعد النهائي لواجب منشور يجب أن يكون في المستقبل."}
+            )
+        return attrs
 
 
 class HomeworkListView(TenantContextMixin, APIView):
@@ -156,6 +175,16 @@ class HomeworkListView(TenantContextMixin, APIView):
                 ]
                 row = _hw_row(h)
                 row["children_submissions"] = subs
+                enrolled_kids = Enrollment.objects.for_tenant(request.tenant).filter(
+                    group=h.group, student_id__in=kids,
+                    status=Enrollment.Status.ACTIVE,
+                ).select_related("student")
+                submitted_ids = {s["student_id"] for s in subs}
+                row["children"] = [
+                    {"student_id": str(e.student_id), "student": _name(e.student),
+                     "submitted": str(e.student_id) in submitted_ids}
+                    for e in enrolled_kids
+                ]
                 rows.append(row)
         return Response(rows)
 
@@ -240,10 +269,41 @@ class HomeworkDetailView(TenantContextMixin, APIView):
             return Response({"detail": "غير مسموح."}, status=status.HTTP_403_FORBIDDEN)
         h = self._get(request, pk)
         new_status = request.data.get("status")
-        if new_status not in Homework.Status.values:
-            return Response({"detail": "حالة غير صالحة."}, status=status.HTTP_400_BAD_REQUEST)
+        allowed = {
+            Homework.Status.DRAFT: {Homework.Status.PUBLISHED},
+            Homework.Status.PUBLISHED: {Homework.Status.CLOSED},
+            Homework.Status.CLOSED: {Homework.Status.PUBLISHED},
+        }
+        if new_status not in allowed.get(h.status, set()):
+            return Response(
+                {"detail": "انتقال حالة الواجب غير مسموح."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_status == Homework.Status.PUBLISHED and h.due_at <= timezone.now() and not h.allow_late:
+            return Response(
+                {"detail": "لا يمكن نشر واجب انتهى موعده ولا يقبل التسليم المتأخر."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        was_draft = h.status == Homework.Status.DRAFT
         h.status = new_status
         h.save(update_fields=["status", "updated_at"])
+        if was_draft and new_status == Homework.Status.PUBLISHED:
+            student_ids = list(
+                Enrollment.objects.for_tenant(request.tenant)
+                .filter(group=h.group, status=Enrollment.Status.ACTIVE)
+                .values_list("student_id", flat=True)
+            )
+            parent_ids = ParentChild.objects.filter(
+                tenant=request.tenant, student_id__in=student_ids
+            ).values_list("parent_id", flat=True)
+            recipients = list(User.objects.filter(
+                tenant=request.tenant, id__in=student_ids + list(parent_ids),
+                is_active=True,
+            ))
+            notify_many(
+                recipients, "HOMEWORK_NEW", f"واجب جديد: {h.title}",
+                f"الموعد النهائي {h.due_at:%Y-%m-%d %H:%M}", "/homework",
+            )
         return Response(_hw_row(h))
 
 
@@ -258,9 +318,15 @@ class HomeworkSubmitView(TenantContextMixin, APIView):
         late = now > h.due_at
         if late and not h.allow_late:
             return Response({"detail": "انتهى الموعد النهائي ولا يُقبل التسليم المتأخر."}, status=400)
-        text = (request.data.get("text") or "").strip()
-        url = (request.data.get("attachment_url") or "").strip()
-        if url and not url.startswith(("https://", "http://")):
+        raw_text = request.data.get("text") or ""
+        raw_url = request.data.get("attachment_url") or ""
+        if not isinstance(raw_text, str) or not isinstance(raw_url, str):
+            return Response({"detail": "بيانات التسليم غير صالحة."}, status=400)
+        text = raw_text.strip()
+        url = raw_url.strip()
+        if len(text) > 20000 or len(url) > 2048:
+            return Response({"detail": "التسليم أكبر من المسموح."}, status=400)
+        if url and not url.startswith("https://"):
             return Response({"detail": "رابط المرفق غير صالح."}, status=400)
         if not text and not url:
             return Response({"detail": "اكتب إجابتك أو أرفق رابطًا."}, status=400)
@@ -290,10 +356,13 @@ class HomeworkGradeView(TenantContextMixin, APIView):
             score = Decimal(str(request.data.get("score")))
         except Exception:
             return Response({"detail": "درجة غير صالحة."}, status=400)
+        feedback = request.data.get("feedback") or ""
+        if not score.is_finite() or not isinstance(feedback, str) or len(feedback) > 5000:
+            return Response({"detail": "بيانات التصحيح غير صالحة."}, status=400)
         if score < 0 or score > h.max_score:
             return Response({"detail": f"الدرجة يجب أن تكون بين 0 و{h.max_score}."}, status=400)
         sub.score = score
-        sub.feedback = (request.data.get("feedback") or "").strip()
+        sub.feedback = feedback.strip()
         sub.status = HomeworkSubmission.Status.GRADED
         sub.graded_by = request.user
         sub.graded_at = timezone.now()
@@ -317,7 +386,12 @@ def _norm_name(value: str) -> str:
 
 
 def _norm_phone(value: str) -> str:
-    digits = "".join(ch for ch in (value or "") if ch.isdigit())
+    """Comparison key across local/international Egyptian/Saudi formats.
+
+    Storage keeps the applicant's normalized login-style phone; this key is
+    only for duplicate/status matching and never reveals another record.
+    """
+    digits = "".join(ch for ch in normalize_phone(value or "") if ch.isdigit())
     if digits.startswith("0020"):
         digits = "0" + digits[4:]
     elif digits.startswith("20") and len(digits) == 12:
@@ -326,48 +400,87 @@ def _norm_phone(value: str) -> str:
         digits = "0" + digits[3:]
     return digits
 
+
+class AdmissionApplySerializer(serializers.Serializer):
+    student_name = serializers.CharField(max_length=200, min_length=2)
+    guardian_name = serializers.CharField(max_length=200, min_length=2)
+    guardian_phone = serializers.CharField(max_length=30)
+    guardian_email = serializers.EmailField(required=False, allow_blank=True, default="")
+    desired_grade_id = serializers.UUIDField(required=False, allow_null=True)
+    desired_group_id = serializers.UUIDField(required=False, allow_null=True)
+    # Legacy/free-text grade from the public form. An exact tenant grade is
+    # linked; otherwise the words are preserved in notes for admin review.
+    desired_grade = serializers.CharField(
+        max_length=120, required=False, allow_blank=True, default=""
+    )
+    notes = serializers.CharField(max_length=2000, required=False, allow_blank=True, default="")
+
+    def validate_guardian_phone(self, value):
+        phone = normalize_phone(value)
+        if not is_valid_phone(phone):
+            raise serializers.ValidationError("أدخل رقم هاتف صحيحًا.")
+        return phone
+
+    def validate_guardian_email(self, value):
+        return value.strip().lower()
+
+
 class AdmissionPublicView(APIView):
     """POST /admissions/apply/<slug>/ — public application for one school."""
 
     permission_classes = [AllowAny]
     authentication_classes: list = []
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "demo_request"
+    throttle_scope = "admission_apply"
 
     def post(self, request, slug):
         tenant = get_object_or_404(
             Tenant.objects.exclude(status__in=[Tenant.Status.SUSPENDED, Tenant.Status.CHURNED]),
             slug=slug,
         )
-        d = request.data
-        student_name = (d.get("student_name") or "").strip()
-        guardian_name = (d.get("guardian_name") or "").strip()
-        guardian_phone = (d.get("guardian_phone") or "").strip()
-        if not student_name or not guardian_name or len(guardian_phone) < 7:
-            return Response(
-                {"detail": "اسم الطالب واسم ولي الأمر ورقم هاتف صحيح مطلوبة."}, status=400
-            )
+        serializer = AdmissionApplySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
         grade = group = None
         if d.get("desired_grade_id"):
             grade = Grade.objects.for_tenant(tenant).filter(pk=d["desired_grade_id"]).first()
             if grade is None:
                 return Response({"detail": "الصف المختار غير موجود."}, status=400)
+        elif d.get("desired_grade"):
+            grade = (
+                Grade.objects.for_tenant(tenant)
+                .filter(name__iexact=d["desired_grade"].strip())
+                .first()
+            )
         if d.get("desired_group_id"):
-            group = Group.objects.for_tenant(tenant).filter(pk=d["desired_group_id"]).first()
+            group = (
+                Group.objects.for_tenant(tenant)
+                .select_related("grade", "academic_year")
+                .filter(pk=d["desired_group_id"])
+                .first()
+            )
             if group is None:
                 return Response({"detail": "المجموعة المختارة غير موجودة."}, status=400)
+            if grade is not None and group.grade_id != grade.id:
+                return Response(
+                    {"detail": "المجموعة المختارة لا تنتمي إلى الصف المختار."}, status=400
+                )
+            grade = grade or group.grade
+        notes = d.get("notes", "").strip()
+        if d.get("desired_grade") and grade is None:
+            prefix = f"الصف المطلوب كما كتبه ولي الأمر: {d['desired_grade'].strip()}"
+            notes = f"{prefix}\n{notes}".strip()[:2000]
         # Duplicate guard: same child + guardian phone with a live
-        # application at this school -> 409, no second row, no tracking
-        # code leaked (phone is unverified on a public form).
+        # application at this school -> 409, no second row and no tracking
+        # code leaked (the public phone number is unverified).
         live = AdmissionApplication.objects.for_tenant(tenant).exclude(
-            status__in=[
-                AdmissionApplication.Status.REJECTED,
-            ]
+            status=AdmissionApplication.Status.REJECTED
         )
-        for existing in live.filter(guardian_phone__isnull=False).iterator():
+        phone_key = _norm_phone(d["guardian_phone"])
+        for existing in live.only("student_name", "guardian_phone").iterator():
             if (
-                _norm_phone(existing.guardian_phone) == _norm_phone(guardian_phone)
-                and _norm_name(existing.student_name) == _norm_name(student_name)
+                _norm_phone(existing.guardian_phone) == phone_key
+                and _norm_name(existing.student_name) == _norm_name(d["student_name"])
             ):
                 return Response(
                     {
@@ -378,18 +491,21 @@ class AdmissionPublicView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
         app = AdmissionApplication.objects.create(
-            tenant=tenant, student_name=student_name[:200], guardian_name=guardian_name[:200],
-            guardian_phone=guardian_phone[:30],
-            guardian_email=(d.get("guardian_email") or "").strip()[:254],
-            desired_grade=grade, desired_group=group,
-            notes=(d.get("notes") or "").strip()[:2000],
+            tenant=tenant,
+            student_name=d["student_name"].strip(),
+            guardian_name=d["guardian_name"].strip(),
+            guardian_phone=d["guardian_phone"],
+            guardian_email=d.get("guardian_email", ""),
+            desired_grade=grade,
+            desired_group=group,
+            notes=notes,
         )
         admins = list(
             User.objects.filter(tenant=tenant, role__in=["OWNER", "ADMIN"], is_active=True)
         )
         notify_many(
             admins, "ADMISSION_UPDATE", "طلب التحاق جديد",
-            f"{student_name} — {guardian_name}", "/admissions",
+            f"{app.student_name} — {app.guardian_name}", "/admissions",
         )
         return Response(
             {"tracking_code": app.tracking_code, "status": app.status,
@@ -400,20 +516,22 @@ class AdmissionPublicView(APIView):
 
 class AdmissionStatusView(APIView):
     """GET /admissions/status/?code=&phone= — applicant checks own status.
-    Code + guardian phone must both match; otherwise a plain 404."""
+    Tracking code + guardian phone must both match; otherwise plain 404."""
 
     permission_classes = [AllowAny]
     authentication_classes: list = []
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "demo_request"
+    throttle_scope = "admission_status"
 
     def get(self, request):
-        code = (request.query_params.get("code") or "").strip().upper()
-        phone = (request.query_params.get("phone") or "").strip()
-        app = AdmissionApplication.objects.filter(
-            tracking_code=code, guardian_phone=phone
-        ).select_related("tenant").first()
-        if app is None:
+        code = (request.query_params.get("code") or "").strip().upper()[:20]
+        phone_key = _norm_phone(request.query_params.get("phone") or "")
+        app = (
+            AdmissionApplication.objects.filter(tracking_code=code)
+            .select_related("tenant")
+            .first()
+        )
+        if app is None or not phone_key or _norm_phone(app.guardian_phone) != phone_key:
             return Response({"detail": "لم يُعثر على طلب بهذه البيانات."}, status=404)
         return Response({
             "school": app.tenant.name, "student_name": app.student_name,
@@ -446,41 +564,153 @@ class AdmissionAdminView(TenantContextMixin, APIView):
             "desired_grade", "desired_group"
         )
         if st := request.query_params.get("status"):
+            if st not in AdmissionApplication.Status.values:
+                return Response({"detail": "حالة طلب التحاق غير صالحة."}, status=400)
             qs = qs.filter(status=st)
-        return Response([_adm_row(a) for a in qs[:300]])
+        q = (request.query_params.get("q") or "").strip()[:100]
+        if q:
+            qs = qs.filter(
+                Q(student_name__icontains=q)
+                | Q(guardian_name__icontains=q)
+                | Q(guardian_phone__icontains=q)
+                | Q(guardian_email__icontains=q)
+                | Q(tracking_code__icontains=q)
+            )
+        if "page" not in request.query_params and "page_size" not in request.query_params:
+            return Response([_adm_row(a) for a in qs[:300]])
+        try:
+            page = max(int(request.query_params.get("page", 1)), 1)
+            page_size = min(max(int(request.query_params.get("page_size", 20)), 1), 100)
+        except (TypeError, ValueError):
+            return Response({"detail": "ترقيم صفحات غير صالح."}, status=400)
+        total = qs.count()
+        start = (page - 1) * page_size
+        return Response({
+            "count": total,
+            "page": page,
+            "page_size": page_size,
+            "pages": (total + page_size - 1) // page_size if total else 0,
+            "results": [_adm_row(a) for a in qs[start:start + page_size]],
+        })
+
+
+_ADMISSION_TRANSITIONS = {
+    AdmissionApplication.Status.NEW: {
+        AdmissionApplication.Status.UNDER_REVIEW,
+        AdmissionApplication.Status.NEEDS_INFO,
+        AdmissionApplication.Status.ACCEPTED,
+        AdmissionApplication.Status.REJECTED,
+        AdmissionApplication.Status.WAITLIST,
+    },
+    AdmissionApplication.Status.UNDER_REVIEW: {
+        AdmissionApplication.Status.NEEDS_INFO,
+        AdmissionApplication.Status.ACCEPTED,
+        AdmissionApplication.Status.REJECTED,
+        AdmissionApplication.Status.WAITLIST,
+    },
+    AdmissionApplication.Status.NEEDS_INFO: {
+        AdmissionApplication.Status.UNDER_REVIEW,
+        AdmissionApplication.Status.ACCEPTED,
+        AdmissionApplication.Status.REJECTED,
+        AdmissionApplication.Status.WAITLIST,
+    },
+    AdmissionApplication.Status.WAITLIST: {
+        AdmissionApplication.Status.UNDER_REVIEW,
+        AdmissionApplication.Status.ACCEPTED,
+        AdmissionApplication.Status.REJECTED,
+    },
+    AdmissionApplication.Status.ACCEPTED: {
+        AdmissionApplication.Status.UNDER_REVIEW,
+        AdmissionApplication.Status.REJECTED,
+        AdmissionApplication.Status.WAITLIST,
+    },
+    AdmissionApplication.Status.REJECTED: {
+        AdmissionApplication.Status.UNDER_REVIEW,
+    },
+}
+
+
+class AdmissionPatchSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=AdmissionApplication.Status.choices, required=False
+    )
+    admin_notes = serializers.CharField(
+        max_length=2000, required=False, allow_blank=True
+    )
 
 
 class AdmissionDetailView(TenantContextMixin, APIView):
     permission_classes = ADMIN
 
+    @transaction.atomic
     def patch(self, request, pk):
         a = get_object_or_404(
-            AdmissionApplication.objects.for_tenant(request.tenant), pk=pk
+            AdmissionApplication.objects.for_tenant(request.tenant).select_for_update(), pk=pk
         )
-        new_status = request.data.get("status")
-        if new_status is not None:
-            if new_status not in AdmissionApplication.Status.values:
-                return Response({"detail": "حالة غير صالحة."}, status=400)
+        serializer = AdmissionPatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+        new_status = d.get("status")
+        if new_status is not None and new_status != a.status:
+            if a.converted_student_id:
+                return Response(
+                    {"detail": "حُوّل هذا الطلب إلى طالب بالفعل، فلا يمكن تغيير حالته."},
+                    status=400,
+                )
+            if new_status not in _ADMISSION_TRANSITIONS.get(a.status, set()):
+                return Response(
+                    {"detail": "لا يمكن نقل طلب الالتحاق إلى هذه الحالة من حالته الحالية."},
+                    status=400,
+                )
+            old_status = a.status
             a.status = new_status
             a.reviewed_by = request.user
             a.reviewed_at = timezone.now()
-        if "admin_notes" in request.data:
-            a.admin_notes = (request.data.get("admin_notes") or "")[:2000]
-        a.save()
+            a.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+            log_action(
+                actor=request.user, tenant=request.tenant,
+                action="admission.status_changed", obj=a,
+                metadata={"from": old_status, "to": new_status},
+            )
+        if "admin_notes" in d:
+            a.admin_notes = d["admin_notes"].strip()
+            a.save(update_fields=["admin_notes", "updated_at"])
         return Response(_adm_row(a))
 
     @transaction.atomic
     def post(self, request, pk):
-        """Convert an ACCEPTED application into a student record (no re-typing).
-        Creates the student account (unusable password until activation link)
-        and enrolls them if a desired group was chosen."""
+        """Convert an ACCEPTED application into a student + linked guardian.
+
+        The guardian account is created/reused only when its phone/email
+        identity is free or already belongs to a parent in this tenant.
+        An identity owned by another role/tenant is never taken over; the
+        response flags that manual linking is required instead.
+        """
         a = get_object_or_404(
-            AdmissionApplication.objects.for_tenant(request.tenant).select_for_update(), pk=pk
+            AdmissionApplication.objects.for_tenant(request.tenant)
+            .select_related("desired_group", "desired_grade")
+            .select_for_update(),
+            pk=pk,
         )
         if a.converted_student_id:
             return Response({"detail": "تم تحويل هذا الطلب بالفعل.", **_adm_row(a)}, status=400)
         if a.status != AdmissionApplication.Status.ACCEPTED:
             return Response({"detail": "اقبل الطلب أولًا قبل تحويله لطالب."}, status=400)
+        group = a.desired_group
+        if group is not None:
+            if a.desired_grade_id and group.grade_id != a.desired_grade_id:
+                return Response(
+                    {"detail": "المجموعة المختارة لا تنتمي إلى الصف المطلوب."}, status=400
+                )
+            if group.capacity:
+                active = Enrollment.objects.for_tenant(request.tenant).filter(
+                    group=group, status=Enrollment.Status.ACTIVE
+                ).count()
+                if active >= group.capacity:
+                    return Response(
+                        {"detail": "المجموعة المختارة ممتلئة؛ اختر مجموعة أخرى قبل التحويل."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
         parts = a.student_name.split(" ", 1)
         student = User(
             tenant=request.tenant, role=User.Role.STUDENT,
@@ -490,20 +720,68 @@ class AdmissionDetailView(TenantContextMixin, APIView):
         )
         student.set_unusable_password()
         student.save()
+
+        guardian_phone = normalize_phone(a.guardian_phone)
+        guardian_email = (a.guardian_email or "").strip().lower()
+        identity_q = Q(phone=guardian_phone)
+        if guardian_email:
+            identity_q |= Q(email__iexact=guardian_email)
+        matches = list(User.objects.filter(identity_q).distinct()[:3])
+        parent = None
+        parent_link_status = "manual_review"
+        if len(matches) == 1 and matches[0].tenant_id == request.tenant.id \
+                and matches[0].role == User.Role.PARENT and matches[0].is_active:
+            parent = matches[0]
+            parent_link_status = "linked_existing"
+        elif not matches:
+            gparts = a.guardian_name.split(" ", 1)
+            parent = User(
+                tenant=request.tenant, role=User.Role.PARENT,
+                first_name=gparts[0],
+                last_name=gparts[1] if len(gparts) > 1 else "",
+                phone=guardian_phone,
+                email=guardian_email or None,
+            )
+            parent.set_unusable_password()
+            parent.save()
+            parent_link_status = "created_and_linked"
+        if parent is not None:
+            ParentChild.objects.get_or_create(
+                tenant=request.tenant, parent=parent, student=student,
+                defaults={"is_primary": True},
+            )
+
         enrolled = False
-        if a.desired_group_id:
+        if group is not None:
             Enrollment.objects.create(
-                tenant=request.tenant, student=student, group=a.desired_group,
-                academic_year=a.desired_group.academic_year,
+                tenant=request.tenant, student=student, group=group,
+                academic_year=group.academic_year,
                 status=Enrollment.Status.ACTIVE,
             )
             enrolled = True
         a.converted_student = student
         a.reviewed_by = request.user
         a.reviewed_at = timezone.now()
-        a.save()
+        a.save(update_fields=[
+            "converted_student", "reviewed_by", "reviewed_at", "updated_at"
+        ])
+        log_action(
+            actor=request.user, tenant=request.tenant,
+            action="admission.converted", obj=a,
+            metadata={
+                "student_id": str(student.id),
+                "enrolled": enrolled,
+                "parent_link_status": parent_link_status,
+            },
+        )
         return Response(
-            {**_adm_row(a), "student_code": student.student_code, "enrolled": enrolled},
+            {
+                **_adm_row(a),
+                "student_code": student.student_code,
+                "enrolled": enrolled,
+                "parent_link_status": parent_link_status,
+                "parent_id": str(parent.id) if parent is not None else None,
+            },
             status=status.HTTP_201_CREATED,
         )
 

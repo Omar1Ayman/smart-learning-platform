@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Glyph } from "@/components/ui/Glyph";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
@@ -83,7 +84,7 @@ export default function SessionsPage() {
           {active.map((s) => (
             <div key={s.id} className={`card p-5 ${s.is_current ? "ring-2 ring-success/30" : ""}`}>
               <div className="flex items-start justify-between gap-4 mb-3">
-                <span className="text-3xl">{deviceIcon(s)}</span>
+                <Glyph name={deviceIcon(s)} size={30} />
                 {s.is_current && <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">هذا الجهاز</span>}
               </div>
               <p className="font-bold text-ink">{s.device_label}</p>
@@ -108,7 +109,7 @@ export default function SessionsPage() {
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {revoked.slice(0, 10).map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 text-sm border border-line p-2 rounded-lg opacity-60">
-                <div className="flex items-center gap-2"><span>{deviceIcon(s)}</span><span className="text-ink-400">{s.device_label}</span></div>
+                <div className="flex items-center gap-2"><Glyph name={deviceIcon(s)} size={16} /><span className="text-ink-400">{s.device_label}</span></div>
                 <span className="text-xs text-ink-400">انتهت — {relativeTime(s.revoked_at!)}</span>
               </div>
             ))}

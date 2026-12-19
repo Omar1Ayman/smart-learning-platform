@@ -85,12 +85,12 @@ export default function ProfilePage() {
               </span>
               {data.tenant_name && (
                 <span className="rounded-full bg-ink-50 px-3 py-1 text-xs font-medium text-ink-700">
-                  🏢 {data.tenant_name}
+                  {data.tenant_name}
                 </span>
               )}
               {data.two_factor_enabled && (
                 <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success flex items-center gap-1">
-                  🔒 2FA مفعّل
+                  2FA مفعّل
                 </span>
               )}
             </div>

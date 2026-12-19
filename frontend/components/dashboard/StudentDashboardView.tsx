@@ -14,7 +14,7 @@ import {
   type DashboardRange,
 } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
-import { AlarmClock, PlayCircle, RotateCcw } from "lucide-react";
+import { AlarmClock, Bell, PlayCircle, RotateCcw } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
 import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
@@ -76,13 +76,13 @@ function pickPriority(upcoming: UpcomingAssessment[]): Priority | null {
 // Main
 // ---------------------------------------------------------------------------
 
-export function StudentDashboardView({ name }: { name?: string }) {
+export function StudentDashboardView({ name, userId }: { name?: string; userId: string }) {
   const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["dashboard", "student", days],
+    queryKey: ["dashboard", userId, "student", days],
     queryFn: () => getStudentDashboard(days),
     // F-20: refresh every 60s so "opens in 30 seconds" becomes "open now"
     // without the student having to manually reload the page.
@@ -137,7 +137,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
               href="/notifications"
               className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/5 px-3 py-1.5 text-xs font-medium text-accent-dark transition-colors hover:bg-accent/10"
             >
-              🔔
+              <Bell size={14} aria-hidden="true" />
               <span>{data.unread_notifications_count} إشعار جديد</span>
             </Link>
           )}
@@ -181,7 +181,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold font-display text-ink">
-              إجمالي سجل حضوري
+              {branding.copy_texts.dashboard_student_attendance_title}
             </h2>
             <p className="mt-1 text-xs text-ink-400">
               يشمل الحصص التي أُغلقت فقط حتى لا تُحسب الحصة أثناء تسجيل الحضور.
@@ -234,7 +234,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
         <section aria-labelledby="student-follow-up-title" className="flex flex-col gap-3">
           <div>
             <h2 id="student-follow-up-title" className="text-base font-bold text-ink">
-              اقتراحات تساعدك على التقدّم
+              {branding.copy_texts.dashboard_student_followup_title}
             </h2>
             <p className="mt-1 text-xs text-ink-400">
               مبنية على الحضور والنتائج المسجلة، ويمكن أن يظهر أكثر من اقتراح.
@@ -260,7 +260,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
             {lowestRecentResult && (
               <article className="flex flex-col items-start justify-between gap-3 rounded-xl border border-info/30 bg-info/5 p-4 sm:flex-row sm:items-center">
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-ink">راجع نتيجة للاهتمام</h3>
+                  <h3 className="text-sm font-bold text-ink">راجع نتيجة تحتاج إلى اهتمام</h3>
                   <p className="mt-1 truncate text-sm text-ink-700">
                     {lowestRecentResult.assessment_title} · {lowestRecentResult.percentage}%
                   </p>
@@ -281,7 +281,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
       {remaining.length > 0 && (
         <div className="p-5 card">
           <h2 className="mb-3 text-base font-bold font-display text-ink">
-            بقية الامتحانات القادمة ({remaining.length})
+            {branding.copy_texts.dashboard_student_upcoming_title} ({remaining.length})
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {remaining.map((a) => (
@@ -294,7 +294,7 @@ export function StudentDashboardView({ name }: { name?: string }) {
       {/* Recent results */}
       <div className="p-5 card">
         <h2 className="mb-3 text-base font-bold font-display text-ink">
-          آخر نتائجي
+          {branding.copy_texts.dashboard_student_results_title}
         </h2>
         {data.recent_results.length === 0 ? (
           <p className="text-sm text-ink-400">لم تُكمل أي امتحان بعد.</p>
@@ -421,7 +421,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
             bgClass: "bg-info/5",
             icon: RotateCcw,
             headline: "لديك محاولة قيد التنفيذ",
-            subtext: `استأنف "${exam.title}" من حيث توقفت — الوقت يمشي.`,
+            subtext: "استأنف من حيث توقفت؛ مؤقّت المحاولة ما زال يعمل.",
             buttonLabel: "استئناف الآن",
             buttonAction: handleResume,
           };
@@ -431,7 +431,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
             bgClass: "bg-success/5",
             icon: PlayCircle,
             headline: "امتحان مفتوح الآن",
-            subtext: `${exam.title} — يمكنك البدء الآن${exam.duration_minutes ? ` (مدة: ${exam.duration_minutes} دقيقة)` : ""}.`,
+            subtext: `يمكنك البدء الآن${exam.duration_minutes ? `، ومدة الامتحان ${exam.duration_minutes} دقيقة` : ""}.`,
             buttonLabel: startMutation.isPending ? "جارٍ البدء..." : "ابدأ الآن",
             buttonAction: () => startMutation.mutate(),
           };
@@ -441,7 +441,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
             bgClass: "bg-accent/5",
             icon: AlarmClock,
             headline: `يفتح ${exam.starts_at ? new Date(exam.starts_at).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "قريبًا"}`,
-            subtext: `${exam.title} — استعد قبل الموعد.`,
+            subtext: "استعد قبل موعد الفتح.",
             buttonLabel: "لم يفتح بعد",
             buttonAction: () => {},
           };
@@ -459,7 +459,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
             {headline}
           </span>
           <h2 className="mt-2 text-xl font-bold font-display text-ink">
-            {headline}
+            {exam.title}
           </h2>
           <p className="mt-1 text-sm text-ink-700">{subtext}</p>
         </div>

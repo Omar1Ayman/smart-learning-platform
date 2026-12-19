@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import {
   listTodaySessions,
   startSessionFromSchedule,
 } from "@/lib/api/attendance";
+import { AlarmClock, AlertTriangle } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
 import type { TodaySession } from "@/types";
 
@@ -24,13 +26,14 @@ import type { TodaySession } from "@/types";
  * readable after long delays.
  */
 export function TodaySessionsWidget() {
+  const userId = useAuthStore((s) => s.user?.id);
   const router = useRouter();
   const queryClient = useQueryClient();
 
   const [confirmTarget, setConfirmTarget] = useState<TodaySession | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["today-sessions"],
+    queryKey: ["dashboard", userId, "today-sessions"],
     queryFn: listTodaySessions,
     refetchInterval: 60_000,
   });
@@ -39,7 +42,7 @@ export function TodaySessionsWidget() {
     mutationFn: ({ id, force }: { id: string; force: boolean }) =>
       startSessionFromSchedule(id, { force }),
     onSuccess: (session) => {
-      queryClient.invalidateQueries({ queryKey: ["today-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard", userId, "today-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
       router.push(`/attendance/${session.id}`);
     },
@@ -74,7 +77,7 @@ export function TodaySessionsWidget() {
         <div className="flex items-center justify-between px-5 py-3 border-b border-line bg-gradient-to-l from-accent/10 to-transparent">
           <div>
             <h2 className="text-base font-bold font-display text-ink">
-              🗓️ حصص اليوم
+              حصص اليوم
             </h2>
             <p className="mt-0.5 text-xs text-ink-400">
               {actionable.length} حصة
@@ -161,7 +164,7 @@ export function TodaySessionsWidget() {
                         {startMutation.isPending &&
                         startMutation.variables?.id === s.schedule_id
                           ? "..."
-                          : "🚀 ابدأ الآن"}
+                          : "ابدأ الآن"}
                       </Button>
                     ) : s.state === "upcoming" ? (
                       <Button
@@ -169,7 +172,7 @@ export function TodaySessionsWidget() {
                         variant="secondary"
                         className="text-xs"
                       >
-                        ⏰ بعد {formatDelta(s.starts_in_minutes)}
+                        <AlarmClock size={14} aria-hidden="true" /> بعد {formatDelta(s.starts_in_minutes)}
                       </Button>
                     ) : (
                       <Button
@@ -177,7 +180,7 @@ export function TodaySessionsWidget() {
                         variant="secondary"
                         className="text-xs border-accent/30 text-accent-dark"
                       >
-                        ⚠️ متأخر {formatDelta(Math.abs(s.starts_in_minutes))}
+                        <AlertTriangle size={14} aria-hidden="true" /> متأخر {formatDelta(Math.abs(s.starts_in_minutes))}
                       </Button>
                     )}
                   </div>
@@ -191,7 +194,7 @@ export function TodaySessionsWidget() {
         {missed.length > 0 && (
           <div className="border-t border-line bg-ink-50/30 px-5 py-2.5">
             <p className="text-xs text-ink-400">
-              💤 {missed.length}{" "}
+              {missed.length}{" "}
               {missed.length === 1 ? "حصة فائتة" : "حصص فائتة"} اليوم بدون
               تسجيل حضور.{" "}
               <Link href="/attendance" className="text-ink hover:underline">

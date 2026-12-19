@@ -307,7 +307,7 @@ export default function AssessmentResultsPage({
         title="إعادة فتح المحاولة"
         description={
           reopenTarget
-            ? `سيتم إعادة فتح محاولة ${reopenTarget.student_name || reopenTarget.student_email || "الطالب"}. سيحصل الطالب على مهلة جديدة ويكمل من حيث توقّف. الدرجات الحالية ستُلغى وتُحتسب من جديد عند التسليم التالي.`
+            ? `سيتم إعادة فتح محاولة ${reopenTarget.student_name || reopenTarget.student_email || "الطالب"}. سيحصل الطالب على مهلة جديدة. إن كانت الإجابات الصحيحة قد ظهرت بعد التسليم فستُمسح إجاباته الحالية حتى لا يعيد الحل بمعرفة الإجابة، وستُلغى الدرجات الحالية.`
             : ""
         }
         confirmLabel={reopenMutation.isPending ? "..." : "إعادة فتح"}

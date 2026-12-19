@@ -6,11 +6,11 @@ Uses the project's existing EMAIL_* settings.
 """
 
 from django.conf import settings
-from apps.common.emailing import send_platform_mail
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.accounts.digest import parent_weekly_digest, render_digest_text
 from apps.accounts.models import User
+from apps.common.emailing import send_platform_mail
 
 
 class Command(BaseCommand):

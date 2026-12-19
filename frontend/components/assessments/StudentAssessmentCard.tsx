@@ -125,10 +125,10 @@ export function StudentAssessmentCard({
           <span>⏱ {assessment.duration_minutes} دقيقة</span>
         )}
         <span className={isExhausted ? "font-medium text-danger" : ""}>
-          🔄 {attemptsLabel} محاولة
+          {attemptsLabel} محاولة
         </span>
         {assessment.passing_score && (
-          <span>🎯 {assessment.passing_score}%</span>
+          <span>{assessment.passing_score}%</span>
         )}
       </div>
 

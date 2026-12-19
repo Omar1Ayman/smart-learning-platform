@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -25,6 +27,7 @@ const ROLE_LABELS: Record<PlatformUser["role"], string> = {
 type ActiveFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export default function PlatformUsersPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -62,11 +65,10 @@ export default function PlatformUsersPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
       <header>
         <h1 className="font-display text-2xl font-bold text-ink">
-          مستخدمو المؤسسات
+          {branding.copy_texts.platform_users_title}
         </h1>
         <p className="mt-1 text-sm text-ink-400">
-          عرض حسابات المؤسسات وإيقافها أو تفعيلها. لا تشمل هذه الصفحة بياناتهم
-          التعليمية أو كلمات المرور.
+          {branding.copy_texts.platform_users_subtitle} لا تشمل هذه الصفحة بياناتهم التعليمية أو كلمات المرور.
         </p>
       </header>
 

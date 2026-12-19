@@ -16,6 +16,7 @@ import {
   setHomeworkStatus, submitHomework, type HomeworkRow,
 } from "@/lib/api/phase2";
 import { useAuthStore } from "@/lib/auth/store";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { toastSuccess } from "@/lib/utils/toast";
 
 const SUB_LABEL: Record<string, string> = {
@@ -28,6 +29,7 @@ const subLabel = (s: string) => SUB_LABEL[s] ?? "حالة تسليم غير مع
 
 export default function HomeworkPage() {
   const user = useAuthStore((s) => s.user);
+  const { branding } = usePlatformBranding();
   const role = user?.role;
   const isStaff = role === "OWNER" || role === "ADMIN" || role === "TEACHER";
   const qc = useQueryClient();
@@ -86,8 +88,8 @@ export default function HomeworkPage() {
 
   return (
     <PageShell
-      title="الواجبات المنزلية"
-      description={isStaff ? "أنشئ واجبًا لمجموعاتك، تابع التسليم، وصحّح مع تعليق." : role === "PARENT" ? "واجبات أبنائك وحالة تسليمهم ودرجاتهم." : "واجباتك ومواعيدها وحالة تسليمك."}
+      title={branding.copy_texts.homework_title}
+      description={isStaff ? branding.copy_texts.homework_staff_subtitle : role === "PARENT" ? branding.copy_texts.homework_parent_subtitle : branding.copy_texts.homework_student_subtitle}
       isLoading={rows.isLoading} isError={rows.isError} onRetry={() => rows.refetch()}
       actions={isStaff ? <Button onClick={scrollToCreate}>+ واجب جديد</Button> : undefined}
     >
@@ -95,7 +97,7 @@ export default function HomeworkPage() {
       {isStaff && (
         <form id="homework-create" className="mb-4 grid scroll-mt-24 gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-3"
           onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-            <FormHint className="sm:col-span-full">بعد إنشاء الواجب سيظهر فورًا لطلاب المجموعة المختارة ولأولياء أمورهم، ويصلهم إشعار، ثم تتابع التسليم والتصحيح من هذه الصفحة نفسها.</FormHint>
+            <FormHint className="sm:col-span-full">{branding.copy_texts.homework_create_hint}</FormHint>
           <h2 className="font-bold sm:col-span-2 lg:col-span-3">إنشاء واجب جديد</h2>
           {noGroups && (
             <p className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm sm:col-span-2 lg:col-span-3">
@@ -133,7 +135,7 @@ export default function HomeworkPage() {
           title="لا واجبات بعد"
           description={isStaff
             ? "لم تنشر أي واجب بعد. أنشئ أول واجب من النموذج بالأعلى وسيصل إشعار للطلاب وأولياء الأمور."
-            : "ستظهر الواجبات هنا فور نشرها."}
+            : "ستظهر الواجبات هنا بعد نشرها لمجموعتك."}
           action={isStaff ? <Button onClick={scrollToCreate}>+ إنشاء أول واجب</Button> : undefined}
         />
       )}
@@ -173,7 +175,7 @@ export default function HomeworkPage() {
                       placeholder="اكتب إجابتك هنا…"
                       value={answers[h.id] ?? h.my_submission?.text ?? ""}
                       onChange={(e) => setAnswers({ ...answers, [h.id]: e.target.value })} />
-                    <Button onClick={() => submit.mutate(h)} disabled={submit.isPending}>
+                    <Button onClick={() => submit.mutate(h)} disabled={submit.isPending || !(answers[h.id] ?? h.my_submission?.text ?? "").trim()}>
                       {h.my_submission ? "تحديث التسليم" : "تسليم"}
                     </Button>
                   </div>
@@ -183,13 +185,14 @@ export default function HomeworkPage() {
 
             {role === "PARENT" && (
               <div className="mt-2 text-sm">
-                {(h.children_submissions ?? []).length === 0
-                  ? "لم يسلّم ابنك/ابنتك بعد."
-                  : h.children_submissions!.map((s) => (
+                {(h.children ?? []).filter((c) => !c.submitted).map((c) => (
+                  <div key={c.student_id}>{c.student}: <b>لم يسلّم بعد</b></div>
+                ))}
+                {(h.children_submissions ?? []).map((s) => (
                     <div key={s.id}>
                       {s.student}: <b>{subLabel(s.status)}</b>
                       {s.score !== null && <> · الدرجة {s.score}/{h.max_score}</>}
-                      {s.feedback && <> · {s.feedback}</>}
+                      {s.feedback && <> · تعليق المعلم: {s.feedback}</>}
                     </div>
                   ))}
               </div>
@@ -216,12 +219,15 @@ export default function HomeworkPage() {
                           {subLabel(row.submission.status)} · {new Date(row.submission.submitted_at).toLocaleString("ar-EG")}
                         </span>
                         <p className="mt-1 whitespace-pre-wrap">{row.submission.text}</p>
+                        {row.submission.attachment_url && (
+                          <a className="mt-1 inline-block font-semibold underline" href={row.submission.attachment_url} target="_blank" rel="noreferrer">فتح رابط المرفق</a>
+                        )}
                         <div className="mt-2 flex flex-wrap items-end gap-2">
-                          <Input label={`الدرجة (من ${h.max_score})`} type="number" min="0" step="0.01"
+                          <Input label={`الدرجة (من ${h.max_score})`} type="number" min="0" max={h.max_score} step="0.01"
                             value={grades[row.submission.id]?.score ?? row.submission.score ?? ""}
-                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: e.target.value, feedback: grades[row.submission!.id]?.feedback ?? "" } })} />
+                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: e.target.value, feedback: grades[row.submission!.id]?.feedback ?? row.submission!.feedback } })} />
                           <Input label="تعليق" value={grades[row.submission.id]?.feedback ?? row.submission.feedback}
-                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: grades[row.submission!.id]?.score ?? "", feedback: e.target.value } })} />
+                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: grades[row.submission!.id]?.score ?? row.submission!.score ?? "", feedback: e.target.value } })} />
                           <Button size="sm" disabled={grade.isPending}
                             onClick={() => grade.mutate({ hw: h.id, sub: row.submission!.id })}>
                             تصحيح

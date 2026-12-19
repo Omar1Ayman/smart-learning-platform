@@ -16,8 +16,7 @@ import { AnomaliesCard } from "./AnomaliesCard";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
 import { MetricCard } from "./MetricCard";
-import { Plus } from "lucide-react";
-import { Glyph } from "@/components/ui/Glyph";
+import { BookOpen, ClipboardList, PenLine, Plus } from "lucide-react";
 
 const ALLOWED_RANGES: DashboardRange[] = [7, 14, 30, 90];
 
@@ -53,13 +52,13 @@ function relativeTime(iso: string): string {
   return `منذ ${d} يوم`;
 }
 
-export function TeacherDashboardView({ name }: { name?: string }) {
+export function TeacherDashboardView({ name, userId }: { name?: string; userId: string }) {
   const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["dashboard", "teacher", days],
+    queryKey: ["dashboard", userId, "teacher", days],
     queryFn: () => getTeacherDashboard(days),
     // Refresh every 30s so pending grading updates as students submit.
     refetchInterval: 60_000,
@@ -106,7 +105,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         <div className="p-5 border-2 card border-accent/40 bg-accent/5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex-1 min-w-0">
-              <Glyph name="✍️" size={32} className="text-ink-500" />
+              <PenLine size={32} className="text-accent-dark" aria-hidden="true" />
               <h2 className="mt-2 text-xl font-bold font-display text-ink">
                 لديك {data.metrics.pending_grading} محاولة بانتظار التصحيح
               </h2>
@@ -137,11 +136,11 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           className="flex items-center gap-3 p-4 transition-colors card hover:border-ink/30 hover:bg-ink-50/30"
         >
           <span className="flex items-center justify-center w-10 h-10 text-lg rounded-lg shrink-0 bg-ink-50">
-            <Glyph name="📝" size={18} />
+            <ClipboardList size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">إنشاء امتحان جديد</p>
-            <p className="mt-0.5 text-xs text-ink-400">ابدأ إعداد اختبار لطلابك</p>
+            <p className="mt-0.5 text-xs text-ink-400">ينتقل إلى إنشاء امتحان لفصولك</p>
           </div>
         </Link>
         <Link
@@ -153,7 +152,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">إضافة سؤال</p>
-            <p className="mt-0.5 text-xs text-ink-400">إلى بنك الأسئلة</p>
+            <p className="mt-0.5 text-xs text-ink-400">ينتقل إلى بنك الأسئلة لإضافة سؤال</p>
           </div>
         </Link>
         <Link
@@ -161,11 +160,11 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           className="flex items-center gap-3 p-4 transition-colors card hover:border-ink/30 hover:bg-ink-50/30"
         >
           <span className="flex items-center justify-center w-10 h-10 text-lg rounded-lg shrink-0 bg-ink-50">
-            <Glyph name="📚" size={18} />
+            <BookOpen size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">رفع محتوى</p>
-            <p className="mt-0.5 text-xs text-ink-400">مذكرة، فيديو، ملخص</p>
+            <p className="mt-0.5 text-xs text-ink-400">ينتقل إلى المحتوى لإضافة مذكرة أو ملخص</p>
           </div>
         </Link>
       </div>
@@ -200,7 +199,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-bold font-display text-ink">
-                حصص مفتوحة الآن
+                {branding.copy_texts.dashboard_teacher_open_sessions_title}
               </h2>
               <p className="mt-1 text-xs text-ink-400">
                 افتح الجلسة لمتابعة تسجيل حضور الطلاب.
@@ -237,7 +236,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-bold font-display text-ink">
-                غيابات اليوم المسجّلة
+                {branding.copy_texts.dashboard_teacher_absences_title}
               </h2>
               <p className="mt-1 text-xs text-ink-400">
                 تُعرض الغيابات بعد إغلاق الحصة حتى لا تظهر حالة غير نهائية.
@@ -282,7 +281,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold font-display text-ink">
-              طلاب يحتاجون متابعة
+              {branding.copy_texts.dashboard_teacher_followup_title}
             </h2>
             <p className="mt-1 text-xs text-ink-400">
               غيابان أو أكثر في حصص مغلقة خلال آخر {days} يومًا.
@@ -327,7 +326,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
         <div className="p-5 card">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold font-display text-ink">
-              محاولات بانتظار التصحيح
+              {branding.copy_texts.dashboard_teacher_pending_title}
             </h2>
             <ButtonLink href="/assessments" variant="ghost" size="sm">
               عرض الكل
@@ -352,7 +351,7 @@ export function TeacherDashboardView({ name }: { name?: string }) {
       {/* ============ Recent assessments ============ */}
       <div className="p-5 card">
         <h2 className="mb-3 text-base font-bold font-display text-ink">
-          امتحاناتي الأخيرة
+          {branding.copy_texts.dashboard_teacher_recent_exams_title}
         </h2>
         {data.recent_assessments.length === 0 ? (
           <p className="text-sm text-ink-400">لم تُنشئ أي امتحان بعد.</p>

@@ -147,8 +147,18 @@ class UserSerializer(serializers.ModelSerializer):
     def get_invitation_url(self, obj):
         if obj.has_usable_password():
             return None
-        from apps.accounts.invitations import build_invitation_url
+        # The link is a bearer credential: only expose it to an actor who
+        # may issue credential links for this target (see
+        # invitations.can_issue_credential_link). A TEACHER viewing their
+        # roster, or an ADMIN viewing a pending OWNER/peer ADMIN, gets
+        # None — otherwise the list endpoint silently bypasses the
+        # resend/reset actions' privilege check.
+        from apps.accounts.invitations import build_invitation_url, can_issue_credential_link
 
+        request = self.context.get("request")
+        actor = getattr(request, "user", None)
+        if not can_issue_credential_link(actor, obj):
+            return None
         return build_invitation_url(obj)
 
     def get_current_grade_name(self, obj):
@@ -234,8 +244,18 @@ class UserCreateSerializer(serializers.ModelSerializer):
     def get_invitation_url(self, obj):
         if obj.has_usable_password():
             return None
-        from apps.accounts.invitations import build_invitation_url
+        # The link is a bearer credential: only expose it to an actor who
+        # may issue credential links for this target (see
+        # invitations.can_issue_credential_link). A TEACHER viewing their
+        # roster, or an ADMIN viewing a pending OWNER/peer ADMIN, gets
+        # None — otherwise the list endpoint silently bypasses the
+        # resend/reset actions' privilege check.
+        from apps.accounts.invitations import build_invitation_url, can_issue_credential_link
 
+        request = self.context.get("request")
+        actor = getattr(request, "user", None)
+        if not can_issue_credential_link(actor, obj):
+            return None
         return build_invitation_url(obj)
 
     def validate_email(self, value):
@@ -460,17 +480,17 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 
 class TwoFactorCodeSerializer(serializers.Serializer):
-    code = serializers.CharField(min_length=6, max_length=10)
+    code = serializers.CharField(min_length=6, max_length=32)
 
 
 class TwoFactorDisableSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
-    code = serializers.CharField(min_length=6, max_length=10)
+    code = serializers.CharField(min_length=6, max_length=32)
 
 
 class TwoFactorLoginSerializer(serializers.Serializer):
     twofa_token = serializers.CharField()
-    code = serializers.CharField(min_length=6, max_length=10)
+    code = serializers.CharField(min_length=6, max_length=32)
 
 
 class UserSessionSerializer(serializers.ModelSerializer):

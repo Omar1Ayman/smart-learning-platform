@@ -218,8 +218,7 @@ export function ReviewPanel({
                     {idx + 1}
                     {flagged && (
                       <span className="absolute -top-1 -end-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[8px] leading-none text-white ring-2 ring-paper-elevated">
-                        🚩
-                      </span>
+                                              </span>
                     )}
                   </button>
                 );

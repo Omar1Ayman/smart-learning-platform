@@ -513,6 +513,8 @@ export interface PlatformTenantDetail {
   created_at: string;
   updated_at: string;
   users: PlatformTenantUser[];
+  users_total?: number;
+  users_truncated?: boolean;
 }
 
 export interface PlatformMetrics {
@@ -654,10 +656,13 @@ export interface AuditLogEntry {
 export interface ImportRowAnalysis {
   row: number;
   email: string;
+  phone?: string;
   first_name: string;
   last_name: string;
   group_name: string;
+  grade_name?: string;
   group_id: string | null;
+  existing_student_id?: string | null;
   status: "valid" | "skip" | "error";
   reason: string;
   errors: string[];

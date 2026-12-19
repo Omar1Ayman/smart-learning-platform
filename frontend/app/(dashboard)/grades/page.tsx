@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -24,6 +26,7 @@ interface GradeRow {
 }
 
 export default function GradesPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const { data: stages } = useQuery({
     queryKey: ["stages"],
@@ -59,7 +62,8 @@ export default function GradesPage() {
 
   return (
     <ResourcePage<GradeRow, GradeFormValues>
-      title="الصفوف الدراسية"
+      title={branding.copy_texts.structure_grades_title}
+      description={branding.copy_texts.structure_grades_subtitle}
       queryKey={["grades"]}
       queryFn={listGrades}
       columns={[

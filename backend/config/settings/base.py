@@ -226,6 +226,10 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
     "password_reset_identifier": "5/hour",
     "refresh": "30/min",
     "demo_request": "5/hour",
+    # Admissions are a public school intake flow, often from shared NAT;
+    # they must not share the demo-request bucket. Status is read-only.
+    "admission_apply": "20/hour",
+    "admission_status": "60/hour",
     "twofa_setup": "5/hour",
     "twofa_verify": "10/min",
     "password_change": "5/hour",

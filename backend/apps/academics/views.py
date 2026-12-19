@@ -1,8 +1,9 @@
 from django.db import models
+from django.db.models.deletion import Collector, ProtectedError
 from django.http import HttpResponse
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
@@ -39,7 +40,61 @@ from .serializers import (
 )
 
 
-class AcademicYearViewSet(TenantScopedViewSet):
+class GuardedStructureDeleteMixin:
+    """Refuse to cascade-delete academic structure that is in use.
+
+    The models intentionally keep CASCADE for tenant teardown and test
+    fixtures, but the API must not let one click on a stage/grade/course
+    silently erase groups, enrollments, content, or assessments. Empty
+    structure can still be deleted; referenced structure returns 409.
+    """
+
+    def perform_destroy(self, instance):
+        collector = Collector(using=instance._state.db)
+        collector.collect([instance])
+        related_objects = {
+            obj
+            for model, objects in collector.data.items()
+            if model is not instance.__class__
+            for obj in objects
+        }
+        if related_objects:
+            labels = "، ".join(
+                f"{model._meta.verbose_name} ({len(objects)})"
+                for model, objects in collector.data.items()
+                if model is not instance.__class__ and objects
+            )
+            raise ProtectedError(
+                "لا يمكن حذف هذا العنصر لأنه مرتبط ببيانات قائمة: "
+                f"{labels}. انقل البيانات أو احذفها أولًا.",
+                related_objects,
+            )
+        metadata = {"name": getattr(instance, "name", ""), "id": str(instance.id)}
+        model_name = instance.__class__.__name__.lower()
+        super().perform_destroy(instance)
+        log_action(
+            actor=self.request.user,
+            tenant=self.request.tenant,
+            action=f"structure.{model_name}.deleted",
+            metadata=metadata,
+        )
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError as exc:
+            return Response(
+                {"error": {"status": 409, "detail": str(exc)}},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+
+def _require_staff_detail(request):
+    if request.user.role not in ("OWNER", "ADMIN", "TEACHER"):
+        raise PermissionDenied("تفاصيل الهيكل الأكاديمي متاحة للعاملين فقط.")
+
+
+class AcademicYearViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = AcademicYear.objects.all()
     serializer_class = AcademicYearSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -154,7 +209,7 @@ class AcademicYearViewSet(TenantScopedViewSet):
         return Response(AcademicYearSerializer(year).data)
 
 
-class TermViewSet(YearAwareViewSet):
+class TermViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Term.objects.all()
     serializer_class = TermSerializer
     draft_write_allowed = True
@@ -162,7 +217,7 @@ class TermViewSet(YearAwareViewSet):
     filterset_fields = ["academic_year"]
 
 
-class StageViewSet(TenantScopedViewSet):
+class StageViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = Stage.objects.all()
     serializer_class = StageSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -170,6 +225,7 @@ class StageViewSet(TenantScopedViewSet):
     @action(detail=True, methods=["get"], url_path="detail")
     def aggregated_detail(self, request, pk=None):
         """GET /stages/<id>/detail/ — everything about a stage."""
+        _require_staff_detail(request)
         stage = self.get_object()
         tenant = request.tenant
 
@@ -208,7 +264,7 @@ class StageViewSet(TenantScopedViewSet):
         )
 
 
-class GradeViewSet(TenantScopedViewSet):
+class GradeViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = Grade.objects.all()
     serializer_class = GradeSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -217,6 +273,7 @@ class GradeViewSet(TenantScopedViewSet):
     @action(detail=True, methods=["get"], url_path="detail")
     def aggregated_detail(self, request, pk=None):
         """GET /grades/<id>/detail/ — everything about a grade."""
+        _require_staff_detail(request)
         grade = self.get_object()
         tenant = request.tenant
 
@@ -287,7 +344,7 @@ class GradeViewSet(TenantScopedViewSet):
         )
 
 
-class GroupViewSet(YearAwareViewSet):
+class GroupViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Group.objects.all()
     serializer_class = GroupSerializer
     draft_write_allowed = True
@@ -394,13 +451,13 @@ class GroupViewSet(YearAwareViewSet):
         )
 
 
-class SubjectViewSet(TenantScopedViewSet):
+class SubjectViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = Subject.objects.all()
     serializer_class = SubjectSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
 
 
-class CourseViewSet(YearAwareViewSet):
+class CourseViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
     draft_write_allowed = True
@@ -410,6 +467,7 @@ class CourseViewSet(YearAwareViewSet):
     @action(detail=True, methods=["get"], url_path="detail")
     def aggregated_detail(self, request, pk=None):
         """GET /courses/<id>/detail/ — aggregated course view."""
+        _require_staff_detail(request)
         course = self.get_object()
         tenant = request.tenant
 
@@ -468,6 +526,11 @@ class CourseViewSet(YearAwareViewSet):
             .filter(assessment_questions__question__bank__subject=course.subject)
             .distinct()
         )
+        if request.user.role == "TEACHER":
+            assessments_qs = assessments_qs.filter(
+                models.Q(created_by=request.user)
+                | models.Q(status__in=["PUBLISHED", "CLOSED"])
+            )
         assessments = [
             {
                 "id": str(a.id),
@@ -480,6 +543,10 @@ class CourseViewSet(YearAwareViewSet):
         ]
 
         content_qs = Content.objects.for_tenant(tenant).filter(course=course)
+        if request.user.role == "TEACHER":
+            content_qs = content_qs.filter(
+                models.Q(uploaded_by=request.user) | models.Q(is_published=True)
+            )
         content_count = content_qs.count()
         content_recent = [
             {
@@ -705,14 +772,14 @@ class CourseViewSet(YearAwareViewSet):
         )
 
 
-class ChapterViewSet(YearAwareViewSet):
+class ChapterViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Chapter.objects.all()
     serializer_class = ChapterSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
     filterset_fields = ["course"]
 
 
-class LessonViewSet(YearAwareViewSet):
+class LessonViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -721,12 +788,16 @@ class LessonViewSet(YearAwareViewSet):
     @action(detail=True, methods=["get"], url_path="detail")
     def aggregated_detail(self, request, pk=None):
         """GET /lessons/<id>/detail/ — lesson + content + navigation context."""
+        _require_staff_detail(request)
         lesson = self.get_object()
         tenant = request.tenant
 
-        content_qs = (
-            Content.objects.for_tenant(tenant).filter(lesson=lesson).order_by("-created_at")
-        )
+        content_qs = Content.objects.for_tenant(tenant).filter(lesson=lesson)
+        if request.user.role == "TEACHER":
+            content_qs = content_qs.filter(
+                models.Q(uploaded_by=request.user) | models.Q(is_published=True)
+            )
+        content_qs = content_qs.order_by("-created_at")
         content_data = [
             {
                 "id": str(c.id),

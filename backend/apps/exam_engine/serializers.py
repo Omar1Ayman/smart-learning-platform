@@ -159,6 +159,7 @@ class AttemptDetailSerializer(serializers.ModelSerializer):
         show = obj.status in (
             ExamAttempt.Status.SUBMITTED,
             ExamAttempt.Status.GRADED,
+            ExamAttempt.Status.EXPIRED,
         ) and policy.get("show_correct_answers_after_submit", True)
         return {
             str(a.question_id): {
@@ -258,7 +259,6 @@ class AttemptResultSerializer(serializers.ModelSerializer):
             ExamAttempt.Status.SUBMITTED,
             ExamAttempt.Status.GRADED,
             ExamAttempt.Status.EXPIRED,
-            ExamAttempt.Status.VOIDED,
         )
         show = submitted and policy.get("show_correct_answers_after_submit", True)
         question_ids = [str(qid) for qid in (obj.question_order or [])]
@@ -388,7 +388,9 @@ class AttemptResultSerializer(serializers.ModelSerializer):
 class SaveAnswerSerializer(serializers.Serializer):
     question = serializers.UUIDField()
     chosen_option = serializers.UUIDField(required=False, allow_null=True)
-    text_answer = serializers.CharField(required=False, allow_blank=True, default="")
+    text_answer = serializers.CharField(
+        required=False, allow_blank=True, default="", max_length=20000
+    )
 
 
 class EssayAnswerForGradingSerializer(serializers.ModelSerializer):
@@ -462,4 +464,11 @@ class AttemptEventInputSerializer(serializers.Serializer):
             "DEVTOOLS_OPEN",
         ]
     )
-    metadata = serializers.JSONField(required=False, default=dict)
+    metadata = serializers.DictField(required=False, default=dict)
+
+    def validate_metadata(self, value):
+        import json
+
+        if len(value) > 20 or len(json.dumps(value, default=str)) > 4000:
+            raise serializers.ValidationError("بيانات الحدث أكبر من المسموح.")
+        return value

@@ -26,7 +26,9 @@ class BodySerializer(serializers.Serializer):
 
 
 def _name(u):
-    return f"{u.first_name} {u.last_name}".strip() or u.email
+    # Never fall back to an email address: a parent/teacher with no
+    # display name must not have their login email shown to the other side.
+    return f"{u.first_name} {u.last_name}".strip() or "مستخدم"
 
 
 def _thread_row(t, me):
@@ -113,7 +115,13 @@ class ContactsView(TenantContextMixin, APIView):
                 for te in _teachers_of_student(t, l.student_id):
                     out.append({"user_id": str(te.id), "name": _name(te),
                                 "student_id": str(l.student_id), "student": _name(l.student)})  # fmt: skip
-        return Response(out)
+        seen, unique = set(), []
+        for row in out:
+            key = (row["user_id"], row["student_id"])
+            if key not in seen:
+                seen.add(key)
+                unique.append(row)
+        return Response(unique)
 
 
 class ThreadListView(TenantContextMixin, APIView):

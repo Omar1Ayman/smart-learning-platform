@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ResourcePage } from "@/components/common/ResourcePage";
@@ -25,6 +27,7 @@ interface TermRow {
 }
 
 export default function TermsPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const { data: years } = useQuery({
     queryKey: ["academic-years"],
@@ -58,7 +61,8 @@ export default function TermsPage() {
 
   return (
     <ResourcePage<TermRow, TermFormValues>
-      title="الترمات"
+      title={branding.copy_texts.structure_terms_title}
+      description={branding.copy_texts.structure_terms_subtitle}
       queryKey={["terms"]}
       queryFn={listTerms}
       columns={[

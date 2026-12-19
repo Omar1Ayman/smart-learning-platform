@@ -12,6 +12,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListPage } from "@/components/ui/ListPage";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
+  archiveAssessment,
+  closeAssessment,
   deleteAssessment,
   duplicateAssessment,
   listStaffAssessments,
@@ -20,6 +22,7 @@ import {
   statusLabel,
 } from "@/lib/api/assessments";
 import { useAuthStore } from "@/lib/auth/store";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
@@ -70,6 +73,7 @@ export default function AssessmentsPage() {
 
 function StudentAssessments() {
   const router = useRouter();
+  const { branding } = usePlatformBranding();
   const [startError, setStartError] = useState<string | null>(null);
   const [confirmAssessment, setConfirmAssessment] =
     useState<StudentAssessment | null>(null);
@@ -110,12 +114,8 @@ function StudentAssessments() {
         </div>
       )}
       <ListPage
-        title="الامتحانات المتاحة"
-        description={
-          items.length > 0
-            ? `${items.length} امتحان`
-            : "سيظهر هنا أي امتحان يُنشر ويستهدفك."
-        }
+        title={branding.copy_texts.exams_title}
+        description={branding.copy_texts.exams_student_subtitle}
         isLoading={q.isLoading}
         isError={q.isError}
         errorMessage="تعذّر تحميل الامتحانات."
@@ -172,11 +172,11 @@ function buildConfirmMessage(a: StudentAssessment): string {
     return "لديك محاولة قيد التنفيذ. سيتم استئنافها من حيث توقفت.";
   }
 
-  const parts: string[] = ["سيبدأ الامتحان فورًا."];
+  const parts: string[] = ["راجع المدة وعدد المحاولات قبل البدء؛ يبدأ المؤقّت عند تأكيد البدء."];
   const w = a.window;
   if (w?.max_duration_if_started_now) {
     const mins = Math.floor(w.max_duration_if_started_now / 60);
-    parts.push(`معاك ${mins} دقيقة فقط.`);
+    parts.push(`المدة المتاحة عند البدء الآن: ${mins} دقيقة.`);
   } else if (a.duration_minutes) {
     parts.push(`المدة: ${a.duration_minutes} دقيقة.`);
   }
@@ -202,6 +202,7 @@ function buildConfirmMessage(a: StudentAssessment): string {
 
 function StaffAssessments() {
   const router = useRouter();
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
 
   // ---- URL state ----
@@ -306,6 +307,16 @@ function StaffAssessments() {
     }
   }
 
+  const statusMutation = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "close" | "archive" }) =>
+      action === "close" ? closeAssessment(id) : archiveAssessment(id),
+    onSuccess: async (_, v) => {
+      await invalidate();
+      toastSuccess(v.action === "close" ? "أُغلق الامتحان" : "أُرشف الامتحان");
+    },
+    onError: (err) => toastError(err, "تعذّر تغيير حالة الامتحان."),
+  });
+
   const duplicateMutation = useMutation({
     mutationFn: (id: string) => duplicateAssessment(id),
     onSuccess: async (copy) => {
@@ -348,6 +359,20 @@ function StaffAssessments() {
             },
           ]
         : []),
+      ...(a.status === "PUBLISHED"
+        ? [{
+            label: "إغلاق الامتحان",
+            onClick: () => statusMutation.mutate({ id: a.id, action: "close" as const }),
+            disabled: statusMutation.isPending,
+          }]
+        : []),
+      ...(a.status !== "ARCHIVED"
+        ? [{
+            label: "أرشفة الامتحان",
+            onClick: () => statusMutation.mutate({ id: a.id, action: "archive" as const }),
+            disabled: statusMutation.isPending,
+          }]
+        : []),
       {
         label: "نسخ الامتحان",
         onClick: () => duplicateMutation.mutate(a.id),
@@ -364,8 +389,8 @@ function StaffAssessments() {
   return (
     <>
       <ListPage
-        title="الامتحانات"
-        description={`${total} امتحان في مؤسستك`}
+        title={branding.copy_texts.exams_title}
+        description={branding.copy_texts.exams_staff_subtitle}
         actions={
           <>
             <div className="flex rounded-lg border border-line bg-paper-elevated p-0.5">

@@ -29,7 +29,7 @@ interface PageShellProps {
   errorMessage?: string;
   onRetry?: () => void;
   isEmpty?: boolean;
-  emptyIcon?: string;
+  emptyIcon?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
@@ -71,7 +71,7 @@ export function PageShell({
   errorMessage = "تعذّر تحميل البيانات.",
   onRetry,
   isEmpty,
-  emptyIcon = "📭",
+  emptyIcon,
   emptyTitle = "لا توجد بيانات",
   emptyDescription,
   emptyAction,

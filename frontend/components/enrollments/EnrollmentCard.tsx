@@ -101,14 +101,14 @@ export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
       {/* Body: group + year + term */}
       <div className="flex flex-wrap items-center gap-1 border-t border-line pt-2.5">
         <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700">
-          🏫 {enrollment.group_name}
+          {enrollment.group_name}
         </span>
         <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700">
-          📅 {enrollment.academic_year_name}
+          {enrollment.academic_year_name}
         </span>
         {enrollment.term_name && (
           <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700">
-            🗓️ {enrollment.term_name}
+            {enrollment.term_name}
           </span>
         )}
       </div>

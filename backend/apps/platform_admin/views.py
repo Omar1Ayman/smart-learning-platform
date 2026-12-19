@@ -11,6 +11,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.accounts.sessions import revoke_all_refresh_tokens
 from apps.audit.models import AuditLog
 from apps.audit.services import log_action
 from apps.billing.models import Plan, Subscription
@@ -26,6 +27,7 @@ from .serializers import (
     PlatformAssignSubscriptionSerializer,
     PlatformAuditLogSerializer,
     PlatformBillingTenantSerializer,
+    PlatformEmailSettingsSerializer,
     PlatformPlanSerializer,
     PlatformUserSerializer,
     PlatformUserStatusSerializer,
@@ -33,7 +35,6 @@ from .serializers import (
     TenantAdminDetailSerializer,
     TenantAdminListSerializer,
     UpdateTenantStatusSerializer,
-    PlatformEmailSettingsSerializer,
 )
 
 
@@ -117,7 +118,24 @@ class PlatformTenantViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         old_status = tenant.status
-        tenant.status = serializer.validated_data["status"]
+        new_status = serializer.validated_data["status"]
+        if new_status != old_status and new_status in (
+            Tenant.Status.TRIAL,
+            Tenant.Status.ACTIVE,
+        ):
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": (
+                            "تفعيل المؤسسة أو بدء الفترة التجريبية يتم من صفحة الاشتراكات "
+                            "حتى تتزامن الباقة والمدة مع الحالة، وليس بتغيير الحالة وحده."
+                        ),
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        tenant.status = new_status
         if "internal_notes" in serializer.validated_data:
             tenant.internal_notes = serializer.validated_data["internal_notes"]
         tenant.save(update_fields=["status", "internal_notes", "updated_at"])
@@ -148,6 +166,7 @@ class PlatformTenantViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
 
         owner.set_password(serializer.validated_data["new_password"])
         owner.save(update_fields=["password"])
+        revoke_all_refresh_tokens(owner, reason="platform_owner_password_reset")
         log_action(
             actor=request.user,
             tenant=tenant,
@@ -192,6 +211,8 @@ class PlatformUserViewSet(UUIDLookupMixin, viewsets.ReadOnlyModelViewSet):
             previous_status = user.is_active
             user.is_active = is_active
             user.save(update_fields=["is_active", "updated_at"])
+            if not is_active:
+                revoke_all_refresh_tokens(user, reason="platform_account_deactivated")
             log_action(
                 actor=request.user,
                 tenant=user.tenant,
@@ -667,6 +688,43 @@ class PlatformDemoRequestViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        allowed_transitions = {
+            DemoRequest.Status.NEW: {
+                DemoRequest.Status.NEW,
+                DemoRequest.Status.CONTACTED,
+                DemoRequest.Status.DECLINED,
+            },
+            DemoRequest.Status.CONTACTED: {
+                DemoRequest.Status.CONTACTED,
+                DemoRequest.Status.DECLINED,
+            },
+            DemoRequest.Status.DECLINED: {
+                DemoRequest.Status.DECLINED,
+                DemoRequest.Status.CONTACTED,
+            },
+        }
+        if new_status not in allowed_transitions.get(demo.status, set()):
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "انتقال حالة طلب العرض غير منطقي من الحالة الحالية.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_status == DemoRequest.Status.DECLINED and not (
+            serializer.validated_data.get("decline_reason") or demo.decline_reason
+        ).strip():
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "اكتب سبب رفض طلب العرض حتى يكون القرار موثقًا.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         old_status = demo.status
         demo.status = new_status
         if "notes" in serializer.validated_data:
@@ -754,31 +812,143 @@ class PlatformBrandingView(APIView):
 
 
 class PlatformEmailSettingsView(APIView):
-    permission_classes=[IsAuthenticated,IsPlatformAdmin]
-    def _data(self,b):
-        return {"contact_email":b.contact_email,"smtp_enabled":b.smtp_enabled,"smtp_host":b.smtp_host,"smtp_port":b.smtp_port,"smtp_username":b.smtp_username,"smtp_from_email":b.smtp_from_email,"smtp_use_tls":b.smtp_use_tls,"smtp_password_set":bool(b.smtp_password_encrypted)}
-    def get(self,request):
+    permission_classes = [IsAuthenticated, IsPlatformAdmin]
+
+    def _data(self, branding):
+        return {
+            "contact_email": branding.contact_email,
+            "smtp_enabled": branding.smtp_enabled,
+            "smtp_host": branding.smtp_host,
+            "smtp_port": branding.smtp_port,
+            "smtp_username": branding.smtp_username,
+            "smtp_from_email": branding.smtp_from_email,
+            "smtp_use_tls": branding.smtp_use_tls,
+            "smtp_password_set": bool(branding.smtp_password_encrypted),
+        }
+
+    def get(self, request):
         from .models import PlatformBranding
+
         return Response(self._data(PlatformBranding.load()))
-    def patch(self,request):
-        from .models import PlatformBranding
+
+    def patch(self, request):
         from apps.common.emailing import encrypt_secret
-        s=PlatformEmailSettingsSerializer(data=request.data,partial=True); s.is_valid(raise_exception=True)
-        b=PlatformBranding.load(); data=dict(s.validated_data); pw=data.pop("smtp_password",None); clear=data.pop("clear_smtp_password",False)
-        for k,v in data.items(): setattr(b,k,v)
-        if clear: b.smtp_password_encrypted=""
-        elif pw: b.smtp_password_encrypted=encrypt_secret(pw)
-        if b.smtp_from_email and not data.get("contact_email"): b.contact_email=b.smtp_from_email
-        b.save(); log_action(actor=request.user,action="platform.email_settings_updated",metadata={"fields":list(data.keys()),"password_changed":bool(pw or clear)})
-        return Response(self._data(b))
-    def post(self,request):
+
         from .models import PlatformBranding
-        from apps.common.emailing import send_platform_mail,email_disabled
-        b=PlatformBranding.load(); to=(request.data.get("to") or b.contact_email or "").strip()
-        if not to or "@" not in to: return Response({"detail":"اكتب بريدًا صحيحًا للاختبار."},status=400)
-        if email_disabled(): return Response({"detail":"الإرسال غير مفعّل بعد: فعّل SMTP واحفظ كلمة مرور التطبيق أولًا."},status=400)
-        try: sent=send_platform_mail("رسالة اختبار — منصة التعلم الذكية","نجح إعداد بريد المنصة. هذه رسالة اختبار من لوحة تحكم صاحب المنصة.",[to])
-        except Exception: return Response({"detail":"فشل الإرسال. راجع خادم SMTP وكلمة مرور التطبيق وإعدادات الأمان."},status=502)
-        if sent!=1: return Response({"detail":"لم يتم إرسال رسالة الاختبار."},status=502)
-        log_action(actor=request.user,action="platform.email_test_sent",metadata={"to":to})
-        return Response({"detail":f"تم إرسال رسالة اختبار إلى {to}"})
+
+        serializer = PlatformEmailSettingsSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        branding = PlatformBranding.load()
+        data = dict(serializer.validated_data)
+        password = data.pop("smtp_password", None)
+        clear_password = data.pop("clear_smtp_password", False)
+        merged = {
+            "smtp_enabled": data.get("smtp_enabled", branding.smtp_enabled),
+            "smtp_host": data.get("smtp_host", branding.smtp_host),
+            "smtp_port": data.get("smtp_port", branding.smtp_port),
+            "smtp_username": data.get("smtp_username", branding.smtp_username),
+            "smtp_from_email": data.get("smtp_from_email", branding.smtp_from_email),
+            "smtp_use_tls": data.get("smtp_use_tls", branding.smtp_use_tls),
+        }
+        if merged["smtp_port"] == 465:
+            # 465 is implicit SSL in the mail layer; STARTTLS must not also
+            # be requested or Django raises a connection configuration error.
+            merged["smtp_use_tls"] = False
+            data["smtp_use_tls"] = False
+        if merged["smtp_port"] == 587 and not merged["smtp_use_tls"]:
+            return Response(
+                {"detail": "منفذ 587 يتطلب تفعيل TLS (STARTTLS)."}, status=400
+            )
+        password_available = bool(password) or (
+            bool(branding.smtp_password_encrypted) and not clear_password
+        )
+        if merged["smtp_enabled"] and not (
+            merged["smtp_host"]
+            and merged["smtp_from_email"]
+            and merged["smtp_username"]
+            and password_available
+        ):
+            return Response(
+                {
+                    "detail": (
+                        "قبل تفعيل الإرسال أكمل خادم SMTP وبريد الإرسال "
+                        "واسم المستخدم وكلمة مرور التطبيق."
+                    )
+                },
+                status=400,
+            )
+        for field, value in data.items():
+            setattr(branding, field, value)
+        if clear_password:
+            branding.smtp_password_encrypted = ""
+        elif password:
+            branding.smtp_password_encrypted = encrypt_secret(password)
+        # Contact email and From email are separate owner-controlled values;
+        # changing one must never silently overwrite the other.
+        branding.save()
+        log_action(
+            actor=request.user,
+            action="platform.email_settings_updated",
+            metadata={
+                "fields": list(data.keys()),
+                "password_changed": bool(password or clear_password),
+            },
+        )
+        return Response(self._data(branding))
+
+    def post(self, request):
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from django.core.validators import validate_email
+
+        from apps.common.emailing import email_disabled, send_platform_mail
+
+        from .models import PlatformBranding
+
+        throttle_key = f"platform-email-test:{request.user.id}"
+        attempts = cache.get(throttle_key, 0)
+        if attempts >= 5:
+            return Response(
+                {"detail": "تم تجاوز حد رسائل الاختبار مؤقتًا. حاول بعد ساعة."},
+                status=429,
+            )
+        branding = PlatformBranding.load()
+        recipient = (request.data.get("to") or branding.contact_email or "").strip()
+        try:
+            validate_email(recipient)
+        except DjangoValidationError:
+            return Response({"detail": "اكتب بريدًا صحيحًا للاختبار."}, status=400)
+        cache.set(throttle_key, attempts + 1, timeout=3600)
+        if email_disabled():
+            return Response(
+                {
+                    "detail": (
+                        "الإرسال غير مفعّل بعد: فعّل SMTP واحفظ "
+                        "كلمة مرور التطبيق أولًا."
+                    )
+                },
+                status=400,
+            )
+        try:
+            sent = send_platform_mail(
+                "رسالة اختبار — منصة التعلم الذكية",
+                "نجح إعداد بريد المنصة. هذه رسالة اختبار من لوحة تحكم صاحب المنصة.",
+                [recipient],
+            )
+        except Exception:
+            return Response(
+                {
+                    "detail": (
+                        "فشل الإرسال. راجع خادم SMTP وكلمة مرور التطبيق "
+                        "وإعدادات الأمان."
+                    )
+                },
+                status=502,
+            )
+        if sent != 1:
+            return Response({"detail": "لم يتم إرسال رسالة الاختبار."}, status=502)
+        log_action(
+            actor=request.user,
+            action="platform.email_test_sent",
+            metadata={"to": recipient},
+        )
+        return Response({"detail": f"تم إرسال رسالة اختبار إلى {recipient}"})

@@ -1,5 +1,7 @@
 """Parent portal endpoints — read-only aggregations + admin linking."""
 
+import uuid
+
 from django.db.models import Count, Q
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -7,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.attendance.models import AttendanceRecord
+from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import IsTenantMember
 from apps.exam_engine.models import ExamAttempt
@@ -202,6 +205,13 @@ class AdminParentLinkViewSet(TenantContextMixin, APIView):
                 {"error": {"status": 400, "detail": "student مطلوب."}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        try:
+            student_id = uuid.UUID(student_id)
+        except (TypeError, ValueError, AttributeError):
+            return Response(
+                {"error": {"status": 400, "detail": "معرّف الطالب غير صالح."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         links = (
             ParentChild.objects.filter(tenant=request.tenant, student_id=student_id)
             .select_related("parent")
@@ -238,6 +248,18 @@ class AdminParentLinkViewSet(TenantContextMixin, APIView):
             relationship=v["relationship"],
             is_primary=v["is_primary"],
         )
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="parent_link.created",
+            obj=link,
+            metadata={
+                "parent_id": str(link.parent_id),
+                "student_id": str(link.student_id),
+                "relationship": link.relationship,
+                "is_primary": link.is_primary,
+            },
+        )
         return Response(
             {
                 "id": str(link.id),
@@ -256,7 +278,19 @@ class AdminParentLinkViewSet(TenantContextMixin, APIView):
                 {"error": {"status": 404, "detail": "الرابط غير موجود."}},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        metadata = {
+            "parent_id": str(link.parent_id),
+            "student_id": str(link.student_id),
+            "relationship": link.relationship,
+            "is_primary": link.is_primary,
+        }
         link.delete()
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="parent_link.deleted",
+            metadata=metadata,
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

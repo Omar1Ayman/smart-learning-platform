@@ -15,7 +15,7 @@ import { createCourse, listCourses } from "@/lib/api/courses";
 import { listGroups } from "@/lib/api/groups";
 import { createUser, listUsers } from "@/lib/api/users";
 import { apiClient } from "@/lib/api/client";
-import { updateTeacherAssignment } from "@/lib/api/teacherAssignments"; // 👈 استيراد دالة التحديث
+import { updateTeacherAssignment } from "@/lib/api/teacherAssignments"; // استيراد دالة التحديث
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import { toastSuccess, toastError } from "@/lib/utils/toast";
 import {
@@ -86,7 +86,7 @@ export function TeacherAssignmentForm({
     defaultValues: {
       teacher: initialTeacherId ?? "",
       course: initialCourseId ?? "",
-      groups: initialGroups, // 👈 ربط المجموعة التي أتينا منها
+      groups: initialGroups, // ربط المجموعة التي أتينا منها
       ...initialValues,
     },
   });
@@ -117,7 +117,7 @@ export function TeacherAssignmentForm({
 
   const isDuplicate = !isEdit && !!existingAssignment;
 
-  // 👈 دالة الذكاء: دمج المجموعة الجديدة مع التكليف القديم
+  // دالة الذكاء: دمج المجموعة الجديدة مع التكليف القديم
   async function handleMergeWithExisting() {
     if (!existingAssignment || initialGroups.length === 0) return;
     
@@ -235,7 +235,7 @@ export function TeacherAssignmentForm({
           </div>
         )}
 
-        {/* 👈 الرسالة الذكية: بدل الخطأ، نعرض زر للإضافة */}
+        {/* الرسالة الذكية: بدل الخطأ، نعرض زر للإضافة */}
         {isDuplicate && existingAssignment && (
           <div className="rounded-lg border-2 border-accent/50 bg-accent/10 p-4">
             <div className="flex items-start gap-3">

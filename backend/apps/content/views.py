@@ -63,8 +63,27 @@ class ContentViewSet(YearAwareViewSet):
     ]
 
     def get_queryset(self):
-        if self.request.user.role == User.Role.STUDENT:
+        role = self.request.user.role
+        if role == User.Role.STUDENT:
             return visible_content_for_student(self.request.tenant, self.request.user)
+        if role == User.Role.PARENT:
+            # A parent may follow the published, scan-clean material of
+            # their own linked children only — never the whole tenant
+            # library and never drafts (the previous fall-through gave a
+            # parent every row, published or not).
+            from apps.accounts.models import ParentChild
+
+            child_ids = ParentChild.objects.filter(
+                tenant=self.request.tenant, parent=self.request.user
+            ).values_list("student_id", flat=True)
+            visible_ids = set()
+            for child in User.objects.filter(id__in=child_ids, role=User.Role.STUDENT):
+                visible_ids.update(
+                    visible_content_for_student(self.request.tenant, child).values_list(
+                        "id", flat=True
+                    )
+                )
+            return Content.objects.for_tenant(self.request.tenant).filter(id__in=visible_ids)
         return super().get_queryset()
 
     def _can_edit(self, obj, action="edit") -> bool:
@@ -257,7 +276,11 @@ class ContentViewSet(YearAwareViewSet):
         and return 404.
         """
         content = self.get_object()
-
+        if (
+            content.scan_status != Content.ScanStatus.CLEAN
+            and request.user.role not in (User.Role.OWNER, User.Role.ADMIN)
+        ):
+            raise Http404("الملف غير متاح حاليًا.")
         if content.file:
             try:
                 file_handle = content.file.open("rb")

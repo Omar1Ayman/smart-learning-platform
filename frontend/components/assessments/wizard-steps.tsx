@@ -688,9 +688,9 @@ export function Step6Review({
         )}
         <div className="flex flex-wrap gap-4 mt-4 text-xs text-ink-400">
           {assessment.duration_minutes && <span>⏱ {assessment.duration_minutes} دقيقة</span>}
-          <span>🔄 {assessment.max_attempts} محاولة</span>
-          {assessment.passing_score && <span>🎯 النجاح: {assessment.passing_score}%</span>}
-          {assessment.randomize_question_order && <span>🔀 خلط الأسئلة</span>}
+          <span>{assessment.max_attempts} محاولة</span>
+          {assessment.passing_score && <span>النجاح: {assessment.passing_score}%</span>}
+          {assessment.randomize_question_order && <span>خلط الأسئلة</span>}
         </div>
       </div>
 

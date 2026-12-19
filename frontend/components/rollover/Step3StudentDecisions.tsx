@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -327,7 +328,7 @@ export function Step3StudentDecisions({
   if (rows.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 py-8 text-center">
-        <p className="text-4xl">🎓</p>
+        <p className="flex justify-center"><Glyph name="🎓" size={36} /></p>
         <p className="text-base font-bold text-ink">لا يوجد طلاب نشطون</p>
         <p className="text-sm text-ink-400">
           هذه السنة لا تحتوي على تسجيلات نشطة. يمكنك تخطي الترقية.

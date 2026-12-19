@@ -29,7 +29,9 @@ from .models import AUDIENCE_ROLES, Announcement, AnnouncementRecipient, audienc
 GROUP_AUDIENCES = ("GROUP", "GROUP_PARENTS", "GROUP_ALL")
 
 def _name(u):
-    return f"{u.first_name} {u.last_name}".strip() or u.email
+    # Never fall back to an email address: a parent/teacher with no
+    # display name must not have their login email shown to the other side.
+    return f"{u.first_name} {u.last_name}".strip() or "مستخدم"
 
 
 def teacher_group_ids(tenant, teacher):

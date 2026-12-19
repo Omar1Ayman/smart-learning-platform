@@ -192,7 +192,7 @@ def test_import_rejects_when_any_row_has_errors(api_client):
     assert not User.objects.filter(email="bad").exists()
 
 
-def test_import_skips_existing_students(api_client):
+def test_import_enrolls_existing_students_without_duplicate_account(api_client):
     tenant = UserFactory(role="OWNER").tenant
     enable_pro_features(tenant)
     owner = UserFactory(tenant=tenant, role="OWNER")
@@ -219,7 +219,8 @@ def test_import_skips_existing_students(api_client):
     )
     assert resp.status_code == 201
     assert resp.data["result"]["created_students"] == 1  # only "fresh"
-    assert resp.data["result"]["skipped"] == 1  # "existing"
+    assert resp.data["result"]["created_enrollments"] == 2  # existing + fresh
+    assert resp.data["result"]["skipped"] == 0
 
 
 def test_import_rejects_unknown_group(api_client):

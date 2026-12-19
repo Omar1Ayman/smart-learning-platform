@@ -262,7 +262,7 @@ export default function SubscriptionPage() {
         role="status"
       >
         <p className="text-sm font-bold text-ink">
-          {my.access.has_access ? "✅ الوصول مفعّل" : "⛔ الوصول موقوف حاليًا"}
+          {my.access.has_access ? "الوصول مفعّل" : "الوصول موقوف حاليًا"}
         </p>
         <p className="mt-1 text-sm leading-6 text-ink-500">
           {my.access.message || status.hint}

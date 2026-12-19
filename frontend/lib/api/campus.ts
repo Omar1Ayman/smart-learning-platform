@@ -110,11 +110,18 @@ export interface FeeSummary {
   top_overdue: FeeRow[];
   currency: string;
 }
-export const listCharges = async (status?: string) =>
-  (await apiClient.get<FeeRow[]>("/fees/charges/", { params: status ? { status } : {} })).data;
+export interface FeePage {
+  count: number; page: number; page_size: number; pages: number;
+  currency: string; results: FeeRow[];
+}
+export interface FeeListParams {
+  status?: string; q?: string; page?: number; page_size?: number; student?: string;
+}
+export const listCharges = async (params: FeeListParams = {}) =>
+  (await apiClient.get<FeePage>("/fees/charges/", { params })).data;
 export const feeSummary = async () => (await apiClient.get<FeeSummary>("/fees/summary/")).data;
-export const myFees = async (studentId?: string) =>
-  (await apiClient.get<FeeRow[]>("/fees/my/", { params: studentId ? { student: studentId } : {} })).data;
+export const myFees = async (params: FeeListParams = {}) =>
+  (await apiClient.get<FeePage>("/fees/my/", { params })).data;
 export const createCharge = async (i: {
   title: string;
   amount: string;

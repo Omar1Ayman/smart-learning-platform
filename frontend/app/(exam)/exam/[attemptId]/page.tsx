@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
@@ -78,7 +79,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
   // A3.4 (Milestone 1, Batch 4): track questions that JUST saved
-  // successfully so we can flash "✓ تم الحفظ" for 1.5s.
+  // successfully so we can flash "تم الحفظ" for 1.5s.
   const [recentlySaved, setRecentlySaved] = useState<Set<string>>(new Set());
   const [saveError, setSaveError] = useState<string | null>(null);
   const [eventsCount, setEventsCount] = useState(0);
@@ -177,7 +178,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
       currentMinute <= 1
     ) {
       warnedRef.current.oneMin = true;
-      toastWarning("⚠️ تبقى دقيقة واحدة فقط — احفظ إجاباتك الآن!");
+      toastWarning("تبقى دقيقة واحدة فقط — احفظ إجاباتك الآن!");
     }
   }, [secondsLeft]);
 
@@ -317,7 +318,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
   ): Promise<void> {
     const run = async () => {
       await saveAnswer(attemptId, questionId, payload.chosen_option, payload.text_answer);
-      // A3.4: flash "✓ تم الحفظ" for 1.5s.
+      // A3.4: flash "تم الحفظ" for 1.5s.
       setRecentlySaved((s) => new Set(s).add(questionId));
       setTimeout(() => {
         setRecentlySaved((s) => {
@@ -562,7 +563,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
           {isFullscreenSupported() ? (
             // Standard path: browser supports fullscreen. Require it.
             <div className="max-w-md p-8 text-center card">
-              <p className="text-4xl font-display">🔒</p>
+              <p className="flex justify-center"><Glyph name="🔒" size={36} /></p>
               <h2 className="mt-4 text-xl font-bold font-display text-ink">
                 الامتحان يتطلب الشاشة الكاملة
               </h2>
@@ -581,7 +582,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
             // We warn, log the bypass, and let them continue — the
             // teacher sees this in the attempt review (staff-side).
             <div className="max-w-md p-8 text-center card">
-              <p className="text-4xl font-display">⚠️</p>
+              <p className="flex justify-center"><Glyph name="⚠️" size={36} /></p>
               <h2 className="mt-4 text-xl font-bold font-display text-ink">
                 متصفحك لا يدعم الشاشة الكاملة
               </h2>
@@ -631,7 +632,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
               </span>
             ) : (
               <>
-                <span aria-hidden="true">💾</span>{" "}
+                <Glyph name="💾" size={16} />{" "}
                 <span className="hidden sm:inline">حفظ وخروج</span>
               </>
             )}
@@ -791,8 +792,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
                     {idx + 1}
                     {flagged && (
                       <span className="absolute -top-1 -end-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[9px] leading-none text-white ring-2 ring-paper-elevated">
-                        🚩
-                      </span>
+                                              </span>
                     )}
                   </button>
                 );

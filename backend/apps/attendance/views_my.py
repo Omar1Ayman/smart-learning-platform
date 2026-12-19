@@ -5,6 +5,7 @@
 - POST /attendance/excuses/<id>/review/  OWNER/ADMIN, or TEACHER of that student
 """
 
+import uuid
 from datetime import timedelta
 
 from django.db import transaction
@@ -28,7 +29,7 @@ from .models import AbsenceExcuse, AttendanceRecord
 
 
 def _name(u):
-    return f"{u.first_name} {u.last_name}".strip() or u.email
+    return f"{u.first_name} {u.last_name}".strip() or getattr(u, "student_code", "") or "مستخدم"
 
 
 class MyAttendanceView(TenantContextMixin, APIView):
@@ -40,6 +41,10 @@ class MyAttendanceView(TenantContextMixin, APIView):
             student = user
         else:
             sid = request.query_params.get("student")
+            try:
+                sid = str(uuid.UUID(str(sid))) if sid else None
+            except (ValueError, TypeError, AttributeError):
+                sid = None
             if not sid:
                 return Response(
                     {"detail": "حدد الطالب."}, status=status.HTTP_400_BAD_REQUEST
@@ -138,7 +143,10 @@ class ExcuseListView(TenantContextMixin, APIView):
         if user.role == "PARENT":
             qs = qs.filter(parent=user)
             if sid := request.query_params.get("student"):
-                qs = qs.filter(student_id=sid)
+                try:
+                    qs = qs.filter(student_id=uuid.UUID(str(sid)))
+                except (ValueError, TypeError, AttributeError):
+                    qs = qs.none()
         elif user.role == "TEACHER":
             qs = qs.filter(student_id__in=teacher_student_ids(tenant, user))
         if st := request.query_params.get("status"):
@@ -244,9 +252,13 @@ class ExcuseReviewView(TenantContextMixin, APIView):
         )
         updated = 0
         if decision == "APPROVED":
+            # Only sessions that actually ran and closed: approving a
+            # future excuse must not pre-mark an open/scheduled session
+            # EXCUSED (that would also block the student's QR check-in).
             updated = AttendanceRecord.objects.for_tenant(tenant).filter(
                 student=excuse.student,
                 status=AttendanceRecord.Status.ABSENT,
+                session__status="CLOSED",
                 session__date__gte=excuse.date_from,
                 session__date__lte=excuse.date_to,
             ).update(status=AttendanceRecord.Status.EXCUSED)

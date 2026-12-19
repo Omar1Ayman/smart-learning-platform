@@ -15,6 +15,7 @@ import { listMyChildren } from "@/lib/api/parent";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
 import { userDisplayName } from "@/lib/utils/identity";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 const DAYS = [
   [5, "السبت"],
@@ -145,6 +146,7 @@ function WeekGrid({ slots, isAdmin, onDelete }: { slots: Slot[]; isAdmin: boolea
 }
 
 export default function TimetablePage() {
+  const { branding } = usePlatformBranding();
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === "OWNER" || user?.role === "ADMIN";
   const isParent = user?.role === "PARENT";
@@ -189,8 +191,8 @@ export default function TimetablePage() {
 
   return (
     <PageShell
-      title="جدول الحصص"
-      description="الجدول الأسبوعي. يمنع النظام تعارض المعلم أو المجموعة أو القاعة."
+      title={branding.copy_texts.timetable_title}
+      description={branding.copy_texts.timetable_subtitle}
       isLoading={slots.isLoading}
       isError={slots.isError}
       onRetry={() => slots.refetch()}
@@ -212,7 +214,7 @@ export default function TimetablePage() {
             add.mutate();
           }}
         >
-            <FormHint className="sm:col-span-full">بعد إضافة الحصة ستظهر في الجدول الأسبوعي للمجموعة والمعلم والطلاب وأولياء الأمور، وسيمنع النظام أي تعارض في الوقت أو القاعة.</FormHint>
+            <FormHint className="sm:col-span-full">{branding.copy_texts.timetable_create_hint}</FormHint>
           <Select label="المجموعة" required placeholder="اختر المجموعة أولًا" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value, course: "" })} options={opts(groups.data?.results)} />
           <Select label="المادة / المقرر" required placeholder={form.group ? "اختر مادة من صف وسنة المجموعة" : "اختر المجموعة أولًا"} value={form.course} onChange={set("course")} options={opts(courses.data?.results)} />
           <Select label="المعلم" required placeholder="اختر" value={form.teacher} onChange={set("teacher")} options={opts(teachers.data?.results)} />

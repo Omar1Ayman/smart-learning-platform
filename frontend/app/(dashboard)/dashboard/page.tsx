@@ -7,7 +7,7 @@ import { StudentDashboardView } from "@/components/dashboard/StudentDashboardVie
 import { TeacherDashboardView } from "@/components/dashboard/TeacherDashboardView";
 import { TodaySessionsWidget } from "@/components/dashboard/TodaySessionsWidget";
 import { RoleOnboarding } from "@/components/dashboard/RoleOnboarding";
-import { Spinner } from "@/components/ui/States";
+import { ErrorState, Spinner } from "@/components/ui/States";
 import { useAuthStore } from "@/lib/auth/store";
 
 export default function DashboardPage() {
@@ -19,13 +19,12 @@ export default function DashboardPage() {
   // rendering any staff/student dashboard — those call endpoints that
   // require different roles and would 403.
   useEffect(() => {
-    if (user?.role === "PARENT") {
-      router.replace("/parent");
-    }
-  }, [user?.role, router]);
+    if (user?.role === "PARENT") router.replace("/parent");
+    if (user?.is_platform_admin) router.replace("/platform");
+  }, [user?.role, user?.is_platform_admin, router]);
 
   if (!user) return <Spinner />;
-  if (user.role === "PARENT") return <Spinner />;
+  if (user.role === "PARENT" || user.is_platform_admin) return <Spinner />;
   if (status !== "authenticated") {
     // Meaningful first paint on reload: greeting + skeleton cards while
     // the session refreshes, instead of a bare spinner for 20-40s cold.
@@ -49,11 +48,13 @@ export default function DashboardPage() {
 
   const view =
     user.role === "OWNER" || user.role === "ADMIN" ? (
-      <AdminDashboardView name={name} />
+      <AdminDashboardView name={name} userId={user.id} />
     ) : user.role === "TEACHER" ? (
-      <TeacherDashboardView name={name} />
+      <TeacherDashboardView name={name} userId={user.id} />
+    ) : user.role === "STUDENT" ? (
+      <StudentDashboardView name={name} userId={user.id} />
     ) : (
-      <StudentDashboardView name={name} />
+      <ErrorState message="لا توجد لوحة مخصصة لهذا الدور. تواصل مع إدارة المؤسسة." />
     );
 
   return (

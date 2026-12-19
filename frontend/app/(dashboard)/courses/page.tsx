@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -42,6 +44,7 @@ interface CourseRow {
 }
 
 export default function CoursesPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const canWrite = useCanWrite();
 
@@ -168,7 +171,7 @@ export default function CoursesPage() {
   return (
     <div >
       <ResourcePage<CourseRow, CourseFormValues>
-        title="المقررات الدراسية"
+        title={branding.copy_texts.structure_courses_title}
         description="التدرج: مادة + صف + سنة = مقرر؛ المقرر يحتوي فصول المنهج، وكل فصل يحتوي دروسًا. أضف الملفات والفيديوهات من صفحة الدرس."
         queryKey={["courses"]}
         queryFn={yearScopedQueryFn}

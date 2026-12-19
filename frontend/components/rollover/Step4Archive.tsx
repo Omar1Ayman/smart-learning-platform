@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
@@ -90,7 +91,7 @@ export function Step4Archive({
             </>
           ) : (
             <li className="flex items-center gap-2">
-              <span className="text-accent">⚠️</span>
+              <Glyph name="⚠️" size={16} />
               لن تُنشأ سنة جديدة. أرشفة فقط.
             </li>
           )}

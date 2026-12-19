@@ -84,6 +84,10 @@ class CanManageTeachers(BasePermission):
             return False
         if user.role == "OWNER":
             return True
+        if user.role == "TEACHER":
+            # Read-only access to their own assignments; the viewset scopes
+            # the queryset to teacher=request.user.
+            return request.method in SAFE_METHODS
         if user.role != "ADMIN":
             return False
         return request.method in SAFE_METHODS or user_can(user, "admins_can_manage_teachers")

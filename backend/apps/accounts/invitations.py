@@ -2,10 +2,12 @@ import smtplib
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from apps.common.emailing import email_disabled as _email_disabled, send_platform_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.exceptions import APIException
+
+from apps.common.emailing import email_disabled as _email_disabled
+from apps.common.emailing import send_platform_mail
 
 from .models import User
 
@@ -14,6 +16,28 @@ class InvitationDeliveryError(APIException):
     status_code = 503
     default_detail = "تعذّر إرسال دعوة التفعيل. لم يتم إنشاء الحساب."
     default_code = "invitation_delivery_failed"
+
+
+def can_issue_credential_link(actor, target: User) -> bool:
+    """Who may obtain a password-setup/reset link for ``target``.
+
+    The link is a bearer credential for the account, so this is a
+    privilege boundary, not a convenience check: an ADMIN must not be
+    able to take over the OWNER or a peer ADMIN, and a TEACHER who can
+    merely *see* a pending student in their roster must not be able to
+    activate (and thereby impersonate) that student. OWNER may issue
+    for anyone in the tenant; ADMIN only for non-admin roles; anyone
+    for themselves. Every surface that exposes a link — the explicit
+    resend/reset actions AND serializer fields — must go through here.
+    """
+    if actor is None or not getattr(actor, "is_authenticated", False):
+        return False
+    if actor.id == target.id or actor.role == User.Role.OWNER:
+        return True
+    return actor.role == User.Role.ADMIN and target.role not in (
+        User.Role.OWNER,
+        User.Role.ADMIN,
+    )
 
 
 def build_invitation_url(user: User) -> str:

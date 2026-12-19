@@ -18,7 +18,6 @@ Wave Zero fixes reflected here:
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from apps.common.emailing import send_platform_mail
 from django.db.models import Exists, OuterRef, Q
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -35,6 +34,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.audit.services import log_action
+from apps.common.emailing import send_platform_mail
 from apps.common.mixins import TenantContextMixin, UUIDLookupMixin
 from apps.common.permissions import (
     IsAdminForWriteActions,
@@ -45,7 +45,7 @@ from apps.people.models import Enrollment, TeacherAssignment
 from apps.tenants.permissions import user_can
 
 from .identity import resolve_user_by_identifier
-from .invitations import send_account_invitation
+from .invitations import can_issue_credential_link, send_account_invitation
 from .models import User, UserSession
 from .serializers import (
     ChangePasswordSerializer,
@@ -75,6 +75,8 @@ from .sessions import (
 from .throttling import LoginIdentifierThrottle, PasswordResetIdentifierThrottle
 from .tokens import TenantTokenObtainPairSerializer
 from .two_factor import (
+    consume_twofa_token,
+    encrypt_totp_secret,
     generate_provisioning_uri,
     generate_recovery_codes,
     generate_secret,
@@ -520,11 +522,8 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
         (Write access itself — OWNER/ADMIN only, same tenant — is
         already enforced by permission_classes + get_queryset.)
         """
-        actor = self.request.user
-        if actor.id == target.id or actor.role == User.Role.OWNER:
-            return
-        if target.role in (User.Role.OWNER, User.Role.ADMIN):
-            raise PermissionDenied("لا يمكنك إصدار رابط كلمة مرور لحساب مالك أو مسؤول آخر.")
+        if not can_issue_credential_link(self.request.user, target):
+            raise PermissionDenied("لا يمكنك إصدار رابط كلمة مرور لهذا الحساب.")
 
     @action(detail=True, methods=["post"], url_path="resend-invitation")
     def resend_invitation(self, request, pk=None):
@@ -606,6 +605,15 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
     def perform_create(self, serializer):
         if (
             self.request.user.role == User.Role.ADMIN
+            and serializer.validated_data.get("role") == User.Role.ADMIN
+        ):
+            # The UI already reserves ADMIN creation for OWNER. Enforcing
+            # it here closes a persistence path: an ADMIN could otherwise
+            # create a second ADMIN account under an email they control,
+            # even though they may not edit or reset a peer ADMIN.
+            raise PermissionDenied("إضافة مسؤول جديد متاحة لمالك المؤسسة فقط.")
+        if (
+            self.request.user.role == User.Role.ADMIN
             and serializer.validated_data.get("role") == User.Role.TEACHER
             and not user_can(self.request.user, "admins_can_manage_teachers")
         ):
@@ -637,7 +645,15 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
             # Editing a peer admin's phone/is_active is an identity
             # takeover / lockout vector — OWNER-only.
             raise PermissionDenied("لا يمكن تعديل حساب مسؤول آخر.")
+        if (
+            instance.id == self.request.user.id
+            and serializer.validated_data.get("is_active") is False
+        ):
+            raise PermissionDenied("لا يمكنك إيقاف حسابك الخاص.")
+        was_active = instance.is_active
         super().perform_update(serializer)
+        if was_active and instance.is_active is False:
+            revoke_all_refresh_tokens(instance, reason="account_deactivated")
         log_action(
             actor=self.request.user,
             tenant=self.request.tenant,
@@ -699,7 +715,7 @@ class TwoFactorSetupView(APIView):
         uri = generate_provisioning_uri(secret, user.email or user.phone or str(user.id))
         codes = generate_recovery_codes()
 
-        user.two_factor_secret = secret
+        user.two_factor_secret = encrypt_totp_secret(secret)
         user.two_factor_recovery_codes = hash_recovery_codes(codes)
         user.two_factor_enabled = False
         user.save(
@@ -828,7 +844,7 @@ class TwoFactorDisableView(APIView):
 class TwoFactorLoginView(APIView):
     """POST /auth/login/2fa/ — {twofa_token, code}.
 
-    Accepts a TOTP code (6 digits) or a recovery code (format XXXXX-XXXX).
+    Accepts a TOTP code (6 digits) or a recovery code (format XXXX-XXXX-XXXX-XXXX).
     """
 
     permission_classes = [AllowAny]
@@ -862,7 +878,9 @@ class TwoFactorLoginView(APIView):
 
         is_totp = len(code) == 6 and code.isdigit()
         if is_totp:
-            if not verify_totp_code(user.two_factor_secret, code):
+            if not verify_totp_code(
+                user.two_factor_secret, code, user_id=user.id, consume=True
+            ):
                 return Response(
                     {"error": {"status": 400, "detail": "رمز غير صالح."}},
                     status=status.HTTP_400_BAD_REQUEST,
@@ -878,6 +896,15 @@ class TwoFactorLoginView(APIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+
+        # Single-use: a captured twofa_token must not mint a second
+        # session. Atomic consume after the code checks out, so a typo
+        # does not burn the token but a replayed success cannot pass.
+        if not consume_twofa_token(serializer.validated_data["twofa_token"]):
+            return Response(
+                {"error": {"status": 401, "detail": "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى."}},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         token = TenantTokenObtainPairSerializer.get_token(user)
         refresh_str = str(token)

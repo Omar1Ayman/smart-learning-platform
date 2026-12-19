@@ -56,7 +56,7 @@ const NAV_ITEMS: Array<{
   { href: "/absence-excuses", label: "أعذار الغياب", icon: <ClipboardList size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "PARENT"] },
   { href: "/timetable", label: "الجدول الدراسي", icon: <Book size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
   { href: "/messages", label: "الرسائل", icon: <Bell size={16} />, roles: ["OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT"] },
-  { href: "/fees", label: "المصروفات", icon: <Award size={16} />, roles: ["OWNER", "ADMIN", "STUDENT", "PARENT"] },
+  { href: "/fees", label: "الرسوم الدراسية", icon: <Award size={16} />, roles: ["OWNER", "ADMIN", "STUDENT", "PARENT"] },
   { href: "/gradebook", label: "سجل الدرجات", icon: <BarChart size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
   { href: "/reports/attendance", label: "تقرير الحضور", icon: <BarChart size={16} />, roles: ["OWNER", "ADMIN", "TEACHER"] },
   { href: "/courses", label: "المواد الدراسية", icon: <Book size={16} />, roles: ["OWNER", "ADMIN"] },

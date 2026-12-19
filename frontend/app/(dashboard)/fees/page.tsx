@@ -18,7 +18,8 @@ import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
 import { toastSuccess } from "@/lib/utils/toast";
 import { userDisplayName } from "@/lib/utils/identity";
-import { formatMoney } from "@/lib/utils/currency";
+import { currencyLabel, formatMoney } from "@/lib/utils/currency";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 const LABEL: Record<string, [string, string]> = {
   PAID: ["مدفوع", "bg-success/10 text-success"],
@@ -44,6 +45,7 @@ function Badge({ s }: { s: string }) {
 }
 
 export default function FeesPage() {
+  const { branding } = usePlatformBranding();
   const user = useAuthStore((s) => s.user);
   const isParent = user?.role === "PARENT";
   const isStudent = user?.role === "STUDENT";
@@ -62,17 +64,27 @@ export default function FeesPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [invoiceId, setInvoiceId] = useState("");
-  const [inst, setInst] = useState({ count: "3", interval_days: "30" });
+  const [inst, setInst] = useState(() => ({ count: "3", interval_days: "30", first_due: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10) }));
   const invoice = useQuery({ queryKey: ["invoice", invoiceId], queryFn: () => getInvoice(invoiceId), enabled: !!invoiceId });
   const instM = useMutation({
-    mutationFn: () => createInstallments(invoiceId, Number(inst.count) || 3,
-      new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10), Number(inst.interval_days) || 30),
+    mutationFn: () => createInstallments(
+      invoiceId, Number(inst.count), inst.first_due, Number(inst.interval_days),
+    ),
     onSuccess: () => { setErr(""); toastSuccess("أُنشئ جدول التقسيط"); invoice.refetch(); },
     onError: (e) => setErr(apiMessage(e, "تعذّر إنشاء التقسيط")),
   });
   const rows = useQuery({
-    queryKey: ["fees", readOnly, filter, child],
-    queryFn: () => (readOnly ? myFees(child || undefined) : listCharges(filter || undefined)),
+    queryKey: ["fees", user?.id, readOnly, filter, child, search.trim(), page],
+    queryFn: () => {
+      const params = {
+        status: filter || undefined,
+        q: search.trim() || undefined,
+        page,
+        page_size: PAGE_SIZE,
+        student: child || undefined,
+      };
+      return readOnly ? myFees(params) : listCharges(params);
+    },
     enabled: !!user,
   });
   const sum = useQuery({ queryKey: ["fee-sum"], queryFn: feeSummary, enabled: !!user && !readOnly });
@@ -88,7 +100,7 @@ export default function FeesPage() {
       ...(f.discount_amount ? { discount_amount: f.discount_amount, discount_reason: f.discount_reason } : {}),
       ...(f.target === "student" ? { student_id: f.student_id } : { group_id: f.group_id }),
     }),
-    onSuccess: (d) => { setErr(""); toastSuccess(`أُنشئت ${d.created} رسوم`); refresh(); },
+    onSuccess: (d) => { setErr(""); toastSuccess(d.created === 1 ? "سُجّلت المطالبة" : `سُجّلت ${d.created} مطالبة`); setF((v) => ({ ...v, title: "", amount: "", discount_amount: "", discount_reason: "" })); refresh(); },
     onError: (e) => setErr(apiMessage(e, "تعذّر الإنشاء")),
   });
   const payM = useMutation({
@@ -97,17 +109,11 @@ export default function FeesPage() {
     onError: (e) => setErr(apiMessage(e, "تعذّر تسجيل الدفعة")),
   });
 
-  const allRows = useMemo(() => rows.data ?? [], [rows.data]);
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return allRows;
-    return allRows.filter((r) =>
-      [r.student, r.title, r.invoice_number ?? ""].some((v) => v.toLowerCase().includes(q))
-    );
-  }, [allRows, search]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageRows = useMemo(() => rows.data?.results ?? [], [rows.data]);
+  const totalRows = rows.data?.count ?? 0;
+  const totalPages = Math.max(1, rows.data?.pages ?? 1);
   const safePage = Math.min(page, totalPages);
-  const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageCurrency = rows.data?.currency ?? sum.data?.currency ?? "";
   const contactEmail = user?.tenant?.contact_email ?? "";
   // Escape closes the invoice drawer.
   useEffect(() => {
@@ -119,8 +125,8 @@ export default function FeesPage() {
 
   return (
     <PageShell
-      title={isStudent ? "رسومي" : "الرسوم الدراسية"}
-      description={isStudent ? "رسومك الدراسية وحالتها." : isParent ? "رسوم أبنائك وحالتها، وفاتورة كل رسم وطريقة سداده لدى إدارة المدرسة." : "تسجيل الرسوم والمدفوعات ومتابعة المتأخرات. لا يوجد دفع إلكتروني، السجلات فقط."}
+      title={isStudent ? branding.copy_texts.fees_student_title : branding.copy_texts.fees_title}
+      description={isStudent ? branding.copy_texts.fees_student_subtitle : isParent ? branding.copy_texts.fees_parent_subtitle : branding.copy_texts.fees_admin_subtitle}
       isLoading={rows.isLoading}
       isError={rows.isError}
       onRetry={() => rows.refetch()}
@@ -141,10 +147,10 @@ export default function FeesPage() {
           className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
         >
-            <FormHint className="sm:col-span-full">بعد تسجيل الرسم سيظهر في قائمة الرسوم أدناه وفي حساب الطالب وولي أمره مع فاتورته، لتتابع السداد لدى إدارة المدرسة. لا يتم خصم أي مبلغ إلكترونيًا من هنا.</FormHint>
+            <FormHint className="sm:col-span-full">{branding.copy_texts.fees_create_hint}</FormHint>
           <Input label="البند" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-          <Input label="المبلغ" type="number" min="0.01" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
-          <Input label="خصم (اختياري)" type="number" min="0" step="0.01" value={f.discount_amount} onChange={(e) => setF({ ...f, discount_amount: e.target.value })} />
+          <Input label={pageCurrency ? `المبلغ (${currencyLabel(pageCurrency)})` : "المبلغ"} type="number" min="0.01" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+          <Input label={pageCurrency ? `الخصم (${currencyLabel(pageCurrency)})` : "الخصم (اختياري)"} type="number" min="0" step="0.01" value={f.discount_amount} onChange={(e) => setF({ ...f, discount_amount: e.target.value })} />
           <Input label="سبب الخصم" value={f.discount_reason} onChange={(e) => setF({ ...f, discount_reason: e.target.value })} />
           <Input label="الاستحقاق" type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
           <Select label="تُفرض على" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value, group_id: "", student_id: "" })}
@@ -191,7 +197,7 @@ export default function FeesPage() {
         </div>
       )}
       {err && <p className="mb-2 text-sm text-danger" role="alert">{err}</p>}
-      {!readOnly && (
+      {(
         <div className="mb-2 flex flex-wrap gap-2">
           {[["", "الكل"], ["OVERDUE", "متأخر"], ["PARTIAL", "جزئي"], ["UNPAID", "غير مدفوع"], ["PAID", "مدفوع"]].map(([v, l]) => (
             <Button key={v} size="sm" variant={filter === v ? "primary" : "secondary"} onClick={() => { setFilter(v); setPage(1); }}>{l}</Button>
@@ -204,8 +210,7 @@ export default function FeesPage() {
             value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         </div>
         <p className="pb-2 text-sm text-ink-500">
-          عرض {pageRows.length} من {filtered.length} رسم
-          {search.trim() && filtered.length !== allRows.length ? ` (من أصل ${allRows.length})` : ""}
+          عرض {pageRows.length} من {totalRows} مطالبة
         </p>
       </div>
       <ul className="space-y-3 md:hidden">
@@ -225,7 +230,7 @@ export default function FeesPage() {
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المبلغ</dt><dd className="mt-1 font-bold text-ink">{money(r.net_amount ?? r.amount, r.currency)}</dd></div>
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink">{money(r.paid, r.currency)}</dd></div>
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المتبقي</dt><dd className="mt-1 font-bold text-ink">{money(r.remaining, r.currency)}</dd></div>
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink">{new Date(r.due_date).toLocaleDateString("ar-EG")}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink">{new Date(r.due_date).toLocaleDateString("ar")}</dd></div>
             </dl>
             {!readOnly && r.status !== "PAID" && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -241,7 +246,7 @@ export default function FeesPage() {
             )}
           </li>
         ))}
-        {filtered.length === 0 && (
+        {totalRows === 0 && (
           <li className="p-4 text-ink-500">
             {search.trim() ? "لا توجد رسوم مطابقة لبحثك. جرّب كلمة أخرى أو امسح البحث." : "لا توجد رسوم."}
           </li>
@@ -268,7 +273,7 @@ export default function FeesPage() {
                   </Button></td>
                 <td className="p-2">{money(r.net_amount ?? r.amount, r.currency)}</td><td className="p-2">{money(r.paid, r.currency)}</td>
                 <td className="p-2 font-semibold">{money(r.remaining, r.currency)}</td>
-                <td className="p-2">{new Date(r.due_date).toLocaleDateString("ar-EG")}</td><td className="p-2"><Badge s={r.status} /></td>
+                <td className="p-2">{new Date(r.due_date).toLocaleDateString("ar")}</td><td className="p-2"><Badge s={r.status} /></td>
                 {!readOnly && (
                   <td className="p-2">
                     {r.status !== "PAID" && (
@@ -289,7 +294,7 @@ export default function FeesPage() {
             ))}
           </tbody>
         </table>
-        {filtered.length === 0 && (
+        {totalRows === 0 && (
           <p className="p-4 text-ink-500">
             {search.trim() ? "لا توجد رسوم مطابقة لبحثك. جرّب كلمة أخرى أو امسح البحث." : "لا توجد رسوم."}
           </p>
@@ -300,7 +305,7 @@ export default function FeesPage() {
           <Button size="sm" variant="secondary" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
             السابق
           </Button>
-          <span className="text-sm text-ink-500">صفحة {safePage} من {totalPages} · {filtered.length} رسم</span>
+          <span className="text-sm text-ink-500">صفحة {safePage} من {totalPages} · {totalRows} مطالبة</span>
           <Button size="sm" variant="secondary" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
             التالي
           </Button>
@@ -328,7 +333,7 @@ export default function FeesPage() {
                 {invoice.data && (
                   <p className="text-sm text-ink-500">
                     {invoice.data.student} · {invoice.data.title} · الاستحقاق{" "}
-                    {new Date(invoice.data.due_date).toLocaleDateString("ar-EG")} ·{" "}
+                    {new Date(invoice.data.due_date).toLocaleDateString("ar")} ·{" "}
                     <Badge s={invoice.data.status} />
                   </p>
                 )}
@@ -370,10 +375,8 @@ export default function FeesPage() {
                 {readOnly && (
                   Number(invoice.data.remaining) > 0 ? (
                     <div className="invoice-no-print mt-4 rounded-xl border border-accent/50 bg-accent/10 p-3 text-sm">
-                      <b>طريقة السداد:</b> لا يوجد دفع إلكتروني داخل المنصة حاليًا. سدّد المبلغ
-                      المتبقي ({money(invoice.data.remaining, invoice.data.currency)}) لدى إدارة المدرسة نقدًا أو بتحويل
-                      بنكي، واذكر رقم الفاتورة <b dir="ltr">{invoice.data.invoice_number}</b> واسم
-                      الطالب، وسيظهر إيصال الدفع هنا فور تسجيله.
+                      <b>طريقة السداد:</b> {branding.copy_texts.fees_payment_hint}
+                      <span className="mt-1 block">المبلغ المتبقي: <b>{money(invoice.data.remaining, invoice.data.currency)}</b> · رقم الفاتورة: <b dir="ltr">{invoice.data.invoice_number}</b></span>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Link href="/messages"
                           className="inline-flex items-center rounded-lg bg-brand-violet px-3 py-2 text-sm font-medium text-white">
@@ -401,7 +404,7 @@ export default function FeesPage() {
                       {invoice.data.payments.map((payRow) => (
                         <li key={payRow.id} className="rounded-lg bg-paper-muted p-2">
                           إيصال <span dir="ltr">{payRow.receipt_number}</span> · {money(payRow.amount, invoice.data.currency)} ·{" "}
-                          {new Date(payRow.paid_on).toLocaleDateString("ar-EG")} · {methodLabel(payRow.method)}
+                          {new Date(payRow.paid_on).toLocaleDateString("ar")} · {methodLabel(payRow.method)}
                           {payRow.reference ? ` · مرجع: ${payRow.reference}` : ""}
                         </li>
                       ))}
@@ -416,21 +419,25 @@ export default function FeesPage() {
                       {invoice.data.installments.map((i) => (
                         <li key={i.id} className="rounded-lg bg-paper-muted p-2">
                           القسط {i.sequence}: {money(i.amount, invoice.data.currency)} — استحقاق{" "}
-                          {new Date(i.due_date).toLocaleDateString("ar-EG")} — {LABEL[i.status]?.[0] ?? "غير معروف"}
+                          {new Date(i.due_date).toLocaleDateString("ar")} — {LABEL[i.status]?.[0] ?? "غير معروف"}
                           {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining, invoice.data.currency)})` : ""}
                         </li>
                       ))}
                     </ul>
                   </div>
-                ) : !readOnly && Number(invoice.data.paid) === 0 && (
+                ) : null}
+                {!readOnly && Number(invoice.data.paid) === 0 && (
                   <div className="invoice-no-print mt-4 flex flex-wrap items-end gap-2">
                     <Input label="عدد الأقساط" type="number" min="2" max="24" value={inst.count}
                       onChange={(e) => setInst({ ...inst, count: e.target.value })} />
-                    <Input label="كل كم يوم" type="number" min="1" value={inst.interval_days}
+                    <Input label="كل كم يوم" type="number" min="1" max="366" value={inst.interval_days}
                       onChange={(e) => setInst({ ...inst, interval_days: e.target.value })} />
-                    <Button size="sm" disabled={instM.isPending} onClick={() => instM.mutate()}>
-                      تقسيط المستحق
+                    <Input label="استحقاق القسط الأول" type="date" value={inst.first_due}
+                      onChange={(e) => setInst({ ...inst, first_due: e.target.value })} />
+                    <Button size="sm" disabled={instM.isPending || !inst.first_due || Number(inst.count) < 2 || Number(inst.count) > 24 || Number(inst.interval_days) < 1 || Number(inst.interval_days) > 366} onClick={() => instM.mutate()}>
+                      {invoice.data.installments.length ? "استبدال جدول التقسيط" : "تقسيط المستحق"}
                     </Button>
+                    <p className="w-full text-xs text-ink-500">يُقسَّم المبلغ المستحق بالتساوي، ويُضاف فرق التقريب إلى القسط الأخير. لا يمكن تغيير الجدول بعد تسجيل أي دفعة.</p>
                   </div>
                 )}
               </>

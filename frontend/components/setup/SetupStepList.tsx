@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Spinner } from "@/components/ui/States";
@@ -122,7 +123,7 @@ function StepRow({ step, index }: { step: SetupStep; index?: number }) {
             : "bg-ink text-white dark:bg-accent dark:text-[#111827]"
         }`}
       >
-        {step.done ? "✓" : isBlocked ? "🔒" : index}
+        {step.done ? "✓" : isBlocked ? <Glyph name="🔒" size={13} /> : index}
       </span>
 
       <div className="flex-1 min-w-0">
@@ -194,7 +195,7 @@ function CompleteState({
   return (
     <div className="max-w-2xl mx-auto">
       <div className="p-8 text-center card">
-        <p className="text-5xl font-display">🎉</p>
+        <p className="flex justify-center"><Glyph name="🎉" size={44} /></p>
         <h1 className="mt-4 text-xl font-bold font-display text-ink">
           مؤسستك جاهزة!
         </h1>
@@ -206,7 +207,7 @@ function CompleteState({
       {afterComplete.length > 0 && (
         <div className="mt-6">
           <h2 className="mb-3 text-xs font-medium uppercase text-ink-400">
-            إيه اللي بعد كده؟
+            ما الخطوة التالية؟
           </h2>
           <div className="flex flex-col gap-3">
             {afterComplete.map((action) => (

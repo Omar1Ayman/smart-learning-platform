@@ -698,7 +698,7 @@ export default function PlatformBillingPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-7">
       <header>
         <h1 className="font-display text-2xl font-bold text-ink">
-          الباقات والفوترة
+          {branding.copy_texts.platform_billing_title}
         </h1>
         <p className="mt-1 text-sm text-ink-400">
           أنشئ الباقات وعدّل أسعارها وعملتها وحدودها ومزاياها أو احذفها، وتحكّم في اشتراك كل مؤسسة وفترتها التجريبية.

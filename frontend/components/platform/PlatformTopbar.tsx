@@ -39,7 +39,7 @@ export function PlatformTopbar() {
             href="/platform/demo-requests"
             className="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-3 py-1.5 text-xs font-bold text-danger transition-colors hover:bg-danger/15"
           >
-            📬 {newLeads} طلب عرض جديد بانتظار المراجعة
+            {newLeads} طلب عرض جديد بانتظار المراجعة
           </Link>
         )}
         <span className="max-w-56 truncate px-2 text-xs text-ink-500">

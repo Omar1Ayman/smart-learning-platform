@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatMoney } from "@/lib/utils/currency";
 import Link from "next/link";
@@ -37,6 +39,7 @@ function planSummary(d: DemoRequest): string | null {
 }
 
 export default function DemoRequestsPage() {
+  const { branding } = usePlatformBranding();
   const [filter, setFilter] = useState<"ALL" | DemoRequestStatus>("NEW");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -79,7 +82,7 @@ export default function DemoRequestsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div>
         <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
-          صندوق طلبات العرض
+          {branding.copy_texts.platform_demo_title}
           {newCount > 0 && (
             <span className="grid h-6 min-w-6 place-items-center rounded-full bg-danger px-1.5 text-xs font-bold text-white">
               {newCount > 99 ? "99+" : newCount}
@@ -150,7 +153,7 @@ export default function DemoRequestsPage() {
       {isError && <ErrorState message="تعذّر تحميل الطلبات." />}
       {!isLoading && !isError && data?.results.length === 0 && (
         <EmptyState
-          title={filter === "NEW" && !search ? "صندوقك نظيف 🎉" : "لا توجد طلبات"}
+          title={filter === "NEW" && !search ? "لا توجد طلبات جديدة" : "لا توجد طلبات"}
           description={
             filter === "NEW" && !search
               ? "لا توجد طلبات جديدة بانتظار المراجعة. أي طلب جديد من صفحة طلب العرض العامة سيظهر هنا فورًا مع شارة تنبيه في القائمة."
@@ -251,7 +254,7 @@ export default function DemoRequestsPage() {
                 {decliningId === d.id && (
                   <div className="mt-3 flex flex-col gap-2 rounded-lg border border-line p-3">
                     <label className="text-sm font-medium text-ink-700">
-                      سبب الرفض (اختياري)
+                      سبب الرفض (مطلوب لتوثيق القرار)
                     </label>
                     <textarea
                       rows={2}
@@ -262,7 +265,7 @@ export default function DemoRequestsPage() {
                     />
                     <div className="flex gap-2">
                       <Button
-                        disabled={statusMutation.isPending}
+                        disabled={statusMutation.isPending || !declineReason.trim()}
                         onClick={() =>
                           statusMutation.mutate({
                             id: d.id,

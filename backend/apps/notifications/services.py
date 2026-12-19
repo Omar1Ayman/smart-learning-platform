@@ -65,8 +65,8 @@ def notify(user, notif_type: str, title: str, message: str = "", link: str = "")
         user=user,
         tenant_id=user.tenant_id,
         type=notif_type,
-        title=title,
-        message=message,
+        title=str(title)[:255],
+        message=str(message)[:2000],
         link=safe_link(link, notif_type),
     )
     _maybe_telegram(user, title, message, link)
@@ -101,8 +101,8 @@ def notify_many(users, notif_type: str, title: str, message: str = "", link: str
                 user=u,
                 tenant_id=u.tenant_id,
                 type=notif_type,
-                title=title,
-                message=message,
+                title=str(title)[:255],
+                message=str(message)[:2000],
                 link=safe_link(link, notif_type),
             )
             for u in chunk

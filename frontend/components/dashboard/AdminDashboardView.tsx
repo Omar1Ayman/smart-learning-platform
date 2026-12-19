@@ -49,18 +49,18 @@ function parseRange(raw: string, fallback: DashboardRange = 7): DashboardRange {
   return (ALLOWED_RANGES as number[]).includes(n) ? (n as DashboardRange) : fallback;
 }
 
-export function AdminDashboardView({ name }: { name?: string }) {
+export function AdminDashboardView({ name, userId }: { name?: string; userId: string }) {
   const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "7");
   const days = parseRange(rangeRaw, 7);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["dashboard", "admin", days],
+    queryKey: ["dashboard", userId, "admin", days],
     queryFn: () => getAdminDashboard(days),
   });
 
   const reportsQ = useQuery({
-    queryKey: ["dashboard", "admin-reports", days],
+    queryKey: ["dashboard", userId, "admin-reports", days],
     queryFn: () => getAdminReports(days),
   });
 
@@ -94,7 +94,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
           />
           <details className="relative">
             <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-line bg-paper-elevated px-4 py-2 text-sm font-medium text-ink hover:bg-paper-muted">
-              تصدير ▾
+              تصدير
             </summary>
             <div className="absolute end-0 z-20 mt-1 flex w-56 flex-col rounded-lg border border-line bg-paper-elevated p-1 shadow-lg">
               <button className="rounded px-3 py-2 text-start text-sm hover:bg-paper-muted" onClick={() => downloadPrincipalReport(days).catch((e) => toastError(e, "تعذّر تصدير التقرير"))}>
@@ -118,12 +118,12 @@ export function AdminDashboardView({ name }: { name?: string }) {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard label="إجمالي الطلاب" value={data.metrics.total_students} icon={Users} accent="violet" spark={data.chart.map(x=>x.attempts)} />
-        <MetricCard label="إجمالي المعلمين" value={data.metrics.total_teachers} icon={GraduationCap} accent="success" spark={data.chart.map(x=>x.attempts)} />
+        <MetricCard label="إجمالي الطلاب" value={data.metrics.total_students} icon={Users} accent="violet" />
+        <MetricCard label="إجمالي المعلمين" value={data.metrics.total_teachers} icon={GraduationCap} accent="success" />
         <MetricCard
           label="امتحانات نشطة"
           value={data.metrics.active_assessments}
-          accent="blue" icon={ClipboardCheck} spark={data.chart.map(x=>x.attempts)}
+          accent="blue" icon={ClipboardCheck}
         />
         <MetricCard
           label="متوسط الأداء"
@@ -137,7 +137,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
         />
       </div>
 
-      {reportsQ.data && <AdminAttentionPanel report={reportsQ.data} />}
+      {reportsQ.data && <AdminAttentionPanel report={reportsQ.data} title={branding.copy_texts.dashboard_admin_attention_title} />}
 
       <SchoolHealthCard days={days} />
 
@@ -151,7 +151,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card p-5">
           <h2 className="mb-3 font-display text-base font-bold text-ink">
-            آخر الامتحانات
+            {branding.copy_texts.dashboard_admin_recent_exams_title}
           </h2>
           {data.recent_assessments.length === 0 ? (
             <p className="text-sm text-ink-400">لم يُنشأ أي امتحان بعد.</p>
@@ -183,7 +183,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
 
         <div className="card p-5">
           <h2 className="mb-3 font-display text-base font-bold text-ink">
-            آخر التسجيلات
+            {branding.copy_texts.dashboard_admin_recent_students_title}
           </h2>
           {data.recent_students.length === 0 ? (
             <p className="text-sm text-ink-400">لا توجد تسجيلات بعد.</p>
@@ -210,11 +210,7 @@ export function AdminDashboardView({ name }: { name?: string }) {
   );
 }
 
-function AdminAttentionPanel({
-  report,
-}: {
-  report: AdminReports;
-}) {
+function AdminAttentionPanel({ report, title }: { report: AdminReports; title: string }) {
   const lowAttendanceGroups = report.attendance.by_group
     .filter(
       (group) =>
@@ -230,7 +226,7 @@ function AdminAttentionPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold font-display text-ink">
-            مؤشرات تحتاج متابعة
+            {title}
           </h2>
           <p className="mt-1 text-xs text-ink-400">
             ملخص واضح للفترة المحددة — مبني على الحصص المغلقة والامتحانات.

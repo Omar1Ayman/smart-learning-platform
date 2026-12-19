@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import {
   keepPreviousData,
   useQuery,
@@ -166,6 +168,7 @@ function formatNumber(value: number) {
 // ============================================================================
 
 export default function StudentsPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const router = useRouter();
   const canWrite = useCanWrite();
@@ -406,7 +409,7 @@ export default function StudentsPage() {
   if (!canViewRoster) {
     return (
       <PageShell
-        title="الطلاب"
+        title={branding.copy_texts.users_students_title}
         isError
         errorMessage={
           role === "TEACHER"
@@ -425,7 +428,7 @@ export default function StudentsPage() {
   return (
     <>
       <ListPage
-        title="الطلاب"
+        title={branding.copy_texts.users_students_title}
         description={description}
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-elevated px-2.5 py-1 text-[11px] font-semibold text-ink-500">
@@ -504,7 +507,7 @@ export default function StudentsPage() {
             : undefined
         }
       >
-        {/* 🌟 Overview Cards (مطابقة لصفحة الفريق) */}
+        {/* Overview Cards (مطابقة لصفحة الفريق) */}
         <section aria-label="ملخص الطلاب" className="mb-2 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           <MetricCard label="إجمالي النتائج" value={totalCount} description="عدد الطلاب المطابقين للفلاتر" icon="◉" accent="blue" />
           <MetricCard label="في هذه الصفحة" value={allItems.length} description={`صفحة ${formatNumber(pageNum)} من ${formatNumber(totalPages)}`} icon="≡" accent="green" />

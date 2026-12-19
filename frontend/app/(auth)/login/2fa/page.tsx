@@ -90,7 +90,7 @@ export default function LoginTwoFactorPage() {
           {useRecovery ? (
             <Input
               label="رمز الاسترداد"
-              placeholder="XXXX-XXXX"
+              placeholder="XXXX-XXXX-XXXX-XXXX"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               autoComplete="off"

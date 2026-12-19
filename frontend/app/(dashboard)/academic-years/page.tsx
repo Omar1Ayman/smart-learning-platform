@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -59,6 +61,7 @@ const STATUS_META: Record<
 };
 
 export default function AcademicYearsPage() {
+  const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
   const router = useRouter();
   const setActiveYear = useActiveYearStore((s) => s.setActiveYear);
@@ -136,8 +139,8 @@ export default function AcademicYearsPage() {
   return (
     <>
       <ResourcePage<AcademicYearRow, AcademicYearFormValues>
-        title="السنوات الدراسية"
-        description="كل سنة دراسية هي حاوية لبياناتها — مجموعات، كورسات، تسجيلات، وامتحانات. سنة نشطة واحدة فقط في كل وقت."
+        title={branding.copy_texts.structure_years_title}
+      description={branding.copy_texts.structure_years_subtitle}
         queryKey={["academic-years"]}
         queryFn={listAcademicYears}
         columns={[
@@ -324,7 +327,7 @@ export default function AcademicYearsPage() {
         description={
           archiveTarget
             ? `سيتم أرشفة "${archiveTarget.name}" مباشرة بدون تجهيز سنة جديدة. بعد الأرشفة، تصبح السنة للقراءة فقط.\n\n` +
-              `⚠️ إذا لم تكن هناك سنة نشطة أخرى، ستحتاج لإنشاء سنة جديدة يدوياً بعد الأرشفة.`
+              `إذا لم تكن هناك سنة نشطة أخرى، ستحتاج لإنشاء سنة جديدة يدوياً بعد الأرشفة.`
             : ""
         }
         confirmLabel={

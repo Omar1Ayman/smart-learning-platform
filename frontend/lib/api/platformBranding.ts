@@ -136,7 +136,108 @@ export type CopyTextKey =
   | "dashboard_teacher_subtitle"
   | "dashboard_student_subtitle"
   | "dashboard_parent_subtitle"
-  | "dashboard_loading_subtitle";
+  | "dashboard_loading_subtitle"
+  | "dashboard_admin_attention_title"
+  | "dashboard_admin_recent_exams_title"
+  | "dashboard_admin_recent_students_title"
+  | "dashboard_teacher_pending_title"
+  | "dashboard_teacher_open_sessions_title"
+  | "dashboard_teacher_absences_title"
+  | "dashboard_teacher_followup_title"
+  | "dashboard_teacher_recent_exams_title"
+  | "dashboard_student_attendance_title"
+  | "dashboard_student_followup_title"
+  | "dashboard_student_upcoming_title"
+  | "dashboard_student_results_title"
+  | "dashboard_parent_notifications_title"
+  | "dashboard_parent_empty_title"
+  | "dashboard_parent_empty_text"
+  | "dashboard_onboarding_title"
+  | "dashboard_onboarding_text"
+  | "platform_dashboard_title"
+  | "platform_dashboard_subtitle"
+  | "platform_demo_inbox_title"
+  | "platform_exam_activity_title"
+  | "platform_tenants_title"
+  | "platform_business_title"
+  | "platform_top_tenants_title"
+  | "platform_recent_tenants_title"
+  | "exams_title"
+  | "exams_staff_subtitle"
+  | "exams_student_subtitle"
+  | "exams_start_hint"
+  | "homework_title"
+  | "homework_staff_subtitle"
+  | "homework_student_subtitle"
+  | "homework_parent_subtitle"
+  | "homework_create_hint"
+  | "questions_title"
+  | "questions_subtitle"
+  | "fees_title"
+  | "fees_admin_subtitle"
+  | "fees_parent_subtitle"
+  | "fees_student_title"
+  | "fees_student_subtitle"
+  | "fees_create_hint"
+  | "fees_payment_hint"
+  | "admissions_title"
+  | "admissions_subtitle"
+  | "admissions_empty_title"
+  | "admissions_empty_text"
+  | "apply_benefit_1_title"
+  | "apply_benefit_1_text"
+  | "apply_benefit_2_title"
+  | "apply_benefit_2_text"
+  | "apply_benefit_3_title"
+  | "apply_benefit_3_text"
+  | "attendance_title"
+  | "attendance_subtitle"
+  | "timetable_title"
+  | "timetable_subtitle"
+  | "timetable_create_hint"
+  | "content_title"
+  | "content_staff_subtitle"
+  | "content_reader_subtitle"
+  | "messages_title"
+  | "messages_student_subtitle"
+  | "messages_staff_subtitle"
+  | "messages_announcement_hint"
+  | "notifications_title"
+  | "notifications_subtitle"
+  | "users_team_title"
+  | "users_team_subtitle"
+  | "users_students_title"
+  | "users_students_subtitle"
+  | "structure_stages_title"
+  | "structure_stages_subtitle"
+  | "structure_grades_title"
+  | "structure_grades_subtitle"
+  | "structure_groups_title"
+  | "structure_groups_subtitle"
+  | "structure_subjects_title"
+  | "structure_subjects_subtitle"
+  | "structure_courses_title"
+  | "structure_courses_subtitle"
+  | "structure_years_title"
+  | "structure_years_subtitle"
+  | "structure_terms_title"
+  | "structure_terms_subtitle"
+  | "settings_title"
+  | "settings_subtitle"
+  | "settings_data_title"
+  | "settings_data_subtitle"
+  | "platform_tenants_page_title"
+  | "platform_tenants_page_subtitle"
+  | "platform_users_title"
+  | "platform_users_subtitle"
+  | "platform_billing_title"
+  | "platform_billing_subtitle"
+  | "platform_audit_title"
+  | "platform_audit_subtitle"
+  | "platform_demo_title"
+  | "platform_demo_subtitle"
+  | "platform_settings_title"
+  | "platform_settings_subtitle";
 export type CopyTexts = Record<CopyTextKey, string>;
 
 export interface PlatformBranding {
@@ -295,6 +396,107 @@ export const DEFAULT_COPY_TEXTS: CopyTexts = {
   dashboard_student_subtitle: "جدولك وواجباتك وامتحاناتك القادمة ونتائجك المنشورة",
   dashboard_parent_subtitle: "متابعة أبنائك المرتبطين بحسابك",
   dashboard_loading_subtitle: "جارٍ تجهيز لوحتك…",
+  dashboard_admin_attention_title: "مؤشرات تحتاج متابعة",
+  dashboard_admin_recent_exams_title: "أحدث الامتحانات",
+  dashboard_admin_recent_students_title: "أحدث التسجيلات",
+  dashboard_teacher_pending_title: "محاولات بانتظار التصحيح",
+  dashboard_teacher_open_sessions_title: "حصص مفتوحة الآن",
+  dashboard_teacher_absences_title: "غيابات اليوم المسجلة",
+  dashboard_teacher_followup_title: "طلاب يحتاجون متابعة",
+  dashboard_teacher_recent_exams_title: "امتحاناتي الأخيرة",
+  dashboard_student_attendance_title: "سجل حضوري",
+  dashboard_student_followup_title: "اقتراحات تساعدك على التقدم",
+  dashboard_student_upcoming_title: "الامتحانات القادمة الأخرى",
+  dashboard_student_results_title: "أحدث نتائجي",
+  dashboard_parent_notifications_title: "أحدث الإشعارات",
+  dashboard_parent_empty_title: "لم يتم ربط أي طالب بحسابك بعد",
+  dashboard_parent_empty_text: "تواصل مع إدارة المؤسسة لربط حسابك بأبنائك.",
+  dashboard_onboarding_title: "من أين تبدأ؟",
+  dashboard_onboarding_text: "ثلاث خطوات تختصر عليك أول يوم. علّم على ما أنجزته، ويمكنك إخفاء الدليل في أي وقت.",
+  platform_dashboard_title: "لوحة إدارة المنصة",
+  platform_dashboard_subtitle: "متابعة المؤسسات وطلبات العرض ونشاط الامتحانات ومؤشرات الأعمال.",
+  platform_demo_inbox_title: "طلبات عرض جديدة بانتظار مراجعتك",
+  platform_exam_activity_title: "نشاط الامتحانات",
+  platform_tenants_title: "المؤسسات",
+  platform_business_title: "مؤشرات الأعمال",
+  platform_top_tenants_title: "أكثر المؤسسات نشاطًا في الامتحانات",
+  platform_recent_tenants_title: "أحدث المؤسسات",
+  exams_title: "الامتحانات",
+  exams_staff_subtitle: "إنشاء الامتحانات ومتابعة النتائج والتصحيح بحسب صلاحياتك.",
+  exams_student_subtitle: "امتحاناتك المتاحة ومواعيدها وعدد محاولاتك.",
+  exams_start_hint: "راجع المدة وعدد المحاولات قبل البدء؛ يبدأ المؤقّت عند تأكيد البدء.",
+  homework_title: "الواجبات المنزلية",
+  homework_staff_subtitle: "أنشئ واجبًا لمجموعاتك، وتابع التسليم، وصحّح مع تعليق واضح.",
+  homework_student_subtitle: "واجباتك ومواعيدها وحالة تسليمك ودرجاتك.",
+  homework_parent_subtitle: "واجبات أبنائك المرتبطين بحسابك وحالة تسليمهم ودرجاتهم.",
+  homework_create_hint: "بعد نشر الواجب يظهر لطلاب المجموعة المختارة وأولياء أمورهم، ويصلهم إشعار داخل المنصة، ثم تتابع التسليم والتصحيح من هذه الصفحة.",
+  questions_title: "بنك الأسئلة",
+  questions_subtitle: "أسئلة معتمدة جاهزة للاستخدام في الامتحانات، وأسئلة بانتظار المراجعة قبل اعتمادها.",
+  fees_title: "الرسوم الدراسية",
+  fees_admin_subtitle: "تسجيل المطالبات والمدفوعات ومتابعة الأرصدة المتأخرة. تُسجَّل المدفوعات هنا بعد سدادها لدى المؤسسة؛ لا يتم خصم مبلغ إلكترونيًا من هذه الصفحة.",
+  fees_parent_subtitle: "رسوم الأبناء المرتبطين بحسابك، مع فاتورة كل مطالبة وطريقة سدادها لدى إدارة المؤسسة.",
+  fees_student_title: "رسومي الدراسية",
+  fees_student_subtitle: "المطالبات المسجلة عليك وحالتها وفواتيرها.",
+  fees_create_hint: "بعد تسجيل المطالبة ستظهر في قائمة الرسوم وفي حساب الطالب وولي أمره مع فاتورتها، لمتابعة السداد لدى إدارة المؤسسة. لا يتم خصم أي مبلغ إلكترونيًا من هنا.",
+  fees_payment_hint: "لا يوجد دفع إلكتروني داخل المنصة حاليًا. سدّد المبلغ المتبقي لدى إدارة المؤسسة نقدًا أو بتحويل بنكي، واذكر رقم الفاتورة واسم الطالب؛ وسيظهر إيصال الدفع هنا بعد تسجيله.",
+  admissions_title: "طلبات الالتحاق",
+  admissions_subtitle: "طلبات الالتحاق الواردة من صفحة المؤسسة العامة. راجع الطلب وحدّد حالته، ثم حوّل المقبول إلى سجل طالب وولي أمر مرتبط دون إعادة إدخال البيانات.",
+  admissions_empty_title: "لا توجد طلبات التحاق بعد",
+  admissions_empty_text: "شارك رابط التقديم العام لمؤسستك، وستظهر الطلبات الجديدة هنا لمراجعتها.",
+  apply_benefit_1_title: "طلب واحد واضح",
+  apply_benefit_1_text: "بيانات الطالب وولي الأمر والصف المطلوب في نموذج واحد تراجعه إدارة المؤسسة.",
+  apply_benefit_2_title: "رقم متابعة",
+  apply_benefit_2_text: "يظهر رقم المتابعة بعد إرسال الطلب، وتستخدمه مع رقم هاتف ولي الأمر لمعرفة الحالة.",
+  apply_benefit_3_title: "تواصل من الإدارة",
+  apply_benefit_3_text: "تراجع إدارة المؤسسة الطلب وتتواصل معك بشأن الخطوات التالية أو أي بيانات مطلوبة.",
+  attendance_title: "الحضور والغياب",
+  attendance_subtitle: "جلسات الحضور لمجموعاتك: ابدأ حصة، وسجّل الحضور برمز QR أو يدويًا، ثم أغلق الجلسة لتصل تنبيهات الغياب إلى أولياء الأمور.",
+  timetable_title: "جدول الحصص",
+  timetable_subtitle: "الجدول الأسبوعي للمجموعات والمعلمين. يمنع النظام تعارض المعلم أو المجموعة أو القاعة في الوقت نفسه.",
+  timetable_create_hint: "بعد إضافة الحصة ستظهر في الجدول الأسبوعي للمجموعة والمعلم والطلاب وأولياء الأمور، وسيمنع النظام أي تعارض في الوقت أو القاعة.",
+  content_title: "المكتبة التعليمية",
+  content_staff_subtitle: "ابحث عن الملفات والنصوص والروابط، وأضف مادة عامة أو اربطها بصف أو مقرر أو درس.",
+  content_reader_subtitle: "المواد التعليمية المنشورة المتاحة لك بحسب صفك ومجموعتك.",
+  messages_title: "الرسائل والإعلانات",
+  messages_student_subtitle: "الإعلانات الموجهة إليك من إدارة المؤسسة ومعلميك.",
+  messages_staff_subtitle: "إعلانات موجهة بحسب الجمهور، ومحادثات بين المعلم وولي الأمر بخصوص طالب محدد.",
+  messages_announcement_hint: "بعد إرسال الإعلان سيصل إلى الجمهور المختار فقط داخل صفحة الرسائل والإعلانات مع إشعار داخل المنصة، ولن يراه أي دور آخر.",
+  notifications_title: "الإشعارات",
+  notifications_subtitle: "تنبيهات حسابك داخل المنصة، مرتبة من الأحدث، مع رابط مباشر إلى الصفحة المعنية.",
+  users_team_title: "فريق العمل",
+  users_team_subtitle: "المسؤولون والمعلمون وصلاحياتهم وحالة حساباتهم.",
+  users_students_title: "الطلاب",
+  users_students_subtitle: "سجلات الطلاب وأكواد الدخول والمجموعات وبيانات أولياء الأمور.",
+  structure_stages_title: "المراحل الدراسية",
+  structure_stages_subtitle: "تنظيم الصفوف داخل مراحل واضحة.",
+  structure_grades_title: "الصفوف الدراسية",
+  structure_grades_subtitle: "الصفوف التابعة لكل مرحلة وترتيبها.",
+  structure_groups_title: "المجموعات",
+  structure_groups_subtitle: "مجموعات الطلاب وسعتها والمعلمون المسندون إليها.",
+  structure_subjects_title: "المواد الأساسية",
+  structure_subjects_subtitle: "المواد التي تُبنى عليها المقررات وبنوك الأسئلة.",
+  structure_courses_title: "المقررات الدراسية",
+  structure_courses_subtitle: "المقررات بحسب الصف والمادة والسنة الدراسية.",
+  structure_years_title: "السنوات الدراسية",
+  structure_years_subtitle: "دورة حياة السنة الدراسية من الإعداد إلى الإغلاق والأرشفة.",
+  structure_terms_title: "الفصول الدراسية",
+  structure_terms_subtitle: "تقسيم السنة الدراسية إلى فصول بتواريخ واضحة.",
+  settings_title: "إعدادات المؤسسة",
+  settings_subtitle: "الهوية والسياسات والصلاحيات والعملة وإعدادات التشغيل.",
+  settings_data_title: "إدارة البيانات",
+  settings_data_subtitle: "تصدير بيانات المؤسسة واستيراد الطلاب بمعاينة قبل التنفيذ.",
+  platform_tenants_page_title: "المؤسسات المشتركة",
+  platform_tenants_page_subtitle: "حالة كل مؤسسة ومالكها واشتراكها وبياناتها الداخلية.",
+  platform_users_title: "مستخدمو المنصة",
+  platform_users_subtitle: "دليل حسابات المؤسسات مع إيقاف أو تفعيل الحسابات غير المالكة.",
+  platform_billing_title: "الباقات والاشتراكات",
+  platform_billing_subtitle: "الباقات والأسعار والعملات والفترة التجريبية واشتراك كل مؤسسة.",
+  platform_audit_title: "سجل تدقيق المنصة",
+  platform_audit_subtitle: "عمليات صاحب المنصة الحساسة ومن نفذها ومتى.",
+  platform_demo_title: "طلبات العرض التوضيحي",
+  platform_demo_subtitle: "مراجعة الطلبات والتواصل مع أصحابها وتحويل المقبول إلى مؤسسة.",
+  platform_settings_title: "هوية المنصة وإعداداتها",
+  platform_settings_subtitle: "الاسم والألوان والنصوص والبريد وسياسات البيع والتجربة.",
 };
 export const DEFAULT_BRANDING: PlatformBranding = {
   platform_name: "منصة التعلم الذكية", logo_url: "", primary_color: "#2563EB", accent_color: "#7C3AED", secondary_color: "#06B6D4",
@@ -339,10 +541,20 @@ export function safeBranding(b?: Partial<PlatformBranding> | null): PlatformBran
   if (!HEX.test(d.accent_color)) d.accent_color = DEFAULT_BRANDING.accent_color;
   if (!HEX.test(d.secondary_color)) d.secondary_color = DEFAULT_BRANDING.secondary_color;
   if (d.hero_image_url && !d.hero_image_url.startsWith("https://")) d.hero_image_url = "";
-  const cards=(v:unknown,f:{title:string;detail:string}[])=>Array.isArray(v)&&v.length?v.filter((x:any)=>x&&typeof x.title==="string"&&x.title.trim()).map((x:any)=>({title:x.title,detail:typeof x.detail==="string"?x.detail:""})):f;
-  d.institution_cards=cards(d.institution_cards,DEFAULT_BRANDING.institution_cards);
-  d.benefits=cards(d.benefits,DEFAULT_BRANDING.benefits);
-  d.social_links=Array.isArray(d.social_links)?d.social_links.filter((x:any)=>x&&typeof x.title==="string"&&typeof x.detail==="string"&&x.detail.startsWith("https://")):[];
+  type Card = { title: string; detail: string };
+  const isCard = (x: unknown): x is Card =>
+    Boolean(x) && typeof (x as Card).title === "string" && Boolean((x as Card).title.trim());
+  const cards = (v: unknown, fallback: Card[]): Card[] =>
+    Array.isArray(v) && v.length
+      ? v.filter(isCard).map((x) => ({ title: x.title, detail: typeof x.detail === "string" ? x.detail : "" }))
+      : fallback;
+  d.institution_cards = cards(d.institution_cards, DEFAULT_BRANDING.institution_cards);
+  d.benefits = cards(d.benefits, DEFAULT_BRANDING.benefits);
+  d.social_links = Array.isArray(d.social_links)
+    ? d.social_links.filter(
+        (x): x is Card => isCard(x) && typeof x.detail === "string" && x.detail.startsWith("https://"),
+      )
+    : [];
   if (d.logo_url && !d.logo_url.startsWith("https://")) d.logo_url = "";
   d.contact_email =
     typeof d.contact_email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact_email.trim())

@@ -771,13 +771,22 @@ def reopen_attempt(attempt, extended_minutes=None):
         ]
     )
 
-    # Reset per-answer grading state, keep the student's actual answers.
-    attempt.answers.update(
-        is_correct=None,
-        awarded_points=None,
-        graded_at=None,
-        graded_by=None,
+    # If correct answers were revealed after submission, preserving the
+    # student's answers would let them reopen with the answer key in hand.
+    # Clear the work in that case; preserve it only when the tenant policy
+    # never revealed correct answers.
+    reveal = attempt.tenant.get_policy("exam_policy").get(
+        "show_correct_answers_after_submit", True
     )
+    if reveal:
+        attempt.answers.all().delete()
+    else:
+        attempt.answers.update(
+            is_correct=None,
+            awarded_points=None,
+            graded_at=None,
+            graded_by=None,
+        )
 
     # Notify the student — this is a surprise change to their attempt.
     try:
@@ -863,8 +872,12 @@ def bulk_grade_and_finalize(attempt_id, grades, finalize, graded_by, tenant):
         }
 
     try:
+        if not isinstance(grades, list) or len(grades) > 200:
+            return {"attempt_id": str(attempt_id), "error": "بيانات التصحيح غير صالحة."}
         with transaction.atomic():
             for g in grades:
+                if not isinstance(g, dict) or not isinstance(g.get("is_correct"), bool):
+                    raise ValidationError("بيانات التصحيح غير صالحة.")
                 try:
                     grade_essay_answer(
                         attempt=attempt,

@@ -89,17 +89,17 @@ export default function AssessmentPreviewPage({
           {data.assessment.duration_minutes && (
             <span>⏱ {data.assessment.duration_minutes} دقيقة</span>
           )}
-          <span>🔄 {data.assessment.max_attempts} محاولة</span>
+          <span>{data.assessment.max_attempts} محاولة</span>
           {data.assessment.passing_score && (
-            <span>🎯 النجاح: {data.assessment.passing_score}%</span>
+            <span>النجاح: {data.assessment.passing_score}%</span>
           )}
           {data.assessment.randomize_question_order && (
-            <span>🔀 خلط الأسئلة</span>
+            <span>خلط الأسئلة</span>
           )}
           {data.assessment.randomize_option_order && (
-            <span>🔀 خلط الاختيارات</span>
+            <span>خلط الاختيارات</span>
           )}
-          {data.reach > 0 && <span>👥 ~{data.reach} طالب</span>}
+          {data.reach > 0 && <span>~{data.reach} طالب</span>}
         </div>
 
         {/* Truncation hint */}

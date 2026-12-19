@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -12,8 +13,9 @@ import { getAtRiskStudents, getParentDraft, type ParentDraft } from "@/lib/api/d
  * need attention. Rule-based, so every row shows its reasons.
  */
 export function AtRiskCard() {
+  const userId = useAuthStore((s) => s.user?.id);
   const { data } = useQuery({
-    queryKey: ["at-risk-students", 30],
+    queryKey: ["dashboard", userId, "at-risk-students", 30],
     queryFn: () => getAtRiskStudents(30),
   });
   const [draft, setDraft] = useState<ParentDraft | null>(null);

@@ -145,7 +145,15 @@ class QuestionSerializer(TenantScopedModelSerializer):
                         }
                     )
         elif question_type == Question.QuestionType.SHORT_ANSWER:
-            if not accepted_answers:
+            if (
+                not isinstance(accepted_answers, list)
+                or not accepted_answers
+                or len(accepted_answers) > 20
+                or any(
+                    not isinstance(a, str) or not a.strip() or len(a) > 500
+                    for a in accepted_answers
+                )
+            ):
                 raise serializers.ValidationError(
                     {"accepted_answers": ("مطلوبة (قائمة إجابات مقبولة) لهذا النوع من الأسئلة.")}
                 )

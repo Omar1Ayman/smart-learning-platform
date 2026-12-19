@@ -76,9 +76,17 @@ class TimetableSlotViewSet(UUIDLookupMixin, TenantContextMixin, ModelViewSet):
         if request.user.role not in WRITE_ROLES:
             return Response({"detail": "غير مسموح."}, status=403)
         t = request.tenant
-        group = get_object_or_404(Group.objects.for_tenant(t), pk=request.query_params.get("group"))
+        import uuid as _uuid
+
+        def _pk(name):
+            try:
+                return _uuid.UUID(str(request.query_params.get(name)))
+            except (ValueError, TypeError, AttributeError):
+                return None
+
+        group = get_object_or_404(Group.objects.for_tenant(t), pk=_pk("group"))
         teacher = get_object_or_404(
-            User, pk=request.query_params.get("teacher"), tenant=t, role="TEACHER"
+            User, pk=_pk("teacher"), tenant=t, role="TEACHER", is_active=True
         )
         try:
             minutes = int(request.query_params.get("minutes", 45))

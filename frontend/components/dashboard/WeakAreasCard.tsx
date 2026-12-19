@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/lib/auth/store";
 import { getStudentWeakAreas } from "@/lib/api/dashboard";
 
 /**
@@ -9,8 +10,9 @@ import { getStudentWeakAreas } from "@/lib/api/dashboard";
  * least one graded answer, so new students never see an empty box.
  */
 export function WeakAreasCard() {
+  const userId = useAuthStore((s) => s.user?.id);
   const { data } = useQuery({
-    queryKey: ["student-weak-areas"],
+    queryKey: ["dashboard", userId, "student-weak-areas"],
     queryFn: () => getStudentWeakAreas(90),
   });
 
