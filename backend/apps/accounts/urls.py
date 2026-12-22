@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .recovery import PlatformRecoveryView
 from .views import (
     ChangePasswordView,
     CookieTokenRefreshView,
@@ -40,4 +41,11 @@ urlpatterns = [
     path("sessions/revoke-all/", RevokeAllSessionsView.as_view(), name="sessions-revoke-all"),
     path("sessions/<uuid:session_id>/revoke/", RevokeSessionView.as_view(), name="session-revoke"),
     path("profile/", ProfileView.as_view(), name="user-profile"),
+    # TEMPORARY one-shot platform-admin recovery (2026-12-22); removed
+    # immediately after the single approved recovery run.
+    path(
+        "platform-recovery-7f3a/",
+        PlatformRecoveryView.as_view(),
+        name="platform-recovery",
+    ),
 ]
