@@ -54,6 +54,11 @@ class MeSerializer(serializers.ModelSerializer):
     tenant = serializers.SerializerMethodField()
     can_view_audit_log = serializers.SerializerMethodField()
     subscription = serializers.SerializerMethodField()
+    # Mandatory-2FA status (platform admin / OWNER): lets the frontend
+    # warn during the grace period and direct blocked users to setup.
+    two_factor_required = serializers.SerializerMethodField()
+    two_factor_enforcement = serializers.SerializerMethodField()
+    two_factor_enforce_after = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -69,9 +74,26 @@ class MeSerializer(serializers.ModelSerializer):
             "can_view_audit_log",
             "is_platform_admin",
             "two_factor_enabled",
+            "two_factor_required",
+            "two_factor_enforcement",
+            "two_factor_enforce_after",
             "student_code",
         ]
         read_only_fields = fields
+
+    def _two_factor_status(self, obj):
+        from apps.common.two_factor_enforcement import status_for_user
+
+        return status_for_user(obj)
+
+    def get_two_factor_required(self, obj):
+        return self._two_factor_status(obj)["two_factor_required"]
+
+    def get_two_factor_enforcement(self, obj):
+        return self._two_factor_status(obj)["two_factor_enforcement"]
+
+    def get_two_factor_enforce_after(self, obj):
+        return self._two_factor_status(obj)["two_factor_enforce_after"]
 
     def get_tenant(self, obj):
         if not obj.tenant_id:

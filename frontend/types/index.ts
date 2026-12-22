@@ -60,6 +60,10 @@ export interface CurrentUser {
   can_view_audit_log?: boolean;
   is_platform_admin: boolean;
   two_factor_enabled: boolean;
+  /** Mandatory 2FA (platform admin / OWNER) — see backend two_factor_enforcement. */
+  two_factor_required?: boolean;
+  two_factor_enforcement?: "off" | "grace" | "enforce";
+  two_factor_enforce_after?: string | null;
 }
 export type AcademicYearStatus = "DRAFT" | "ACTIVE" | "CLOSING" | "ARCHIVED";
 

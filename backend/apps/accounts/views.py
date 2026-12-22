@@ -41,6 +41,11 @@ from apps.common.permissions import (
     IsSameTenantObject,
     IsTenantMember,
 )
+from apps.common.two_factor_enforcement import (
+    enforcement_mode,
+    status_for_user,
+    user_is_mandated,
+)
 from apps.people.models import Enrollment, TeacherAssignment
 from apps.tenants.permissions import user_can
 
@@ -153,6 +158,9 @@ class TenantTokenObtainPairView(TokenObtainPairView):
         refresh = data.pop("refresh")
         session = create_session(user, refresh, request)
         data["session_id"] = str(session.id)
+        # Mandatory-2FA status so the frontend can warn/redirect a
+        # platform admin or OWNER who has not enrolled yet.
+        data.update(status_for_user(user))
         response = Response(data, status=status.HTTP_200_OK)
         _set_refresh_cookie(response, refresh)
         log_action(actor=user, tenant=user.tenant, action="user.logged_in", obj=user)
@@ -795,6 +803,18 @@ class TwoFactorDisableView(APIView):
 
     def post(self, request):
         user = request.user
+        if user_is_mandated(user) and enforcement_mode() != "off":
+            return Response(
+                {
+                    "error": {
+                        "status": 403,
+                        "detail": (
+                            "المصادقة الثنائية إلزامية لحسابك ولا يمكن إلغاؤها."
+                        ),
+                    }
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
         if not user.two_factor_enabled:
             return Response(
                 {
@@ -933,6 +953,7 @@ class TwoFactorLoginView(APIView):
                 "student_code": user.student_code,
                 "role": user.role,
             },
+            **status_for_user(user),
         }
         response = Response(data, status=status.HTTP_200_OK)
         _set_refresh_cookie(response, refresh_str)

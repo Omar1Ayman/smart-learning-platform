@@ -55,12 +55,20 @@ def test_public_school_get_does_not_create_demo_tenant(api_client):
     assert not Tenant.objects.filter(slug="nile-international").exists()
 
 
-@pytest.mark.parametrize("command", ["seed_demo_data", "reset_and_seed"])
+@pytest.mark.parametrize(
+    "command", ["seed_demo_data", "seed_demo_school", "reset_and_seed"]
+)
 def test_demo_seed_refused_when_debug_off(command, settings, monkeypatch):
+    # Neither the legacy ALLOW_DEMO_SEED=1 nor --confirm alone is an opt-in.
+    from apps.accounts.models import User
+
     settings.DEBUG = False
-    monkeypatch.delenv("ALLOW_DEMO_SEED", raising=False)
+    monkeypatch.setenv("ALLOW_DEMO_SEED", "1")
+    monkeypatch.delenv("SMART_ALLOW_DEMO_SEED", raising=False)
     with pytest.raises(CommandError):
-        call_command(command)
+        call_command(command, confirm=True)
+    assert not User.objects.exists()
+    assert not Tenant.objects.exists()
 
 
 def test_django_admin_not_exposed_when_debug_off(api_client, settings):

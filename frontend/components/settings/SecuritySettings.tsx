@@ -51,7 +51,7 @@ export function SecuritySettings({
       setSetup(null); setEnableCode("");
       await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       const me = useAuthStore.getState().user;
-      if (me) useAuthStore.getState().setUser({ ...me, two_factor_enabled: true });
+      if (me) useAuthStore.getState().setUser({ ...me, two_factor_enabled: true, two_factor_required: false, two_factor_enforcement: "off" });
     },
     onError: (err) => toastError(err, "رمز غير صحيح."),
   });
@@ -77,6 +77,13 @@ export function SecuritySettings({
         تغيير كلمة المرور هنا ينهي جلساتك على الأجهزة الأخرى، وستبقى مسجلًا على هذا الجهاز.
         تفعيل المصادقة الثنائية يطلب رمزًا إضافيًا عند كل تسجيل دخول جديد.
       </FormHint>
+      {user?.two_factor_required && !user.two_factor_enabled && (
+        <div className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-ink">
+          {user.two_factor_enforcement === "enforce"
+            ? "المصادقة الثنائية إلزامية لحسابك، وباقي أقسام المنصة متوقفة حتى تفعّلها من هنا."
+            : "المصادقة الثنائية إلزامية لحسابك الإداري — فعّلها من هنا قبل انتهاء فترة السماح."}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card p-6 flex flex-col justify-between">

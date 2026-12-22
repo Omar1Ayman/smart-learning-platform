@@ -133,11 +133,31 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Mandatory 2FA for the platform admin and tenant OWNERs
+# (apps/common/two_factor_enforcement.py). TWO_FACTOR_ENFORCEMENT is
+# off | grace | enforce and defaults to "grace" — required users are
+# warned via login/me + the frontend banner but nothing is blocked, so
+# deploying never locks anyone out. To start blocking after the grace
+# period, either set TWO_FACTOR_ENFORCEMENT=enforce, or set
+# TWO_FACTOR_ENFORCE_AFTER to an ISO date/datetime (blocking then
+# switches on automatically when it passes; while it is in the future
+# it also defers an "enforce" mode). Blocked users can still reach 2FA
+# setup/enable, me, logout, and change-password.
+TWO_FACTOR_ENFORCEMENT = config("TWO_FACTOR_ENFORCEMENT", default="grace")
+TWO_FACTOR_ENFORCE_AFTER = config("TWO_FACTOR_ENFORCE_AFTER", default="")
+
 REST_FRAMEWORK = {
+    # JWT auth + the mandatory-2FA block. The block lives in the
+    # authentication class because most views declare their own
+    # permission_classes and would bypass DEFAULT_PERMISSION_CLASSES;
+    # public views opt out with authentication_classes = [].
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.common.two_factor_enforcement.TwoFactorEnforcingJWTAuthentication",
     ),
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+        "apps.common.permissions.TwoFactorEnforcedPermission",
+    ),
     "DEFAULT_PAGINATION_CLASS": "apps.common.pagination.StandardPagination",
     "PAGE_SIZE": 10,
     "DEFAULT_FILTER_BACKENDS": (

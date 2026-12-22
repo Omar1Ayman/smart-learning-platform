@@ -2,22 +2,31 @@
 Seed realistic demo data for sales demos and QA.
 
 Usage:
-    # Fresh start (safest, recommended)
-    python manage.py flush --no-input
+    # Local development (DEBUG=True)
     python manage.py seed_demo_data
 
-    # Wipe ALL data across all tenants, then seed
+    # Wipe ALL data across all tenants, then seed (destructive)
     python manage.py seed_demo_data --wipe --confirm
 
     # Recreate only the demo tenant (keeps other tenants)
     python manage.py seed_demo_data --force
 
+    # Issue fresh passwords for the existing demo tenant
+    python manage.py seed_demo_data --rotate-passwords
+
     # Skip creating exam attempts (cleaner for a fresh demo)
     python manage.py seed_demo_data --no-attempts
 
-The command is idempotent by default: running it twice without --force
-prints the existing demo tenant's credentials instead of creating
-duplicates.
+With DEBUG=False every variant additionally requires the double opt-in
+(--allow-demo-seed flag AND the SMART_ALLOW_DEMO_SEED environment
+confirmation; destructive variants also need --confirm), evaluated before
+any database write. See apps.common.seed_guard / SECURITY.md. Only run
+against a disposable demo database, never production with real schools.
+
+There are no fixed demo passwords: each created account gets a unique
+random password printed exactly once after commit (or an operator-supplied
+SMART_DEMO_SEED_<ROLE>_PASSWORD, which is never echoed). A plain re-run is
+idempotent: it changes no passwords and prints no credentials.
 """
 
 from datetime import timedelta
@@ -41,6 +50,12 @@ from apps.academics.models import (
 from apps.accounts.models import User
 from apps.assessments.models import Assessment, AssessmentQuestion, AssessmentTarget
 from apps.attendance.models import AttendanceRecord, AttendanceSession
+from apps.common.seed_guard import (
+    SeedCredentials,
+    add_seed_guard_arguments,
+    enforce_seed_guard,
+    rotate_passwords,
+)
 from apps.content.models import Content
 from apps.exam_engine.models import AttemptAnswer, ExamAttempt
 from apps.people.models import Enrollment, TeacherAssignment
@@ -49,12 +64,16 @@ from apps.tenants.models import Tenant
 
 DEMO_TENANT_SLUG = "nile-international"
 DEMO_TENANT_NAME = "مدرسة النيل الدولية"
+# Marker written to internal_notes so --force/--rotate-passwords can never
+# delete or re-password a real tenant that merely reuses the slug.
+DEMO_MARKER = "seed_demo_data"
 
 
 class Command(BaseCommand):
     help = "Seed realistic demo data (15 students, 3 teachers, exam with attempts)."
 
     def add_arguments(self, parser):
+        add_seed_guard_arguments(parser)
         parser.add_argument(
             "--force",
             action="store_true",
@@ -68,7 +87,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--confirm",
             action="store_true",
-            help="Required with --wipe as a safety belt.",
+            help="Required with --wipe always, and with --force when DEBUG=False.",
         )
         parser.add_argument(
             "--no-attempts",
@@ -82,57 +101,78 @@ class Command(BaseCommand):
         confirm = options["confirm"]
         no_attempts = options["no_attempts"]
 
-        # Known-password demo accounts (incl. a platform superuser in
-        # reset_and_seed) must never be created against production by
-        # accident. Require an explicit opt-in outside DEBUG.
-        import os
+        # Guard first: a refused run must not write (or delete) anything.
+        # --wipe/--force do not bypass it; they add a --confirm requirement.
+        enforce_seed_guard(
+            allow_flag=options["allow_demo_seed"],
+            destructive=wipe or force,
+            confirm=confirm,
+            wipe=wipe,
+        )
+        self.credentials = SeedCredentials(
+            roles=("OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT")
+        )
 
-        from django.conf import settings
-
-        if not settings.DEBUG and os.environ.get("ALLOW_DEMO_SEED") != "1":
-            raise CommandError(
-                "Refusing to seed demo data with known passwords while "
-                "DEBUG=False. Set ALLOW_DEMO_SEED=1 only on a disposable "
-                "demo database, never production."
-            )
-
-        if wipe and not confirm:
-            raise CommandError("--wipe requires --confirm (safety belt).")
-
-        if wipe:
-            self.stdout.write(self.style.WARNING("⚠️  Wiping ALL data..."))
-            self._wipe_all()
-
-        if force:
-            self.stdout.write(self.style.WARNING("Deleting existing demo tenant..."))
-            self._delete_demo_tenant()
-
-        existing = Tenant.objects.filter(slug=DEMO_TENANT_SLUG).first()
-        if existing is not None:
-            self.stdout.write(
-                self.style.WARNING(
-                    f"Demo tenant '{existing.name}' already exists (slug: {DEMO_TENANT_SLUG})."
+        if not wipe:
+            # Refuse to treat an unmarked tenant reusing the slug as demo
+            # data — in particular --force must never delete a real school.
+            existing = Tenant.objects.filter(slug=DEMO_TENANT_SLUG).first()
+            if existing is not None and DEMO_MARKER not in (
+                existing.internal_notes or ""
+            ):
+                raise CommandError(
+                    f"Slug '{DEMO_TENANT_SLUG}' is taken by a tenant that is "
+                    f"not this demo ('{existing.name}'). Refusing to touch it."
                 )
-            )
-            self.stdout.write(
-                self.style.WARNING(
-                    "Use --force to delete and recreate, or --wipe --confirm for full reset."
-                )
-            )
-            self._print_summary(existing)
-            return
 
+        issued = False
         with transaction.atomic():
-            tenant = self._build_tenant()
-            self._build_users(tenant)
-            self._build_academic_structure(tenant)
-            self._build_people(tenant)
-            self._build_content(tenant)
-            banks = self._build_question_banks(tenant)
-            self._build_assessments(tenant, banks, no_attempts=no_attempts)
-            self._build_attendance(tenant)
+            if wipe:
+                self.stdout.write(self.style.WARNING("⚠️  Wiping ALL data..."))
+                self._wipe_all()
 
-        self._print_summary(tenant)
+            if force:
+                self.stdout.write(
+                    self.style.WARNING("Deleting existing demo tenant...")
+                )
+                self._delete_demo_tenant()
+
+            tenant = Tenant.objects.filter(slug=DEMO_TENANT_SLUG).first()
+            if tenant is not None:
+                if options["rotate_passwords"]:
+                    rotated = rotate_passwords(
+                        User.objects.filter(tenant=tenant).order_by("role", "id"),
+                        self.credentials,
+                    )
+                    issued = rotated > 0
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"Demo tenant already exists — rotated passwords "
+                            f"for {rotated} accounts (sessions revoked)."
+                        )
+                    )
+                else:
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"Demo tenant '{tenant.name}' already exists "
+                            f"(slug: {DEMO_TENANT_SLUG}). Passwords unchanged, "
+                            "no credentials printed (use --rotate-passwords "
+                            "for fresh ones, --force to recreate)."
+                        )
+                    )
+            else:
+                tenant = self._build_tenant()
+                self._build_users(tenant)
+                self._build_academic_structure(tenant)
+                self._build_people(tenant)
+                self._build_content(tenant)
+                banks = self._build_question_banks(tenant)
+                self._build_assessments(tenant, banks, no_attempts=no_attempts)
+                self._build_attendance(tenant)
+                issued = True
+
+        # Printed only after commit, so printed passwords always work.
+        self._print_summary(tenant, self.credentials if issued else None)
 
     # ========================================================================
     # Deletion
@@ -235,7 +275,7 @@ class Command(BaseCommand):
         # Owner
         self.owner = User.objects.create_user(
             email="owner@nile.school",
-            password="OwnerPass123!",
+            password=self.credentials.password_for("OWNER", "owner@nile.school"),
             tenant=tenant,
             role=User.Role.OWNER,
             first_name="أحمد",
@@ -244,7 +284,7 @@ class Command(BaseCommand):
         # Admin
         self.admin = User.objects.create_user(
             email="admin@nile.school",
-            password="AdminPass123!",
+            password=self.credentials.password_for("ADMIN", "admin@nile.school"),
             tenant=tenant,
             role=User.Role.ADMIN,
             first_name="سارة",
@@ -253,7 +293,7 @@ class Command(BaseCommand):
         # Teachers
         self.teacher_math = User.objects.create_user(
             email="teacher1@nile.school",
-            password="TeacherPass123!",
+            password=self.credentials.password_for("TEACHER", "teacher1@nile.school"),
             tenant=tenant,
             role=User.Role.TEACHER,
             first_name="محمد",
@@ -261,7 +301,7 @@ class Command(BaseCommand):
         )
         self.teacher_bio = User.objects.create_user(
             email="teacher2@nile.school",
-            password="TeacherPass123!",
+            password=self.credentials.password_for("TEACHER", "teacher2@nile.school"),
             tenant=tenant,
             role=User.Role.TEACHER,
             first_name="فاطمة",
@@ -269,7 +309,7 @@ class Command(BaseCommand):
         )
         self.teacher_arabic = User.objects.create_user(
             email="teacher3@nile.school",
-            password="TeacherPass123!",
+            password=self.credentials.password_for("TEACHER", "teacher3@nile.school"),
             tenant=tenant,
             role=User.Role.TEACHER,
             first_name="خالد",
@@ -298,7 +338,7 @@ class Command(BaseCommand):
             self.students.append(
                 User.objects.create_user(
                     email=f"student{i}@nile.school",
-                    password="StudentPass123!",
+                    password=self.credentials.password_for("STUDENT", f"student{i}@nile.school"),
                     tenant=tenant,
                     role=User.Role.STUDENT,
                     first_name=first,
@@ -316,7 +356,7 @@ class Command(BaseCommand):
 
         self.parent = User.objects.create_user(
             email="parent1@nile.school",
-            password="ParentPass123!",
+            password=self.credentials.password_for("PARENT", "parent1@nile.school"),
             tenant=tenant,
             role=User.Role.PARENT,
             first_name="خالد",
@@ -1042,7 +1082,7 @@ class Command(BaseCommand):
     # Summary
     # ========================================================================
 
-    def _print_summary(self, tenant):
+    def _print_summary(self, tenant, credentials=None):
         self.stdout.write("")
         self.stdout.write(self.style.SUCCESS("=" * 68))
         self.stdout.write(self.style.SUCCESS("✅ Demo data ready"))
@@ -1052,39 +1092,29 @@ class Command(BaseCommand):
         self.stdout.write(f"   slug:   {tenant.slug}")
         self.stdout.write(f"   status: {tenant.get_status_display()}")
         self.stdout.write("")
-
-        # Get platform admin for summary
-        platform_admin = User.objects.filter(is_platform_admin=True).first()
-
-        self.stdout.write("   Parent:   parent1@nile.school / ParentPass123!  (2 children)")
-        self.stdout.write(self.style.HTTP_INFO("👑 Platform admin (for /platform):"))
-        if platform_admin:
-            self.stdout.write(f"   Email:    {platform_admin.email}")
-            self.stdout.write("   Password: (as set when you created it)")
-        else:
-            self.stdout.write(self.style.WARNING("   (none — create with createsuperuser)"))
-        self.stdout.write("")
-
-        self.stdout.write(self.style.HTTP_INFO("🏫 School users (for /login):"))
-        self.stdout.write("   Owner:    owner@nile.school    / OwnerPass123!")
-        self.stdout.write("   Admin:    admin@nile.school    / AdminPass123!")
-        self.stdout.write("   Teacher:  teacher1@nile.school / TeacherPass123!  (Math)")
-        self.stdout.write("   Teacher:  teacher2@nile.school / TeacherPass123!  (Biology)")
-        self.stdout.write("   Teacher:  teacher3@nile.school / TeacherPass123!  (Arabic)")
         self.stdout.write(
-            "   Student:  student1@nile.school / StudentPass123!  (has graded attempt)"
+            "   Logins: owner@nile.school, admin@nile.school, "
+            "teacher1-3@nile.school, student1-15@nile.school, "
+            "parent1@nile.school"
         )
-        self.stdout.write("   Student:  student2@nile.school / StudentPass123!  (pending grading)")
-        self.stdout.write("   Student:  student3@nile.school / StudentPass123!  (in progress)")
-        self.stdout.write("   ...students 4-15 share StudentPass123!")
+        platform_admin = User.objects.filter(is_platform_admin=True).first()
+        if platform_admin:
+            self.stdout.write(
+                f"   Platform admin: {platform_admin.email} "
+                "(password unchanged by this command; not printed)"
+            )
+        else:
+            self.stdout.write(
+                "   Platform admin: (none — this command never creates one)"
+            )
         self.stdout.write("")
-
-        self.stdout.write(self.style.HTTP_INFO("🎯 Demo flow suggestions:"))
-        self.stdout.write("   1. Log in as teacher1 → /dashboard → see pending grading")
-        self.stdout.write("   2. Navigate to /assessments/[id]/results → grade the essay")
-        self.stdout.write("   3. Log in as student2 → /dashboard → see graded result")
-        self.stdout.write("   4. Log in as owner → /settings/security → enable 2FA")
-        self.stdout.write("   5. Log in as platform admin → /platform → see metrics + demo request")
-        self.stdout.write("")
+        if credentials is not None and credentials.issued_any:
+            credentials.print_once(self.stdout)
+        else:
+            self.stdout.write(
+                "No credentials printed: existing passwords are unchanged "
+                "and not recoverable. Use --rotate-passwords to issue "
+                "fresh ones."
+            )
         self.stdout.write(self.style.SUCCESS("=" * 68))
         self.stdout.write("")

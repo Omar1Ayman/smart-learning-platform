@@ -98,6 +98,16 @@ Before inviting real users:
 6. Verify database and media backups, then perform a restore test.
 7. Check production email delivery and error monitoring.
 
+**Demo seeds are forbidden on production.** Never run `seed_demo_school`,
+`seed_demo_data`, or `reset_and_seed` against a database containing real
+schools: they create login-capable demo accounts (`reset_and_seed` also
+creates a platform superuser). With `DEBUG=False` they refuse to run
+without the double opt-in (`--allow-demo-seed` flag plus the
+`SMART_ALLOW_DEMO_SEED` environment confirmation) — do not set that
+variable in production deployment configuration. If a demo tenant exists
+in production, isolate or delete it and rotate its accounts'
+passwords before onboarding real schools.
+
 ## Launch limitations to resolve
 
 - File uploads use local filesystem storage. A persistent private disk is

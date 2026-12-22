@@ -1,33 +1,31 @@
 """
-Reset the database and seed TWO complete demo schools.
+Reset the database and seed TWO complete demo schools + a platform admin.
 
 Usage:
-    # Safe — wipes everything and re-seeds both schools
+    # Local development (DEBUG=True): wipe everything and re-seed
     python manage.py reset_and_seed --wipe --confirm
 
     # Keep existing data, only (re)create the demo schools
     python manage.py reset_and_seed --force
 
-What gets created:
+    # Issue fresh passwords for existing demo schools + platform admin
+    python manage.py reset_and_seed --rotate-passwords
 
-    Platform admin:  admin@platform.test / AdminPass123!
+With DEBUG=False every variant additionally requires the double opt-in
+(--allow-demo-seed flag AND the SMART_ALLOW_DEMO_SEED environment
+confirmation; --wipe/--force also need --confirm), evaluated before any
+database write — in particular before the platform superuser is created.
+See apps.common.seed_guard / SECURITY.md. Only run against a disposable
+demo database, never production with real schools.
 
-    School 1: مدرسة النيل الدولية (nile.school) — 20 students, 4 teachers
-    School 2: مركز المستقبل (future.edu)        — 12 students, 3 teachers
+There are no fixed demo passwords: each created account (platform admin
+included) gets a unique random password printed exactly once after commit
+(or an operator-supplied SMART_DEMO_SEED_<ROLE>_PASSWORD, never echoed).
+A plain re-run changes no passwords and prints no credentials.
 
-    Per school:
-      - 1 OWNER + 1 ADMIN
-      - 3–4 TEACHERS
-      - 12–20 STUDENTS (with codes + barcodes)
-      - 1 PARENT account linked to 2 students
-      - 2 academic years + terms
-      - 2 stages + 3 grades + 4 groups
-      - 5 subjects + 6 courses + chapters + lessons
-      - 2 question banks + ~10 questions
-      - 2 assessments (1 published with attempts, 1 draft)
-      - 1 closed attendance session + 1 open
-      - weekly group schedules
-      - content items (text/link/PDF)
+What gets created per school: 1 OWNER + 1 ADMIN, 3-4 TEACHERS,
+12-20 STUDENTS, 1 PARENT linked to 2 students, academic structure,
+question banks, assessments with attempts, attendance, content.
 """
 
 from datetime import date, time, timedelta
@@ -59,11 +57,22 @@ from apps.attendance.models import (
     AttendanceSession,
     GroupSchedule,
 )
+from apps.common.seed_guard import (
+    SeedCredentials,
+    add_seed_guard_arguments,
+    enforce_seed_guard,
+    rotate_passwords,
+)
 from apps.content.models import Content
 from apps.exam_engine.models import AttemptAnswer, ExamAttempt
 from apps.people.models import Enrollment, TeacherAssignment
 from apps.questions.models import Question, QuestionBank, QuestionOption
 from apps.tenants.models import Tenant
+
+PLATFORM_ADMIN_EMAIL = "admin@platform.test"
+# Marker written to internal_notes so --force/--rotate-passwords can never
+# delete or re-password a real tenant that merely reuses a demo slug.
+DEMO_MARKER = "reset-and-seed-demo-v1"
 
 SCHOOLS = [
     {
@@ -72,11 +81,9 @@ SCHOOLS = [
         "contact_email": "info@nile.school",
         "color": "#1E40AF",
         "owner_email": "owner@nile.school",
-        "owner_password": "OwnerPass123!",
         "owner_first": "أحمد",
         "owner_last": "محمود",
         "admin_email": "admin@nile.school",
-        "admin_password": "AdminPass123!",
         "admin_first": "سارة",
         "admin_last": "علي",
         "teachers": [
@@ -101,7 +108,6 @@ SCHOOLS = [
         ],
         "groups_per_grade": 2,
         "parent_email": "parent@nile.school",
-        "parent_password": "ParentPass123!",
         "parent_first": "عمر",
         "parent_last": "إبراهيم",
         "parent_children_indices": [0, 1],
@@ -112,11 +118,9 @@ SCHOOLS = [
         "contact_email": "info@future.edu",
         "color": "#059669",
         "owner_email": "owner@future.edu",
-        "owner_password": "OwnerPass123!",
         "owner_first": "هدى",
         "owner_last": "فتحي",
         "admin_email": "admin@future.edu",
-        "admin_password": "AdminPass123!",
         "admin_first": "هاني",
         "admin_last": "مصطفى",
         "teachers": [
@@ -137,7 +141,6 @@ SCHOOLS = [
         ],
         "groups_per_grade": 2,
         "parent_email": "parent@future.edu",
-        "parent_password": "ParentPass123!",
         "parent_first": "منى",
         "parent_last": "عبد الله",
         "parent_children_indices": [0, 1],
@@ -149,77 +152,125 @@ class Command(BaseCommand):
     help = "Reset DB and seed two complete demo schools."
 
     def add_arguments(self, parser):
+        add_seed_guard_arguments(parser)
         parser.add_argument("--wipe", action="store_true", help="Delete ALL tenants.")
-        parser.add_argument("--confirm", action="store_true", help="Required with --wipe.")
+        parser.add_argument(
+            "--confirm",
+            action="store_true",
+            help="Required with --wipe always, and with --force when DEBUG=False.",
+        )
         parser.add_argument("--force", action="store_true", help="Recreate demo schools.")
 
     def handle(self, *args, **opts):
+        # Guard first — before the platform superuser or anything else is
+        # created, and before --wipe/--force can delete anything. A refused
+        # run writes nothing.
+        enforce_seed_guard(
+            allow_flag=opts["allow_demo_seed"],
+            destructive=opts["wipe"] or opts["force"],
+            confirm=opts["confirm"],
+            wipe=opts["wipe"],
+        )
+        self.credentials = SeedCredentials()
 
-        # Known-password demo accounts (incl. a platform superuser in
-        # reset_and_seed) must never be created against production by
-        # accident. Require an explicit opt-in outside DEBUG.
-        import os
+        if not opts["wipe"]:
+            self._preflight(opts)
 
-        from django.conf import settings
+        status = []
+        with transaction.atomic():
+            if opts["wipe"]:
+                self.stdout.write(self.style.WARNING("⚠️  Wiping all data..."))
+                self._wipe()
+                self.stdout.write(self.style.SUCCESS("✅ Database wiped."))
 
-        if not settings.DEBUG and os.environ.get("ALLOW_DEMO_SEED") != "1":
-            raise CommandError(
-                "Refusing to seed demo data with known passwords while "
-                "DEBUG=False. Set ALLOW_DEMO_SEED=1 only on a disposable "
-                "demo database, never production."
-            )
-        if opts["wipe"] and not opts["confirm"]:
-            raise CommandError("--wipe requires --confirm")
-
-        if opts["wipe"]:
-            self.stdout.write(self.style.WARNING("⚠️  Wiping all data..."))
-            self._wipe()
-            self.stdout.write(self.style.SUCCESS("✅ Database wiped."))
-
-        # Platform admin
-        admin_email = "admin@platform.test"
-        if not User.objects.filter(email=admin_email).exists():
-            User.objects.create_user(
-                email=admin_email,
-                password="AdminPass123!",
-                is_platform_admin=True,
-                is_staff=True,
-                is_superuser=True,
-            )
-            self.stdout.write(
-                self.style.SUCCESS(f"✅ Platform admin: {admin_email} / AdminPass123!")
-            )
-        else:
-            self.stdout.write(self.style.WARNING(f"⚠️  Platform admin exists: {admin_email}"))
-
-        for school in SCHOOLS:
-            if opts["force"]:
-                existing = Tenant.objects.filter(slug=school["slug"]).first()
-                if existing:
-                    self._delete_tenant(existing)
-            if Tenant.objects.filter(slug=school["slug"]).exists():
-                self.stdout.write(
-                    self.style.WARNING(f"⚠️  {school['name']} already exists — skipping.")
+            # Platform admin (superuser): created only inside the guard.
+            platform_admin = User.objects.filter(email=PLATFORM_ADMIN_EMAIL).first()
+            if platform_admin is None:
+                User.objects.create_user(
+                    email=PLATFORM_ADMIN_EMAIL,
+                    password=self.credentials.password_for(
+                        "PLATFORM_ADMIN", PLATFORM_ADMIN_EMAIL
+                    ),
+                    is_platform_admin=True,
+                    is_staff=True,
+                    is_superuser=True,
                 )
-                continue
-            self._create_school(school)
-            self.stdout.write(self.style.SUCCESS(f"✅ {school['name']} created."))
+                status.append(f"Platform admin created: {PLATFORM_ADMIN_EMAIL}")
+            elif opts["rotate_passwords"]:
+                rotate_passwords([platform_admin], self.credentials)
+                status.append(f"Platform admin password rotated: {PLATFORM_ADMIN_EMAIL}")
+            else:
+                status.append(
+                    f"Platform admin exists, password unchanged: {PLATFORM_ADMIN_EMAIL}"
+                )
 
+            for school in SCHOOLS:
+                if opts["force"]:
+                    existing = Tenant.objects.filter(slug=school["slug"]).first()
+                    if existing:
+                        self._delete_tenant(existing)
+                existing = Tenant.objects.filter(slug=school["slug"]).first()
+                if existing is not None:
+                    if opts["rotate_passwords"]:
+                        rotated = rotate_passwords(
+                            User.objects.filter(tenant=existing).order_by("role", "id"),
+                            self.credentials,
+                        )
+                        status.append(
+                            f"{school['name']}: rotated passwords for {rotated} accounts"
+                        )
+                    else:
+                        status.append(
+                            f"{school['name']}: already exists — skipped, "
+                            "passwords unchanged"
+                        )
+                    continue
+                self._create_school(school)
+                status.append(f"{school['name']}: created")
+
+        # Printed only after commit, so printed passwords always work.
         self.stdout.write("")
         self.stdout.write(self.style.SUCCESS("=" * 60))
-        self.stdout.write(self.style.SUCCESS("🎉 Done — login details:"))
+        self.stdout.write(self.style.SUCCESS("🎉 Done"))
         self.stdout.write(self.style.SUCCESS("=" * 60))
+        for line in status:
+            self.stdout.write(f"  {line}")
         self.stdout.write("")
-        self.stdout.write("Platform admin:  admin@platform.test / AdminPass123!")
-        for school in SCHOOLS:
-            self.stdout.write("")
-            self.stdout.write(self.style.HTTP_INFO(f"🏫 {school['name']}"))
-            self.stdout.write(f"   Owner:    {school['owner_email']} / {school['owner_password']}")
-            self.stdout.write(f"   Admin:    {school['admin_email']} / {school['admin_password']}")
-            self.stdout.write(f"   Teacher:  {school['teachers'][0][0]} / TeacherPass123!")
+        if self.credentials.issued_any:
+            self.credentials.print_once(self.stdout)
+        else:
             self.stdout.write(
-                f"   Parent:   {school['parent_email']} / {school['parent_password']}"
+                "No credentials printed: existing passwords are unchanged "
+                "and not recoverable. Use --rotate-passwords to issue "
+                "fresh ones."
             )
+
+    def _preflight(self, opts):
+        """Refuse (before any write) to touch look-alike real accounts."""
+        platform_admin = User.objects.filter(email=PLATFORM_ADMIN_EMAIL).first()
+        if platform_admin is not None and not (
+            platform_admin.is_platform_admin
+            and platform_admin.is_superuser
+            and platform_admin.is_staff
+            and platform_admin.tenant_id is None
+        ):
+            raise CommandError(
+                f"{PLATFORM_ADMIN_EMAIL} already exists but is not a platform "
+                "superuser. Refusing to adopt or re-password it."
+            )
+        if opts["force"] or opts["rotate_passwords"]:
+            for school in SCHOOLS:
+                existing = Tenant.objects.filter(slug=school["slug"]).first()
+                if existing is not None and DEMO_MARKER not in (
+                    existing.internal_notes or ""
+                ):
+                    raise CommandError(
+                        f"Slug '{school['slug']}' is taken by a tenant that is "
+                        f"not this demo ('{existing.name}'). Refusing to "
+                        "delete or re-password it. (Demo tenants seeded "
+                        "before the marker existed need --wipe, or manual "
+                        "verification, before they can be force-recreated.)"
+                    )
 
     # =====================================================================
     # Wipe
@@ -241,7 +292,9 @@ class Command(BaseCommand):
         Enrollment.objects.all().delete()
         TeacherAssignment.objects.all().delete()
         ParentChild.objects.all().delete()
-        User.objects.filter(is_platform_admin=False).delete()
+        # --wipe is a full reset: platform admins go too and are recreated
+        # below with a fresh, once-printed password (never a fixed one).
+        User.objects.all().delete()
         Tenant.objects.all().delete()
 
     def _delete_tenant(self, tenant):
@@ -275,12 +328,13 @@ class Command(BaseCommand):
             status=Tenant.Status.ACTIVE,
             contact_email=school["contact_email"],
             primary_color=school["color"],
+            internal_notes=f"{DEMO_MARKER} — demo tenant, safe to --force.",
         )
 
         # ----- Users -----
         owner = User.objects.create_user(
             email=school["owner_email"],
-            password=school["owner_password"],
+            password=self.credentials.password_for("OWNER", school["owner_email"]),
             tenant=tenant,
             role=User.Role.OWNER,
             first_name=school["owner_first"],
@@ -288,7 +342,7 @@ class Command(BaseCommand):
         )
         admin = User.objects.create_user(
             email=school["admin_email"],
-            password=school["admin_password"],
+            password=self.credentials.password_for("ADMIN", school["admin_email"]),
             tenant=tenant,
             role=User.Role.ADMIN,
             first_name=school["admin_first"],
@@ -300,7 +354,7 @@ class Command(BaseCommand):
             teachers.append(
                 User.objects.create_user(
                     email=email,
-                    password="TeacherPass123!",
+                    password=self.credentials.password_for("TEACHER", email),
                     tenant=tenant,
                     role=User.Role.TEACHER,
                     first_name=first,
@@ -345,7 +399,7 @@ class Command(BaseCommand):
             students.append(
                 User.objects.create_user(
                     email=student_email,
-                    password="StudentPass123!",
+                    password=self.credentials.password_for("STUDENT", student_email),
                     tenant=tenant,
                     role=User.Role.STUDENT,
                     first_name=first,
@@ -357,7 +411,7 @@ class Command(BaseCommand):
         # Parent account
         parent_user = User.objects.create_user(
             email=school["parent_email"],
-            password=school["parent_password"],
+            password=self.credentials.password_for("PARENT", school["parent_email"]),
             tenant=tenant,
             role=User.Role.PARENT,
             first_name=school["parent_first"],
