@@ -6,6 +6,8 @@ client-supplied tenant id, and role checks always read request.user.role
 
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
+from .two_factor_enforcement import BLOCKED_MESSAGE, should_block
+
 
 class IsTenantMember(BasePermission):
     message = "يجب تسجيل الدخول ضمن مؤسسة (Tenant) فعالة."
@@ -113,3 +115,18 @@ class IsSameTenantObject(BasePermission):
         tenant = getattr(request, "tenant", None)
         obj_tenant_id = getattr(obj, "tenant_id", None)
         return tenant is not None and obj_tenant_id == tenant.id
+
+
+class TwoFactorEnforcedPermission(BasePermission):
+    """Blocks platform admins / tenant OWNERs who have not enabled the
+    mandatory 2FA (see apps/common/two_factor_enforcement.py for modes,
+    grace period, and the allowlist of enrollment/me/logout/password
+    paths). Registered in DEFAULT_PERMISSION_CLASSES; the same check in
+    the default authentication class covers views that declare their
+    own permission_classes."""
+
+    message = BLOCKED_MESSAGE
+    code = "two_factor_required"
+
+    def has_permission(self, request, view):
+        return not should_block(getattr(request, "user", None), request)

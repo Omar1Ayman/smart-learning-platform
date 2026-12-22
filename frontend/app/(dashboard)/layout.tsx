@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileSidebarToggle } from "@/components/layout/MobileSidebarToggle";
 import { Topbar } from "@/components/layout/Topbar";
 import { YearReadOnlyBanner } from "@/components/layout/YearReadOnlyBanner";
+import { TwoFactorEnforcementBanner } from "@/components/layout/TwoFactorEnforcementBanner";
 import { SubscriptionGate } from "@/components/layout/SubscriptionGate";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,6 +20,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <MobileSidebarToggle />
             <Topbar />
             <main id="main-content" tabIndex={-1} className="school-ruled flex-1 overflow-x-auto p-4 pb-24 sm:p-6 md:pb-6">
+              <TwoFactorEnforcementBanner href="/settings/security" />
               <YearReadOnlyBanner />
               {children}
             </main>

@@ -14,26 +14,37 @@ on the pro plan, ACTIVE for 5 years, so it never locks mid-demo.
 Safety / idempotency:
   - Only ever touches the tenant with slug ``demo-noor`` (verified by
     an internal-notes marker). Other tenants are never read or wiped.
-  - Plain re-run is a no-op that re-prints credentials + counts and
-    re-extends the pro subscription.
+  - No fixed demo passwords exist in code. Each created account gets a
+    unique random password (or an operator-supplied per-role password
+    from ``SMART_DEMO_SEED_<ROLE>_PASSWORD``); generated passwords are
+    printed exactly once, after the seed transaction commits.
+  - Plain re-run changes no passwords and prints NO credentials (the
+    previously issued ones keep working but are not recoverable); it
+    only re-extends the pro subscription. ``--rotate-passwords``
+    explicitly issues fresh passwords for the existing demo accounts
+    and revokes their sessions.
   - ``--refresh`` deletes ONLY the demo-noor tenant (FK-safe order,
     see apps.tenants.deletion) and rebuilds it from scratch.
-  - Outside DEBUG it refuses to run without ``--confirm`` — demo
-    accounts have known passwords, so seeding production must be a
-    deliberate act by the platform owner.
+  - With DEBUG=False it refuses to run without the double opt-in
+    (``--allow-demo-seed`` flag AND the ``SMART_ALLOW_DEMO_SEED``
+    environment confirmation; ``--refresh`` also needs ``--confirm``).
+    The guard runs before any database write. See
+    apps.common.seed_guard and SECURITY.md.
   - Preflight: if any demo email/phone/student_code is already used
     by a DIFFERENT tenant, it aborts before creating anything.
 
 Usage:
-    python manage.py seed_demo_school              # local / first run
-    python manage.py seed_demo_school --confirm    # production
-    python manage.py seed_demo_school --confirm --refresh   # rebuild
+    python manage.py seed_demo_school                    # local (DEBUG)
+    python manage.py seed_demo_school --rotate-passwords # fresh passwords
+    # DEBUG=False (disposable demo DB only): set SMART_ALLOW_DEMO_SEED to
+    # the documented confirmation phrase, then:
+    python manage.py seed_demo_school --allow-demo-seed
+    python manage.py seed_demo_school --allow-demo-seed --confirm --refresh
 """
 
 from datetime import date, time, timedelta
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -57,6 +68,12 @@ from apps.attendance.models import (
     AttendanceSession,
     GroupSchedule,
 )
+from apps.common.seed_guard import (
+    SeedCredentials,
+    add_seed_guard_arguments,
+    enforce_seed_guard,
+    rotate_passwords,
+)
 from apps.content.models import Content
 from apps.exam_engine.models import AttemptAnswer, ExamAttempt
 from apps.fees.models import FeeCharge, FeePayment
@@ -73,15 +90,11 @@ DEMO_SLUG = "demo-noor"
 DEMO_NAME = "مدارس النور الأهلية"
 DEMO_MARKER = "demo-noor-seed-v1"
 
-# Known demo credentials (owner email / admin+teacher+parent phone /
-# student code). Memorable for presentation, unique per role.
+# Demo identifiers (owner email / admin+teacher+parent phone / student
+# code). Passwords are issued per run by apps.common.seed_guard — never
+# hard-code one here.
 OWNER_EMAIL = "owner@demo-noor.school"
-OWNER_PASSWORD = "NoorOwner#2026"
 ADMIN_PHONE = "01005550101"
-ADMIN_PASSWORD = "NoorAdmin#2026"
-TEACHER_PASSWORD = "NoorTeach#2026"
-STUDENT_PASSWORD = "NoorStudy#2026"
-PARENT_PASSWORD = "NoorParent#2026"
 HERO_TEACHER_PHONE = "01005550111"  # math teacher
 HERO_STUDENT_CODE = "NOOR-1001"
 HERO_PARENT_PHONE = "01005550201"
@@ -288,10 +301,11 @@ class Command(BaseCommand):
     help = "Seed «مدارس النور الأهلية» demo school (slug demo-noor). Idempotent."
 
     def add_arguments(self, parser):
+        add_seed_guard_arguments(parser)
         parser.add_argument(
             "--confirm",
             action="store_true",
-            help="Required outside DEBUG: demo accounts have known passwords.",
+            help="Required with --refresh when DEBUG=False (destructive).",
         )
         parser.add_argument(
             "--refresh",
@@ -300,11 +314,16 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        if not settings.DEBUG and not options["confirm"]:
-            raise CommandError(
-                "Refusing to seed known-password demo accounts with DEBUG=False "
-                "without --confirm. Re-run with --confirm if this is deliberate."
-            )
+        # Guard first: a refused run must not write (or delete) anything.
+        enforce_seed_guard(
+            allow_flag=options["allow_demo_seed"],
+            destructive=options["refresh"],
+            confirm=options["confirm"],
+        )
+        # Validates any operator-supplied passwords before any write.
+        self.credentials = SeedCredentials(
+            roles=("OWNER", "ADMIN", "TEACHER", "STUDENT", "PARENT")
+        )
         existing = Tenant.objects.filter(slug=DEMO_SLUG).first()
         if existing is not None and DEMO_MARKER not in (existing.internal_notes or ""):
             raise CommandError(
@@ -312,13 +331,30 @@ class Command(BaseCommand):
                 f"('{existing.name}'). Refusing to touch it."
             )
         if existing is not None and not options["refresh"]:
-            self._ensure_subscription(existing)
-            self.stdout.write(
-                self.style.WARNING(
-                    "Demo school already exists — no changes (use --refresh to rebuild)."
+            rotated = 0
+            with transaction.atomic():
+                self._ensure_subscription(existing)
+                if options["rotate_passwords"]:
+                    rotated = rotate_passwords(
+                        User.objects.filter(tenant=existing).order_by("role", "id"),
+                        self.credentials,
+                    )
+            if rotated:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"Demo school already exists — rotated passwords for "
+                        f"{rotated} accounts (sessions revoked)."
+                    )
                 )
-            )
-            self._print_summary(existing)
+            else:
+                self.stdout.write(
+                    self.style.WARNING(
+                        "Demo school already exists — passwords unchanged, no "
+                        "credentials printed (use --rotate-passwords to issue "
+                        "fresh ones, or --refresh to rebuild)."
+                    )
+                )
+            self._print_summary(existing, self.credentials if rotated else None)
             return
         self._preflight(existing)
         with transaction.atomic():
@@ -326,7 +362,7 @@ class Command(BaseCommand):
                 delete_tenant_completely(existing)
                 self.stdout.write(self.style.WARNING("Deleted previous demo-noor tenant."))
             tenant = self._build()
-        self._print_summary(tenant)
+        self._print_summary(tenant, self.credentials)
 
     # ------------------------------------------------------------------
     def _preflight(self, existing):
@@ -421,24 +457,30 @@ class Command(BaseCommand):
     def _build_users(self):
         t = self.tenant
         self.owner = User.objects.create_user(
-            email=OWNER_EMAIL, password=OWNER_PASSWORD, tenant=t,
+            email=OWNER_EMAIL,
+            password=self.credentials.password_for("OWNER", OWNER_EMAIL), tenant=t,
             role=User.Role.OWNER, first_name="عمر", last_name="النور",
         )
         self.admin = User.objects.create_user(
-            email=None, password=ADMIN_PASSWORD, tenant=t, phone=ADMIN_PHONE,
+            email=None, tenant=t, phone=ADMIN_PHONE,
+            password=self.credentials.password_for("ADMIN", ADMIN_PHONE),
             role=User.Role.ADMIN, first_name="هبة", last_name="الشرقاوي",
         )
         self.teachers = {}
         for key, _name, _code, first, last, phone in SUBJECTS:
             self.teachers[key] = User.objects.create_user(
-                email=None, password=TEACHER_PASSWORD, tenant=t, phone=phone,
+                email=None, tenant=t, phone=phone,
+                password=self.credentials.password_for("TEACHER", phone),
                 role=User.Role.TEACHER, first_name=first, last_name=last,
             )
         self.parents = []
         for i, (first, last) in enumerate(PARENT_NAMES, start=1):
             self.parents.append(
                 User.objects.create_user(
-                    email=None, password=PARENT_PASSWORD, tenant=t,
+                    email=None, tenant=t,
+                    password=self.credentials.password_for(
+                        "PARENT", f"010055502{i:02d}"
+                    ),
                     phone=f"010055502{i:02d}", role=User.Role.PARENT,
                     first_name=first, last_name=last,
                 )
@@ -448,7 +490,10 @@ class Command(BaseCommand):
             parent = self.parents[i // 2]
             self.students.append(
                 User.objects.create_user(
-                    email=None, password=STUDENT_PASSWORD, tenant=t,
+                    email=None, tenant=t,
+                    password=self.credentials.password_for(
+                        "STUDENT", f"NOOR-{1001 + i}"
+                    ),
                     role=User.Role.STUDENT, first_name=first, last_name=last,
                     student_code=f"NOOR-{1001 + i}",
                     parent_name=f"{parent.first_name} {parent.last_name}",
@@ -1218,7 +1263,7 @@ class Command(BaseCommand):
             )
 
     # ------------------------------------------------------------------
-    def _print_summary(self, tenant):
+    def _print_summary(self, tenant, credentials=None):
         counts = {
             "users": User.objects.filter(tenant=tenant).count(),
             "teachers": User.objects.filter(tenant=tenant, role="TEACHER").count(),
@@ -1242,9 +1287,17 @@ class Command(BaseCommand):
         }
         self.stdout.write(self.style.SUCCESS(f"✅ {tenant.name} (slug={tenant.slug})"))
         self.stdout.write("Counts: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
-        self.stdout.write("Demo credentials:")
-        self.stdout.write(f"  Owner   (email): {OWNER_EMAIL} / {OWNER_PASSWORD}")
-        self.stdout.write(f"  Admin   (phone): {ADMIN_PHONE} / {ADMIN_PASSWORD}")
-        self.stdout.write(f"  Teacher (phone): {HERO_TEACHER_PHONE} / {TEACHER_PASSWORD} (رياضيات)")
-        self.stdout.write(f"  Student (code) : {HERO_STUDENT_CODE} / {STUDENT_PASSWORD} (يوسف إبراهيم)")
-        self.stdout.write(f"  Parent  (phone): {HERO_PARENT_PHONE} / {PARENT_PASSWORD}")
+        if credentials is not None and credentials.issued_any:
+            self.stdout.write(
+                "Hero logins: "
+                f"owner={OWNER_EMAIL}, admin={ADMIN_PHONE}, "
+                f"teacher={HERO_TEACHER_PHONE}, student={HERO_STUDENT_CODE}, "
+                f"parent={HERO_PARENT_PHONE} (passwords below, once)."
+            )
+            credentials.print_once(self.stdout)
+        else:
+            self.stdout.write(
+                "No credentials printed: existing passwords are unchanged "
+                "and not recoverable. Use --rotate-passwords to issue "
+                "fresh ones."
+            )

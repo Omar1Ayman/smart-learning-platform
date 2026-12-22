@@ -85,6 +85,37 @@ Administrators do not set or send users' passwords. New accounts receive a
 single-use, three-day email invitation to choose their own password; if the
 invitation cannot be delivered, account creation is rolled back.
 
+Demo seed commands (`seed_demo_school`, `seed_demo_data`,
+`reset_and_seed`) are the one exception to invitation-based provisioning,
+and are guarded accordingly (`apps/common/seed_guard.py`, tested in
+`backend/tests/test_seed_guard.py`): no fixed demo passwords exist in code
+or docs; each seeded account gets a unique random password printed once
+to the operator after commit (or an operator-supplied
+`SMART_DEMO_SEED_<ROLE>_PASSWORD`, never echoed). With `DEBUG=False` a
+seed refuses to run — before any database write, including creation of
+the `reset_and_seed` platform superuser — unless both the
+`--allow-demo-seed` flag and `SMART_ALLOW_DEMO_SEED=I_UNDERSTAND_THIS_CREATES_DEMO_ACCOUNTS`
+are present; destructive variants additionally require `--confirm`, and
+the legacy `ALLOW_DEMO_SEED=1` is not accepted. Idempotent re-runs print
+no credentials and change no passwords; `--rotate-passwords` is the
+explicit rotation path and revokes the accounts' sessions. Demo seeds
+must only ever run against a disposable demo database, and the opt-in
+environment variable must be unset immediately afterwards.
+
+Two-factor authentication (TOTP) is **mandatory for the platform admin
+and tenant OWNERs** (`apps/common/two_factor_enforcement.py`). Rollout
+is staged so nobody is locked out on deploy: `TWO_FACTOR_ENFORCEMENT`
+defaults to `grace` (required users are warned via the login/`me`
+payloads and a frontend banner, nothing is blocked). The operator
+starts blocking either by setting `TWO_FACTOR_ENFORCEMENT=enforce` or
+by setting `TWO_FACTOR_ENFORCE_AFTER` to an ISO deadline, after which
+enforcement switches on automatically. In enforce mode, a required
+user who has not enrolled is refused (403, code
+`two_factor_required`) on every authenticated endpoint except 2FA
+setup/enable, `me`, logout, and change-password; mandated accounts
+also cannot disable 2FA while the policy is on. Other roles are
+unaffected.
+
 ## 4. Error handling
 
 `apps/common/exceptions.py` wraps every DRF error response into a

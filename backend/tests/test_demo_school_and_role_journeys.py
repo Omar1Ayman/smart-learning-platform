@@ -4,9 +4,19 @@ The seeded «مدارس النور الأهلية» tenant is the world; each ro
 in with its real identifier (owner email / admin+teacher+parent
 phone / student code) and performs the CRUD flows of its day.
 Also covers seed idempotency/refresh safety and TEST-tenant cleanup.
+
+No demo password is hard-coded here: the seed generates a unique random
+password per account and prints it once; ``seed()`` parses those
+``SEED_CREDENTIAL`` lines (exactly like an operator would capture them).
+Test settings run DEBUG=False, so seeding uses the documented double
+opt-in (flag + environment confirmation).
 """
 
+import os
+import re
+import secrets
 from io import StringIO
+from unittest import mock
 
 import pytest
 from django.core.management import call_command
@@ -14,27 +24,46 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.assessments.models import Assessment
+from apps.common.seed_guard import DEMO_SEED_ENV_VALUE, DEMO_SEED_ENV_VAR
 from apps.exam_engine.models import ExamAttempt
 from apps.questions.models import Question
 from apps.tenants.models import DemoRequest, Tenant
 
 pytestmark = pytest.mark.django_db
 
-CREDS = {
-    "owner": ("owner@demo-noor.school", "NoorOwner#2026"),
-    "admin": ("01005550101", "NoorAdmin#2026"),
-    "teacher": ("01005550111", "NoorTeach#2026"),  # math
-    "physics": ("01005550112", "NoorTeach#2026"),
-    "student": ("NOOR-1001", "NoorStudy#2026"),
-    "student2": ("NOOR-1008", "NoorStudy#2026"),  # 1ث-ب, physics not started
-    "parent": ("01005550201", "NoorParent#2026"),
+# identifier -> journey role name
+_IDENTIFIERS = {
+    "owner@demo-noor.school": "owner",
+    "01005550101": "admin",
+    "01005550111": "teacher",  # math
+    "01005550112": "physics",
+    "NOOR-1001": "student",
+    "NOOR-1008": "student2",  # 1ث-ب, physics not started
+    "01005550201": "parent",
 }
+CREDS = {}  # role -> (identifier, password), filled from seed output
+
+_CREDENTIAL_RE = re.compile(
+    r"^SEED_CREDENTIAL role=\S+ identifier=(\S+) password=(\S+)$", re.M
+)
 
 
 def seed(**kwargs):
     out = StringIO()
-    call_command("seed_demo_school", confirm=True, stdout=out, **kwargs)
-    return out.getvalue()
+    with mock.patch.dict(os.environ, {DEMO_SEED_ENV_VAR: DEMO_SEED_ENV_VALUE}):
+        call_command(
+            "seed_demo_school",
+            allow_demo_seed=True,
+            confirm=True,  # required for --refresh with DEBUG=False
+            stdout=out,
+            **kwargs,
+        )
+    output = out.getvalue()
+    for identifier, password in _CREDENTIAL_RE.findall(output):
+        role = _IDENTIFIERS.get(identifier)
+        if role:
+            CREDS[role] = (identifier, password)
+    return output
 
 
 def login(role):
@@ -81,16 +110,19 @@ def test_seed_contents_and_idempotency(demo):
     assert {"PUBLISHED", "CLOSED", "DRAFT"} <= statuses
     attempts = set(ExamAttempt.objects.filter(tenant=demo).values_list("status", flat=True))
     assert {"GRADED", "SUBMITTED", "IN_PROGRESS"} <= attempts
-    # Re-run: no duplicates.
-    seed()
+    # Re-run: no duplicates, no credentials re-printed, and the
+    # originally issued passwords still work.
+    rerun_output = seed()
+    assert "SEED_CREDENTIAL" not in rerun_output
     assert User.objects.filter(tenant=demo).count() == 82
+    login("owner")
     assert Tenant.objects.filter(slug="demo-noor").count() == 1
 
 
 def test_seed_refresh_only_touches_demo_tenant(demo):
     other = Tenant.objects.create(name="مدرسة حقيقية", slug="real-school", status="ACTIVE")
     owner = User.objects.create_user(
-        email="real@example.test", password="RealPass#2026", tenant=other, role="OWNER"
+        email="real@example.test", password=secrets.token_urlsafe(24), tenant=other, role="OWNER"
     )
     seed(refresh=True)
     assert Tenant.objects.filter(pk=other.pk).exists()
@@ -400,11 +432,11 @@ def test_parent_journey(demo):
 
 def test_cleanup_test_tenants_safety(demo):
     test_tenant = Tenant.objects.create(name="TEST-EXAM-A", slug="test-exam-a", status="ACTIVE")
-    User.objects.create_user(email="t@example.test", password="TestPass#2026",
+    User.objects.create_user(email="t@example.test", password=secrets.token_urlsafe(24),
                              tenant=test_tenant, role="OWNER")
     real = Tenant.objects.create(name="مدرسة النور الحقيقية", slug="real-noor", status="ACTIVE")
     sneaky = Tenant.objects.create(name="TEST-OMAR", slug="test-omar", status="ACTIVE")
-    User.objects.create_user(email="oa10003000@gmail.com", password="Whatever#2026",
+    User.objects.create_user(email="oa10003000@gmail.com", password=secrets.token_urlsafe(24),
                              tenant=sneaky, role="OWNER")
     DemoRequest.objects.create(school_name="TEST طلب تجريبي", contact_name="x",
                                email="x@example.test", phone="0100")

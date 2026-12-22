@@ -107,6 +107,34 @@ This returns an access token immediately and sets the refresh cookie — log
 in at `/login` on the frontend with the same credentials, or use the
 response directly against the API.
 
+### Optional: demo seed data (local / disposable demo DB only)
+
+For sales demos and QA there are three seed commands —
+`seed_demo_school` (the rich «مدارس النور الأهلية» tenant),
+`seed_demo_data`, and `reset_and_seed` (two schools plus a platform
+admin). They create login-capable accounts, so treat them as privileged
+provisioning:
+
+- **Never run them against a production database with real schools.**
+  With `DEBUG=False` they refuse to run unless BOTH opt-ins are present:
+  the `--allow-demo-seed` flag and the environment variable
+  `SMART_ALLOW_DEMO_SEED=I_UNDERSTAND_THIS_CREATES_DEMO_ACCOUNTS` (destructive
+  `--wipe`/`--force`/`--refresh` variants also need `--confirm`). Unset
+  the variable again immediately after seeding.
+- There are **no fixed demo passwords** in the code or docs. Each created
+  account gets a unique random password, printed exactly once in the
+  command output (`SEED_CREDENTIAL ...` lines) after the seed commits —
+  capture them into a password manager and treat the terminal/log output
+  as sensitive. Alternatively set `SMART_DEMO_SEED_<ROLE>_PASSWORD`
+  (roles: `PLATFORM_ADMIN`, `OWNER`, `ADMIN`, `TEACHER`, `STUDENT`,
+  `PARENT`; min. 16 chars, distinct per role) for the seed invocation
+  only; environment-supplied passwords are never echoed.
+- Re-running a seed is idempotent: it changes no passwords and prints no
+  credentials (previously issued passwords keep working but are not
+  recoverable). Use `--rotate-passwords` to explicitly issue fresh
+  passwords for an existing demo tenant (this also revokes its sessions),
+  or `--refresh`/`--force` to rebuild it.
+
 ## Contributing / continuing this build
 
 This project is being built phase by phase (see the roadmap in

@@ -231,8 +231,14 @@ def test_apply_duplicate_rejected():
     assert anon.post(url, payload, format="json").status_code == 201
 
 
-def test_demo_seed_announcements_content_notifications():
-    call_command("seed_demo_school", confirm=True, stdout=StringIO())
+def test_demo_seed_announcements_content_notifications(monkeypatch):
+    # Test settings run DEBUG=False: use the seed double opt-in.
+    from apps.common.seed_guard import DEMO_SEED_ENV_VALUE, DEMO_SEED_ENV_VAR
+
+    monkeypatch.setenv(DEMO_SEED_ENV_VAR, DEMO_SEED_ENV_VALUE)
+    call_command(
+        "seed_demo_school", allow_demo_seed=True, confirm=True, stdout=StringIO()
+    )
     demo = Tenant.objects.get(slug="demo-noor")
     for a in Announcement.objects.filter(tenant=demo):
         roles = set(a.recipients.values_list("user__role", flat=True))
