@@ -41,8 +41,8 @@ export function DashboardPreview() {
           <p className="font-display text-lg font-extrabold text-ink sm:text-xl">لوحة التحكم · مدرستك في نظرة</p>
           <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-extrabold text-violet-700 dark:bg-violet-500/15 dark:text-violet-200">معاينة توضيحية</span>
         </div>
-        <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_20px_40px_-24px_rgba(30,64,175,.45)] sm:grid-cols-[9rem_minmax(0,1fr)]">
-          <nav className="space-y-1 bg-[#11184d] p-2.5 text-[11px] font-bold leading-5 text-white/80 sm:p-4 sm:text-sm" aria-hidden="true">
+        <div className="grid grid-cols-1 overflow-hidden rounded-2xl sm:grid-cols-[9rem_minmax(0,1fr)] border border-line bg-paper shadow-[0_20px_40px_-24px_rgba(30,64,175,.45)]">
+          <nav className="hidden space-y-1 bg-[#11184d] sm:block p-2.5 text-[11px] font-bold leading-5 text-white/80 sm:p-4 sm:text-sm" aria-hidden="true">
             <p className="rounded-lg bg-gradient-to-l from-blue-600 to-violet-600 px-2 py-1.5 text-white">الرئيسية</p>
             {["الطلاب", "الحضور", "الامتحانات", "الرسوم", "الإعلانات", "التقارير"].map((x) => <p key={x} className="px-2 py-1">{x}</p>)}
           </nav>
@@ -61,10 +61,10 @@ export function DashboardPreview() {
                 </span>
               ))}
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div className="mt-4 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-3 sm:gap-4">
               {kpis.map((c) => (
-                <div key={c.label} className="min-w-0 rounded-2xl border border-line bg-paper-elevated p-3 shadow-sm sm:p-4">
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${c.tone}`}><c.icon size={18} /></span>
+                <div key={c.label} className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-paper-elevated p-3 shadow-sm min-[480px]:block sm:p-4">
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${c.tone}`}><c.icon size={18} /></span><span className="min-w-0">
                   <p className="mt-2 text-[11px] font-extrabold leading-4 text-ink-700 sm:text-sm">{c.label}</p>
                   <p className="mt-1.5 font-display text-sm font-extrabold leading-5 text-ink sm:text-lg">{c.value}</p>
                   <p className="mt-0.5 text-[11px] leading-4 text-ink-500 sm:text-xs">{c.detail}</p>
