@@ -797,6 +797,28 @@ class AdmissionDetailView(TenantContextMixin, APIView):
             return Response({"detail": "تم تحويل هذا الطلب بالفعل.", **_adm_row(a)}, status=400)
         if a.status != AdmissionApplication.Status.ACCEPTED:
             return Response({"detail": "اقبل الطلب أولًا قبل تحويله لطالب."}, status=400)
+        # Pentest A1/S2: plan student limit + duplicate guard, serialized
+        # on the tenant row so concurrent converts cannot both pass.
+        Tenant.objects.select_for_update().get(pk=request.tenant.pk)
+        from apps.accounts.guardians import find_duplicate_student
+        from apps.billing.services import require_within_limit
+        _parts = a.student_name.split(" ", 1)
+        if find_duplicate_student(
+            request.tenant,
+            first_name=_parts[0],
+            last_name=_parts[1] if len(_parts) > 1 else "",
+            parent_phone=a.guardian_phone,
+            parent_email=a.guardian_email,
+        ):
+            return Response(
+                {"detail": "يوجد طالب مسجل بالفعل بنفس الاسم وبيانات ولي الأمر."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        require_within_limit(
+            request.tenant,
+            "max_students",
+            User.objects.for_tenant(request.tenant).filter(role=User.Role.STUDENT).count(),
+        )
         group = a.desired_group
         if group is not None:
             if a.desired_grade_id and group.grade_id != a.desired_grade_id:
@@ -804,6 +826,7 @@ class AdmissionDetailView(TenantContextMixin, APIView):
                     {"detail": "المجموعة المختارة لا تنتمي إلى الصف المطلوب."}, status=400
                 )
             if group.capacity:
+                Group.objects.select_for_update().get(pk=group.pk)
                 active = Enrollment.objects.for_tenant(request.tenant).filter(
                     group=group, status=Enrollment.Status.ACTIVE
                 ).count()
@@ -930,7 +953,12 @@ class AIAssistantView(TenantContextMixin, APIView):
             "jobs": [_ai_row(j) for j in qs[:50]],
         })
 
+    @transaction.atomic
     def post(self, request):
+        Tenant.objects.select_for_update().get(pk=request.tenant.pk)
+        from apps.tenants.permissions import user_can
+        if request.user.role == "TEACHER" and not user_can(request.user, "teachers_can_create_questions"):
+            return Response({"detail": "إنشاء الأسئلة غير مسموح لك حسب إعدادات المؤسسة."}, status=403)
         if _ai_used(request.tenant) >= _ai_limit(request.tenant):
             return Response(
                 {"detail": "بلغت المدرسة حد الاستخدام الشهري لمساعد الذكاء الاصطناعي."},
@@ -1028,6 +1056,9 @@ class AIReviewView(TenantContextMixin, APIView):
             return Response(_ai_row(job))
         if action != "approve":
             return Response({"detail": "إجراء غير صالح."}, status=400)
+        from apps.tenants.permissions import user_can
+        if request.user.role == "TEACHER" and not user_can(request.user, "teachers_can_create_questions"):
+            return Response({"detail": "إنشاء الأسئلة غير مسموح لك حسب إعدادات المؤسسة."}, status=403)
         bank = get_object_or_404(
             QuestionBank.objects.for_tenant(request.tenant), pk=request.data.get("bank_id")
         )

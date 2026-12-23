@@ -409,3 +409,32 @@ def assign_plan(
         )
 
     return sub
+
+
+def require_storage_within_limit(tenant, incoming_bytes: int) -> None:
+    """Pentest S1: max_storage_mb was displayed, never enforced."""
+    limit_mb = get_limit(tenant, "max_storage_mb")
+    if limit_mb is None or not incoming_bytes:
+        return
+    from apps.content.models import Content
+
+    total = 0
+    for c in Content.objects.for_tenant(tenant).filter(file__isnull=False).exclude(file="").only("file"):
+        try:
+            total += c.file.size
+        except (FileNotFoundError, OSError):
+            pass
+    if total + incoming_bytes > limit_mb * 1024 * 1024:
+        raise LimitReached(
+            f"وصلت للحد الأقصى للتخزين في باقتك الحالية ({limit_mb} ميجابايت). قم بالترقية لإضافة المزيد."
+        )
+
+
+def require_assessment_within_limit(tenant) -> None:
+    """Pentest S1: max_assessments_per_month was never enforced."""
+    from apps.assessments.models import Assessment
+
+    now = timezone.now()
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    current = Assessment.objects.for_tenant(tenant).filter(created_at__gte=month_start).count()
+    require_within_limit(tenant, "max_assessments_per_month", current)

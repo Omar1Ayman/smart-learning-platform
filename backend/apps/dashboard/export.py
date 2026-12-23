@@ -9,12 +9,12 @@ from openpyxl.utils import get_column_letter
 from .risk import at_risk_students
 from .services import admin_reports
 
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "|", "%")
 
 
 def _cell(v):
     """Neutralise spreadsheet formula injection in user-controlled text."""
-    if isinstance(v, str) and v and v[0] in _FORMULA_PREFIXES:
+    if isinstance(v, str) and v.lstrip(" \t\r\n")[:1] in _FORMULA_PREFIXES:
         return "'" + v
     return v
 

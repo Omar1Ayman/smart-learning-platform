@@ -568,7 +568,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
                 {"token": "رابط إعادة التعيين غير صالح أو منتهي الصلاحية."}
             )
 
-        if not default_token_generator.check_token(user, attrs["token"]):
+        if not user.is_active or not default_token_generator.check_token(user, attrs["token"]):
             raise serializers.ValidationError(
                 {"token": "رابط إعادة التعيين غير صالح أو منتهي الصلاحية."}
             )

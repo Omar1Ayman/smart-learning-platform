@@ -17,7 +17,7 @@ def _setup_2fa(client):
 
 def _enable_2fa(client, secret):
     code = pyotp.totp.TOTP(secret).now()
-    r = client.post("/api/v1/auth/2fa/enable/", {"code": code}, format="json")
+    r = client.post("/api/v1/auth/2fa/enable/", {"code": code, "password": DEFAULT_TEST_PASSWORD}, format="json")
     assert r.status_code == 200, r.data
 
 
@@ -53,7 +53,7 @@ def test_enable_requires_valid_code(api_client):
     data = _setup_2fa(client)
 
     # Wrong code
-    r = client.post("/api/v1/auth/2fa/enable/", {"code": "000000"}, format="json")
+    r = client.post("/api/v1/auth/2fa/enable/", {"code": "000000", "password": DEFAULT_TEST_PASSWORD}, format="json")
     assert r.status_code == 400
 
     # Correct code

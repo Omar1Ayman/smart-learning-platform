@@ -46,7 +46,7 @@ export function SecuritySettings({
   });
 
   const enableMutation = useMutation({
-    mutationFn: () => enableTwoFactor(enableCode),
+    mutationFn: () => enableTwoFactor(enableCode, setupPassword),
     onSuccess: async () => {
       toastSuccess("تم تفعيل المصادقة الثنائية");
       setSetup(null); setEnableCode("");

@@ -110,9 +110,15 @@ class TenantSettingsSerializer(StrictSerializer):
 
     def update(self, instance, validated_data):
         current = instance.get_settings()
+        raw = self.initial_data if isinstance(self.initial_data, dict) else {}
         for section, values in validated_data.items():
             if section not in current:
                 current[section] = {}
+            # Pentest C11: nested serializer defaults must not reset
+            # sibling toggles omitted from a partial PATCH.
+            submitted = raw.get(section)
+            if isinstance(submitted, dict):
+                values = {k: v for k, v in values.items() if k in submitted}
             current[section].update(values)
 
         instance.settings = current

@@ -528,6 +528,40 @@ class AttemptViewSet(TenantScopedViewSet):
                 )
                 continue
 
+            # Pentest E2: bulk must enforce the same per-question scope
+            # and finalize authority as the single-grade endpoints.
+            if request.user.role == "TEACHER":
+                attempt_obj = (
+                    self.get_queryset()
+                    .select_related("assessment")
+                    .filter(id=attempt_id)
+                    .first()
+                )
+                if attempt_obj is None:
+                    continue
+                if finalize:
+                    try:
+                        self._ensure_staff_can_manage_attempt(attempt_obj)
+                    except PermissionDenied:
+                        results.append({"attempt_id": str(attempt_id), "error": "إنهاء التصحيح متاح لصاحب الامتحان أو الإدارة فقط."})
+                        continue
+                if attempt_obj.assessment.created_by_id != request.user.id:
+                    denied = False
+                    for g in grades if isinstance(grades, list) else []:
+                        qid = g.get("question") or g.get("question_id") if isinstance(g, dict) else None
+                        question = (
+                            Question.objects.for_tenant(request.tenant)
+                            .select_related("bank")
+                            .filter(id=qid)
+                            .first()
+                        ) if qid else None
+                        if question is None or not self._teacher_can_grade_question(request.user, question):
+                            denied = True
+                            break
+                    if denied:
+                        results.append({"attempt_id": str(attempt_id), "error": "لا يمكنك تصحيح سؤال خارج نطاق موادك."})
+                        continue
+
             results.append(
                 bulk_grade_and_finalize(
                     attempt_id=attempt_id,

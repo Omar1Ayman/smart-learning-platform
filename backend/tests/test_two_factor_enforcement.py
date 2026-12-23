@@ -42,7 +42,7 @@ def _enroll(client):
     setup = client.post(SETUP_URL, {"password": DEFAULT_TEST_PASSWORD}, format="json")
     assert setup.status_code == 200, setup.data
     code = pyotp.totp.TOTP(setup.data["secret"]).now()
-    enable = client.post(ENABLE_URL, {"code": code}, format="json")
+    enable = client.post(ENABLE_URL, {"code": code, "password": DEFAULT_TEST_PASSWORD}, format="json")
     assert enable.status_code == 200, enable.data
 
 
@@ -228,7 +228,7 @@ def test_mandated_owner_cannot_disable_2fa(api_client):
     setup = client.post(SETUP_URL, {"password": DEFAULT_TEST_PASSWORD}, format="json")
     secret = setup.data["secret"]
     code = pyotp.totp.TOTP(secret).now()
-    assert client.post(ENABLE_URL, {"code": code}, format="json").status_code == 200
+    assert client.post(ENABLE_URL, {"code": code, "password": DEFAULT_TEST_PASSWORD}, format="json").status_code == 200
 
     resp = client.post(
         "/api/v1/auth/2fa/disable/",

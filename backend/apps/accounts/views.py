@@ -123,6 +123,9 @@ class TenantTokenObtainPairView(TokenObtainPairView):
     throttle_scope = "login"
 
     def post(self, request, *args, **kwargs):
+        origin = request.headers.get("Origin")
+        if origin and origin not in settings.CORS_ALLOWED_ORIGINS:
+            raise PermissionDenied("طلب من مصدر غير موثوق.")
         serializer = self.get_serializer(data=request.data)
         try:
             serializer.is_valid(raise_exception=True)
@@ -284,16 +287,22 @@ class LogoutView(APIView):
                 parsed.blacklist()
             except TokenError:
                 pass
+        from apps.common.access_revocation import revoke_access_jti
+        revoke_access_jti(getattr(request.auth, 'get', lambda k: None)('jti') if request.auth else None)
         log_action(
             actor=request.user,
             tenant=getattr(request, "tenant", None),
             action="user.logged_out",
         )
         response = Response(status=status.HTTP_204_NO_CONTENT)
-        response.delete_cookie(
+        response.set_cookie(
             settings.REFRESH_TOKEN_COOKIE_NAME,
+            "",
+            max_age=0,
             path=settings.REFRESH_TOKEN_COOKIE_PATH,
             samesite=settings.REFRESH_TOKEN_COOKIE_SAMESITE,
+            secure=not settings.DEBUG,
+            httponly=True,
         )
         return response
 
@@ -830,6 +839,8 @@ class TwoFactorEnableView(APIView):
 
     def post(self, request):
         user = request.user
+        if not user.check_password(str(request.data.get("password") or "")):
+            return Response({"error": {"status": 400, "detail": "كلمة المرور غير صحيحة."}}, status=status.HTTP_400_BAD_REQUEST)
         if user.two_factor_enabled:
             return Response(
                 {
@@ -853,7 +864,8 @@ class TwoFactorEnableView(APIView):
 
         serializer = TwoFactorCodeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
+        # Enable needs the TOTP code itself; setup (secret disclosure)
+        # is password-gated, so a stolen access token cannot enroll.
         if not verify_totp_code(user.two_factor_secret, serializer.validated_data["code"]):
             return Response(
                 {
@@ -950,6 +962,9 @@ class TwoFactorLoginView(APIView):
     throttle_scope = "twofa_verify"
 
     def post(self, request):
+        origin = request.headers.get("Origin")
+        if origin and origin not in settings.CORS_ALLOWED_ORIGINS:
+            raise PermissionDenied("طلب من مصدر غير موثوق.")
         serializer = TwoFactorLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -972,6 +987,10 @@ class TwoFactorLoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+        from django.core.cache import cache as _cache
+        _fail_key = f"twofa-failures:{user.id}"
+        if int(_cache.get(_fail_key, 0) or 0) >= 10:
+            return Response({"error": {"status": 429, "detail": "محاولات كثيرة. انتظر ساعة ثم حاول مجددًا."}}, status=status.HTTP_429_TOO_MANY_REQUESTS)
         code = serializer.validated_data["code"].strip()
 
         is_totp = len(code) == 6 and code.isdigit()
@@ -979,12 +998,14 @@ class TwoFactorLoginView(APIView):
             if not verify_totp_code(
                 user.two_factor_secret, code, user_id=user.id, consume=True
             ):
+                _cache.add(_fail_key, 1, 3600) or _cache.incr(_fail_key)
                 return Response(
                     {"error": {"status": 400, "detail": "رمز غير صالح."}},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         else:
             if not verify_recovery_code(user, code):
+                _cache.add(_fail_key, 1, 3600) or _cache.incr(_fail_key)
                 return Response(
                     {
                         "error": {
@@ -998,6 +1019,7 @@ class TwoFactorLoginView(APIView):
         # Single-use: a captured twofa_token must not mint a second
         # session. Atomic consume after the code checks out, so a typo
         # does not burn the token but a replayed success cannot pass.
+        _cache.delete(_fail_key)
         if not consume_twofa_token(serializer.validated_data["twofa_token"]):
             return Response(
                 {"error": {"status": 401, "detail": "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى."}},
@@ -1145,6 +1167,8 @@ class ChangePasswordView(APIView):
             except TokenError:
                 pass
 
+        from apps.common.access_revocation import revoke_all_access_tokens
+        revoke_all_access_tokens(request.user)
         count = revoke_all_sessions(request.user, except_jti=keep_jti, reason="password_changed")
 
         log_action(

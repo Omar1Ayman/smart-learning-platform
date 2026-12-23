@@ -221,6 +221,11 @@ def save_answer(attempt, question_id, chosen_option_id=None, text_answer=""):
     to EXPIRED here with no grading, so the student lost every answer.
     Now we auto-finalize (grading what's saved) before raising.
     """
+    if attempt.status == ExamAttempt.Status.IN_PROGRESS and attempt.is_expired():
+        _finalize_expired_attempt(attempt)
+        raise ValidationError("انتهى وقت الامتحان. تم تسليم المحاولة تلقائيًا.")
+    with transaction.atomic():
+        attempt = ExamAttempt.objects.select_for_update().get(pk=attempt.pk)
     if attempt.status == ExamAttempt.Status.EXPIRED:
         # Already closed by a previous expiry path.
         raise ValidationError("انتهى وقت الامتحان.")
@@ -231,8 +236,7 @@ def save_answer(attempt, question_id, chosen_option_id=None, text_answer=""):
     if attempt.is_expired():
         # Timer has passed but the attempt is still IN_PROGRESS. Auto-grade
         # before telling the client it's over, so nothing is lost.
-        _finalize_expired_attempt(attempt)
-        raise ValidationError("انتهى وقت الامتحان. تم تسليم المحاولة تلقائيًا.")
+            raise ValidationError("انتهى وقت الامتحان.")
 
     question_id = str(question_id)
     if question_id not in (attempt.question_order or []):
@@ -324,8 +328,15 @@ def submit_attempt(attempt, expired_notification=False):
 
     now = timezone.now()
 
-    # Grading phase — atomic.
+    # Grading phase — atomic, attempt row locked so a concurrent
+    # save_answer cannot land after grading (pentest E1).
     with transaction.atomic():
+        attempt = ExamAttempt.objects.select_for_update().get(pk=attempt.pk)
+        if attempt.status not in (
+            ExamAttempt.Status.IN_PROGRESS,
+            ExamAttempt.Status.EXPIRED,
+        ):
+            raise ValidationError("لا يمكن تسليم محاولة ليست قيد التنفيذ.")
         links = {
             str(link.question_id): link
             for link in AssessmentQuestion.objects.filter(

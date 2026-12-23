@@ -302,7 +302,7 @@ def import_questions(tenant, analysis: list[RowAnalysis], author) -> dict:
     require_review = policy.get("require_review", True)
     owners_can_self_approve = policy.get("owners_can_self_approve", True)
     auto_approve = not require_review or (
-        author.role in (User.Role.OWNER, User.Role.ADMIN) and owners_can_self_approve
+        author.role == User.Role.OWNER and owners_can_self_approve
     )
 
     created_questions = 0

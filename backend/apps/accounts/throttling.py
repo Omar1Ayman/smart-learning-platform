@@ -74,11 +74,9 @@ class LoginIdentifierThrottle(IdentifierRateThrottle):
         self.key = self.get_cache_key(request, view)
         if self.key is None:
             return True
-        self.history = self.cache.get(self.key, [])
-        self.now = self.timer()
-        while self.history and self.history[-1] <= self.now - self.duration:
-            self.history.pop()
-        return len(self.history) < self.num_requests
+        # Atomic counter (DB cache incr) — parallel bursts cannot all
+        # peek an empty history before failures land.
+        return int(self.cache.get(self.key + ":count", 0) or 0) < self.num_requests
 
     @classmethod
     def record_failure(cls, request):
@@ -86,14 +84,13 @@ class LoginIdentifierThrottle(IdentifierRateThrottle):
         key = throttle.get_cache_key(request, None)
         if key is None or throttle.rate is None:
             return
-        now = throttle.timer()
-        history = [
-            ts
-            for ts in throttle.cache.get(key, [])
-            if ts > now - throttle.duration
-        ]
-        history.insert(0, now)
-        throttle.cache.set(key, history, throttle.duration)
+        counter = key + ":count"
+        if throttle.cache.add(counter, 1, throttle.duration):
+            return
+        try:
+            throttle.cache.incr(counter)
+        except ValueError:
+            throttle.cache.add(counter, 1, throttle.duration)
 
 
 class PasswordResetIdentifierThrottle(IdentifierRateThrottle):

@@ -175,6 +175,9 @@ class ContentViewSet(YearAwareViewSet):
         ):
             raise PermissionDenied("إضافة المحتوى غير مسموحة لك حسب إعدادات المؤسسة.")
         self._check_teacher_publish(serializer.validated_data)
+        from apps.billing.services import require_storage_within_limit
+        _f = serializer.validated_data.get("file")
+        require_storage_within_limit(self.request.tenant, getattr(_f, "size", 0) or 0)
         super().perform_create(serializer)
         log_action(
             actor=self.request.user,
@@ -189,6 +192,10 @@ class ContentViewSet(YearAwareViewSet):
         if not self._can_edit(serializer.instance):
             raise PermissionDenied("لا يمكنك تعديل محتوى أنشأه شخص آخر.")
         self._check_teacher_publish(serializer.validated_data, serializer.instance)
+        from apps.billing.services import require_storage_within_limit
+        _f = serializer.validated_data.get("file")
+        if _f:
+            require_storage_within_limit(self.request.tenant, getattr(_f, "size", 0) or 0)
         super().perform_update(serializer)
         log_action(
             actor=self.request.user,

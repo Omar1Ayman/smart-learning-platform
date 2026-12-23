@@ -230,7 +230,13 @@ class ContentSerializer(TenantScopedModelSerializer):
     def create(self, validated_data):
         request = self.context["request"]
         if "is_published" not in self.initial_data:
-            validated_data["is_published"] = True
+            # Pentest C3: omission must not publish for a teacher who
+            # lacks direct-publish right.
+            from apps.tenants.permissions import user_can
+            validated_data["is_published"] = not (
+                request.user.role == "TEACHER"
+                and not user_can(request.user, "teachers_can_publish_content_directly")
+            )
         uploaded_file = validated_data.get("file")
         if uploaded_file:
             validated_data["original_filename"] = uploaded_file.name

@@ -220,6 +220,9 @@ class ChargesView(TenantContextMixin, APIView):
             for i in ids
         ]
         FeeCharge.objects.bulk_create(charges)
+        log_action(actor=request.user, tenant=t, action="fee_charge.created", obj=charges[0],
+                   metadata={"count": len(charges), "title": d["title"], "amount": str(d["amount"]),
+                             "discount_amount": str(d["discount_amount"])})
         from apps.notifications.services import notify_many
 
         students = list(User.objects.filter(tenant=t, id__in=ids, is_active=True))
@@ -263,6 +266,19 @@ class PaymentView(TenantContextMixin, APIView):
                 {"detail": "هذه الفاتورة ملغاة، فلا يمكن تسجيل دفعة عليها."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        # Pentest F1: replay protection via Idempotency-Key header or a
+        # non-empty reference — same charge+key returns the original receipt.
+        idem = (request.headers.get("Idempotency-Key") or "").strip()[:80]
+        ref = d["reference"] or (f"idem:{idem}" if idem else "")
+        if ref:
+            existing = FeePayment.objects.filter(tenant=request.tenant, charge=charge, reference=ref).first()
+            if existing:
+                return Response(
+                    {"remaining": str(charge.net_amount - charge.paid_total()),
+                     "receipt_number": existing.receipt_number,
+                     "invoice_number": charge.invoice_number, "duplicate": True},
+                    status=status.HTTP_200_OK,
+                )
         remaining = charge.net_amount - charge.paid_total()
         if d["amount"] > remaining:
             return Response(
@@ -277,8 +293,11 @@ class PaymentView(TenantContextMixin, APIView):
         payment = FeePayment.objects.create(
             tenant=request.tenant, charge=charge, amount=d["amount"],
             paid_on=d.get("paid_on") or timezone.localdate(), method=d["method"],
-            reference=d["reference"], recorded_by=request.user,
+            reference=ref, recorded_by=request.user,
         )  # fmt: skip
+        log_action(actor=request.user, tenant=request.tenant, action="fee_payment.recorded",
+                   obj=payment, metadata={"amount": str(d["amount"]), "method": d["method"],
+                                          "invoice_number": charge.invoice_number})
         return Response(
             {"remaining": str(remaining - d["amount"]),
              "receipt_number": payment.receipt_number,
@@ -319,6 +338,7 @@ class SummaryView(TenantContextMixin, APIView):
                 "outstanding": str(billed - collected),
                 "cancelled_count": len(cancelled),
                 "cancelled_amount": str(sum((c.net_amount for c in cancelled), Decimal("0"))),
+                "paid_on_cancelled": str(sum((c.paid for c in cancelled), Decimal("0"))),
                 "collection_rate": round(float(100 * collected / billed), 1) if billed else None,
                 "by_status": by_status,
                 "currency": tenant_currency(t),

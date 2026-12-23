@@ -79,13 +79,14 @@ MAX_IMPORT_BYTES = 10 * 1024 * 1024  # 10 MB
 # H-6: characters that Excel/Sheets interpret as formula starts. Escaping
 # by prefixing with `'` forces literal-text interpretation (OWASP CSV
 # injection recommendation).
-_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "|", "%")
 
 
 def _safe_csv_cell(v):
     """Escape a single cell against CSV injection (H-6 fix)."""
     s = _str(v)
-    if s and s[0] in _CSV_FORMULA_PREFIXES:
+    stripped = s.lstrip(" \t\r\n")
+    if stripped and stripped[0] in _CSV_FORMULA_PREFIXES:
         return "'" + s
     return s
 
@@ -225,6 +226,7 @@ def export_tenant_data(tenant) -> dict[str, bytes]:
     out["exam_attempts.csv"] = _write_csv(
         [
             "student_email",
+            "student_code",
             "assessment_title",
             "attempt_number",
             "status",

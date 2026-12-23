@@ -30,7 +30,7 @@ from apps.accounts.two_factor import (
 )
 
 from .conftest import login_as
-from .factories import TenantFactory, UserFactory
+from .factories import DEFAULT_TEST_PASSWORD, TenantFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -118,7 +118,7 @@ def test_recovery_codes_have_64_bits_of_entropy():
 
 
 def _enable_2fa(client):
-    data = client.post("/api/v1/auth/2fa/setup/").data
+    data = client.post("/api/v1/auth/2fa/setup/", {"password": DEFAULT_TEST_PASSWORD}, format="json").data
     code = pyotp.totp.TOTP(data["secret"]).now()
     r = client.post("/api/v1/auth/2fa/enable/", {"code": code}, format="json")
     assert r.status_code == 200, r.data

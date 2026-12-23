@@ -367,10 +367,8 @@ class QuestionViewSet(YearAwareViewSet):
         from apps.billing.services import require_feature
 
         self._ensure_can_create_questions()
-        if request.user.role == User.Role.ADMIN and not user_can(
-            request.user, "enable_bulk_import"
-        ):
-            raise PermissionDenied("الاستيراد الجماعي غير مسموح للمسؤول حسب إعدادات المؤسسة.")
+        if not user_can(request.user, "enable_bulk_import"):
+            raise PermissionDenied("الاستيراد الجماعي غير مسموح حسب إعدادات المؤسسة.")
         require_feature(request.tenant, "bulk_import")
 
         from .import_service import (

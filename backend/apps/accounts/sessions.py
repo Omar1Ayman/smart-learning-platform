@@ -139,6 +139,8 @@ def revoke_all_refresh_tokens(user, reason: str = "password_reset") -> int:
     password reset — exactly when the account may be compromised.
     Returns the number of sessions revoked.
     """
+    from apps.common.access_revocation import revoke_all_access_tokens
+    revoke_all_access_tokens(user)
     count = revoke_all_sessions(user, reason=reason)
     for outstanding in OutstandingToken.objects.filter(user=user):
         BlacklistedToken.objects.get_or_create(token=outstanding)

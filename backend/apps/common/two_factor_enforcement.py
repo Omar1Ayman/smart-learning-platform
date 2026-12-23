@@ -209,6 +209,10 @@ class TwoFactorEnforcingJWTAuthentication(JWTAuthentication):
         result = super().authenticate(request)
         if result is None:
             return None
+        from apps.common.access_revocation import access_token_revoked
+        from rest_framework.exceptions import AuthenticationFailed
+        if access_token_revoked(result[0], result[1]):
+            raise AuthenticationFailed('انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.')
         user, _token = result
         if should_block(user, request):
             # Dict detail survives apps.common.exceptions unwrapping as

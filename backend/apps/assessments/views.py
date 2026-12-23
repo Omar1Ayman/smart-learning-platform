@@ -100,6 +100,8 @@ class AssessmentViewSet(YearAwareViewSet):
             self.request.user, "teachers_can_create_assessments"
         ):
             raise PermissionDenied("إنشاء الامتحانات غير مسموح لك حسب إعدادات المؤسسة.")
+        from apps.billing.services import require_assessment_within_limit
+        require_assessment_within_limit(self.request.tenant)
         super().perform_create(serializer)
         log_action(
             actor=self.request.user,
@@ -600,6 +602,8 @@ class AssessmentViewSet(YearAwareViewSet):
         ):
             raise PermissionDenied("إنشاء الامتحانات غير مسموح لك حسب إعدادات المؤسسة.")
         source = self.get_object()
+        from apps.billing.services import require_assessment_within_limit
+        require_assessment_within_limit(request.tenant)
         copy = duplicate_assessment(source, actor=request.user)
 
         log_action(
@@ -700,7 +704,7 @@ class AssessmentViewSet(YearAwareViewSet):
 
         def safe_cell(value):
             text = str(value or "")
-            return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+            return "'" + text if text.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@", "\t", "\r", "|", "%") else text
 
         from apps.exam_engine.result_state import attempt_result
 

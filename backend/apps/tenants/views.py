@@ -72,7 +72,10 @@ class TenantSettingsView(TenantContextMixin, APIView):
         # The permissions section itself is OWNER-only: an admin granted
         # settings management must not grant themselves export/billing/
         # teacher-management or weaken role policies.
-        if "permissions" in (request.data or {}) and request.user.role != "OWNER":
+        _data = request.data or {}
+        _exam = _data.get("exam_policy") if hasattr(_data, "get") else None
+        _protected = {"permissions", "question_policy"} & set(_data.keys() if hasattr(_data, "keys") else [])
+        if (_protected or (isinstance(_exam, dict) and "teachers_can_self_publish" in _exam)) and request.user.role != "OWNER":
             from rest_framework.exceptions import PermissionDenied
 
             raise PermissionDenied("تعديل صلاحيات الأدوار متاح لمالك المؤسسة فقط.")

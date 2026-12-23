@@ -679,7 +679,10 @@ class CourseViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, YearAware
     def import_curriculum(self, request):
         """POST /courses/import/ — bulk import the academic structure."""
         from apps.billing.services import require_feature
+        from apps.tenants.permissions import user_can
 
+        if not user_can(request.user, "enable_bulk_import"):
+            raise PermissionDenied("الاستيراد الجماعي غير مسموح حسب إعدادات المؤسسة.")
         require_feature(request.tenant, "bulk_import")
 
         from apps.common.import_utils import MAX_IMPORT_BYTES, read_rows

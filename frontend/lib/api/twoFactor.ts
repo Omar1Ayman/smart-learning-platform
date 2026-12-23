@@ -6,8 +6,8 @@ export async function setupTwoFactor(password: string) {
   return data;
 }
 
-export async function enableTwoFactor(code: string) {
-  const { data } = await apiClient.post<{ detail: string }>("/auth/2fa/enable/", { code });
+export async function enableTwoFactor(code: string, password: string) {
+  const { data } = await apiClient.post<{ detail: string }>("/auth/2fa/enable/", { code, password });
   return data;
 }
 

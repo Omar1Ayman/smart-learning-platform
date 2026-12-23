@@ -182,7 +182,7 @@ class QuestionSerializer(TenantScopedModelSerializer):
         auto_approve = False
         if not require_review:
             auto_approve = True
-        elif author.role in (User.Role.OWNER, User.Role.ADMIN) and owners_can_self_approve:
+        elif author.role == User.Role.OWNER and owners_can_self_approve:
             auto_approve = True
 
         validated_data["created_by"] = author
