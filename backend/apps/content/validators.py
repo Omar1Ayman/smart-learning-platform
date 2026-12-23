@@ -11,7 +11,9 @@ who sets `max_file_size_mb = 5` can't upload a 100MB video even though
 the VIDEO type allows 300MB.
 """
 
+import io
 import uuid
+import zipfile
 
 from django.core.exceptions import ValidationError
 
@@ -93,6 +95,62 @@ def validate_uploaded_file(
         raise ValidationError(
             f"محتوى الملف الفعلي ({sniffed_mime}) لا يطابق امتداده. تم رفض الملف."
         )
+
+    scan_uploaded_file(uploaded_file)
+
+
+# --- Local malware scan (free, no external service) -------------------
+# Honest limits: this is signature/heuristic screening, NOT a full
+# antivirus engine. It blocks known-test signatures, executables
+# disguised as documents, Office macros, script-bearing PDFs and
+# archive bombs/executables. A real AV (ClamAV sidecar or a scanning
+# API) remains the upgrade path when infrastructure allows; until
+# then files are also served as attachments with nosniff (see
+# content views), so a missed sample cannot execute in-browser.
+_EICAR = b"EICAR-STANDARD-ANTIVIRUS-TEST-FILE"
+_EXECUTABLE_MAGICS = (b"MZ", b"\x7fELF", b"#!")
+_ARCHIVE_EXECUTABLE_EXTS = {
+    "exe", "dll", "bat", "cmd", "ps1", "vbs", "js", "jse", "scr",
+    "com", "msi", "jar", "sh", "hta", "lnk",
+}
+_MAX_ARCHIVE_MEMBERS = 2000
+_MAX_ARCHIVE_UNCOMPRESSED = 500 * 1024 * 1024
+
+
+def scan_uploaded_file(uploaded_file) -> None:
+    """Raise ValidationError if the upload looks malicious."""
+    uploaded_file.seek(0)
+    data = uploaded_file.read()
+    uploaded_file.seek(0)
+    if _EICAR in data:
+        raise ValidationError("تم رفض الملف: فحص الأمان رصد توقيعًا ضارًا.")
+    head = data[:4096]
+    if head.startswith(_EXECUTABLE_MAGICS):
+        raise ValidationError("تم رفض الملف: محتواه برنامج قابل للتنفيذ وليس مستندًا.")
+    if head.startswith(b"%PDF") and (
+        b"/JavaScript" in data or b"/JS" in data or b"/OpenAction" in data
+    ):
+        raise ValidationError("تم رفض الملف: ملف PDF يحتوي على سكربتات مضمّنة.")
+    if zipfile.is_zipfile(io.BytesIO(data)):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                infos = archive.infolist()
+                if len(infos) > _MAX_ARCHIVE_MEMBERS:
+                    raise ValidationError("تم رفض الملف: الأرشيف يحتوي على ملفات أكثر من المسموح.")
+                total = sum(i.file_size for i in infos)
+                if total > _MAX_ARCHIVE_UNCOMPRESSED:
+                    raise ValidationError("تم رفض الملف: حجم الأرشيف بعد فك الضغط أكبر من المسموح.")
+                for info in infos:
+                    name = info.filename.lower()
+                    ext = name.rsplit(".", 1)[-1] if "." in name else ""
+                    if ext in _ARCHIVE_EXECUTABLE_EXTS or "vbaproject" in name:
+                        raise ValidationError(
+                            "تم رفض الملف: يحتوي على برامج أو ماكرو قابل للتنفيذ."
+                        )
+        except ValidationError:
+            raise
+        except Exception:
+            raise ValidationError("تم رفض الملف: تعذّر فحص محتواه بأمان.")
 
 
 def generate_storage_filename(original_filename: str) -> str:

@@ -20,13 +20,32 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives, get_connection
 
 
-def _fernet():
-    from cryptography.fernet import Fernet
-
-    key = base64.urlsafe_b64encode(
+def _legacy_key():
+    return base64.urlsafe_b64encode(
         hashlib.sha256(settings.SECRET_KEY.encode()).digest()
     )
-    return Fernet(key)
+
+
+def _fernet():
+    """At-rest encryption, separated from the JWT/Django SECRET_KEY.
+
+    When SECRET_ENCRYPTION_KEY is set (any high-entropy string; hashed
+    to a Fernet key), new values encrypt under it, while decryption
+    still accepts the legacy SECRET_KEY-derived key via MultiFernet —
+    so existing SMTP/TOTP ciphertext keeps working and re-encrypts
+    under the dedicated key on next save. Rotating SECRET_KEY then no
+    longer destroys stored secrets, and vice versa. Without the env
+    var, behavior is exactly the legacy scheme.
+    """
+    from cryptography.fernet import Fernet, MultiFernet
+
+    dedicated = getattr(settings, "SECRET_ENCRYPTION_KEY", "") or ""
+    if dedicated:
+        primary = Fernet(
+            base64.urlsafe_b64encode(hashlib.sha256(dedicated.encode()).digest())
+        )
+        return MultiFernet([primary, Fernet(_legacy_key())])
+    return Fernet(_legacy_key())
 
 
 def encrypt_secret(value: str) -> str:

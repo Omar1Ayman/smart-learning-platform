@@ -53,11 +53,11 @@ class Content(TenantScopedModel):
         CHAPTER_RESOURCE = "CHAPTER_RESOURCE", "Chapter Resource"
 
     class ScanStatus(models.TextChoices):
-        # No scanner is wired up yet (spec #78 lists this as "if
-        # appropriate") — CLEAN is the default so nothing already
-        # uploaded silently becomes inaccessible if/when a real scanner
-        # is added; PENDING/INFECTED exist so that addition doesn't need
-        # a schema change.
+        # Uploads pass the local signature/heuristic scan in
+        # apps.content.validators.scan_uploaded_file before storage
+        # (rejected outright on a hit), so CLEAN is earned at upload.
+        # Honest limit: that scan is not a full AV engine; PENDING /
+        # INFECTED remain for a future ClamAV/API scanner.
         CLEAN = "CLEAN", "Clean"
         PENDING = "PENDING", "Pending scan"
         INFECTED = "INFECTED", "Infected"

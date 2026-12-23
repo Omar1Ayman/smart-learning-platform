@@ -14,4 +14,4 @@ whitenoise>=6.7,<7.0
 reportlab>=4.2,<6.0
 arabic-reshaper>=3.0,<4.0
 python-bidi>=0.6,<1.0
-cryptography>=43,<46
+cryptography>=46.0.7,<51

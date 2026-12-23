@@ -143,6 +143,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # switches on automatically when it passes; while it is in the future
 # it also defers an "enforce" mode). Blocked users can still reach 2FA
 # setup/enable, me, logout, and change-password.
+# Dedicated at-rest encryption key (SMTP password, TOTP secrets),
+# separated from SECRET_KEY/JWT signing. Optional for backward
+# compatibility: unset = legacy SECRET_KEY-derived key; set = new
+# values encrypt under it, old ciphertext still decrypts.
+SECRET_ENCRYPTION_KEY = config("SECRET_ENCRYPTION_KEY", default="")
 TWO_FACTOR_ENFORCEMENT = config("TWO_FACTOR_ENFORCEMENT", default="grace")
 TWO_FACTOR_ENFORCE_AFTER = config("TWO_FACTOR_ENFORCE_AFTER", default="")
 

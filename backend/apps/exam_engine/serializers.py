@@ -55,6 +55,18 @@ def _correct_answer_text(question):
     return next((o.text for o in question.options.all() if o.is_correct), "")
 
 
+def _snap(attempt, qid):
+    snap = (getattr(attempt, "question_snapshot", None) or {}).get(str(qid))
+    return snap if isinstance(snap, dict) else None
+
+
+def _snap_correct_text(snap):
+    if snap["question_type"] == Question.QuestionType.SHORT_ANSWER:
+        accepted = snap.get("accepted_answers") or []
+        return str(accepted[0]) if accepted else ""
+    return next((o["text"] for o in snap.get("options", []) if o.get("is_correct")), "")
+
+
 class OptionForStudentSerializer(serializers.ModelSerializer):
     class Meta:
         model = QuestionOption
@@ -134,6 +146,26 @@ class AttemptDetailSerializer(serializers.ModelSerializer):
         question_ids = obj.question_order or []
         if not question_ids:
             return []
+        if obj.question_snapshot:
+            rows = []
+            for qid in question_ids:
+                snap = _snap(obj, qid)
+                if snap is None:
+                    continue
+                rows.append(
+                    {
+                        "id": str(qid),
+                        "text": snap["text"],
+                        "question_type": snap["question_type"],
+                        "points": f"{Decimal(str(snap['points'])):.2f}",
+                        # Whitelist: never is_correct from the snapshot.
+                        "options": [
+                            {"id": o["id"], "text": o["text"], "order": o.get("order", 0)}
+                            for o in snap.get("options", [])
+                        ],
+                    }
+                )
+            return rows
         # FIX (bug 8): scope through for_tenant — consistency with the rest
         # of the codebase. Even though IDs come from the attempt snapshot,
         # every read of a tenant-owned model should go through the manager.
@@ -169,7 +201,13 @@ class AttemptDetailSerializer(serializers.ModelSerializer):
                 "awarded_points": (
                     str(a.awarded_points) if (a.awarded_points is not None and show) else None
                 ),
-                "explanation": a.question.explanation if show else None,
+                "explanation": (
+                    (_snap(obj, a.question_id) or {}).get(
+                        "explanation", a.question.explanation
+                    )
+                    if show
+                    else None
+                ),
             }
             for a in obj.answers.all()
         }
@@ -298,6 +336,7 @@ class AttemptResultSerializer(serializers.ModelSerializer):
             if question is None:
                 continue
             a = answers_by_qid.get(qid)
+            snap = _snap(obj, qid)
             if a is None:
                 # Never answered: scored 0 once submitted. An unanswered
                 # essay is NOT pending manual grading (blank = 0), so it
@@ -305,39 +344,54 @@ class AttemptResultSerializer(serializers.ModelSerializer):
                 rows.append(
                     {
                         "question": qid,
-                        "question_text": question.text,
-                        "question_type": question.question_type,
+                        "question_text": snap["text"] if snap else question.text,
+                        "question_type": snap["question_type"] if snap else question.question_type,
                         "chosen_option": None,
                         "chosen_option_text": "",
                         "correct_option_text": (
-                            _correct_answer_text(question) if show else ""
+                            (_snap_correct_text(snap) if snap else _correct_answer_text(question))
+                            if show
+                            else ""
                         ),
                         "text_answer": "",
                         "is_correct": False if submitted else None,
                         "awarded_points": "0.00" if submitted else None,
-                        "max_points": f"{Decimal(str(points_map.get(qid, question.points))):.2f}",
-                        "explanation": question.explanation if show else None,
+                        "max_points": f"{Decimal(str(snap['points'] if snap else points_map.get(qid, question.points))):.2f}",
+                        "explanation": (snap.get("explanation", "") if snap else question.explanation) if show else None,
                     }
                 )
                 continue
             rows.append(
                 {
                     "question": str(a.question_id),
-                    "question_text": a.question.text,
-                    "question_type": a.question.question_type,
+                    "question_text": snap["text"] if snap else a.question.text,
+                    "question_type": snap["question_type"] if snap else a.question.question_type,
                     "chosen_option": (str(a.chosen_option_id) if a.chosen_option_id else None),
-                    "chosen_option_text": (a.chosen_option.text if a.chosen_option_id else ""),
+                    "chosen_option_text": (
+                        next(
+                            (o["text"] for o in snap.get("options", []) if o["id"] == str(a.chosen_option_id)),
+                            a.chosen_option.text if a.chosen_option_id else "",
+                        )
+                        if snap
+                        else (a.chosen_option.text if a.chosen_option_id else "")
+                    ),
                     # Only revealed after submit + when policy allows.
                     "correct_option_text": (
-                        _correct_answer_text(a.question) if show else ""
+                        (_snap_correct_text(snap) if snap else _correct_answer_text(a.question))
+                        if show
+                        else ""
                     ),
                     "text_answer": a.text_answer or "",
                     "is_correct": a.is_correct if show else None,
+                    # Partial-points leak fix: per-question awarded points
+                    # reveal correctness even when answers are hidden.
                     "awarded_points": (
-                        str(a.awarded_points) if a.awarded_points is not None else None
+                        str(a.awarded_points)
+                        if (a.awarded_points is not None and show)
+                        else None
                     ),
-                    "max_points": f"{Decimal(str(points_map.get(qid, a.question.points))):.2f}",
-                    "explanation": a.question.explanation if show else None,
+                    "max_points": f"{Decimal(str(snap['points'] if snap else points_map.get(qid, a.question.points))):.2f}",
+                    "explanation": (snap.get("explanation", "") if snap else a.question.explanation) if show else None,
                 }
             )
         return rows
@@ -410,8 +464,16 @@ class SaveAnswerSerializer(serializers.Serializer):
 
 
 class EssayAnswerForGradingSerializer(serializers.ModelSerializer):
-    question_text = serializers.CharField(source="question.text", read_only=True)
-    question_type = serializers.CharField(source="question.question_type", read_only=True)
+    question_text = serializers.SerializerMethodField()
+    question_type = serializers.SerializerMethodField()
+
+    def get_question_text(self, obj):
+        snap = _snap(obj.attempt, obj.question_id)
+        return snap["text"] if snap else obj.question.text
+
+    def get_question_type(self, obj):
+        snap = _snap(obj.attempt, obj.question_id)
+        return snap["question_type"] if snap else obj.question.question_type
     # Effective max in THIS assessment (points_override honored) — the
     # grading UI caps its input at this value, and grade_essay_answer
     # clamps to the override, so showing Question.points here let a
@@ -433,6 +495,9 @@ class EssayAnswerForGradingSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_max_points(self, obj):
+        snap = _snap(obj.attempt, obj.question_id)
+        if snap:
+            return f"{Decimal(str(snap['points'])):.2f}"
         points_map = self.context.get("points_map") or {}
         value = points_map.get(str(obj.question_id))
         if value is None:

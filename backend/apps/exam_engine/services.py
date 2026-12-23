@@ -153,7 +153,10 @@ def start_attempt(assessment, student, tenant):
         raise ValidationError("الامتحان لا يحتوي على أسئلة.")
 
     option_order = _build_option_order(assessment, question_ids)
-    max_score = _compute_max_score(assessment, question_ids)
+    question_snapshot = _build_question_snapshot(assessment, question_ids, option_order)
+    max_score = sum(
+        (Decimal(str(q["points"])) for q in question_snapshot.values()), Decimal("0")
+    )
     if max_score <= 0:
         raise ValidationError("هذا الامتحان غير صالح — مجموع نقاط الأسئلة صفر. تواصل مع المعلم.")
 
@@ -181,6 +184,7 @@ def start_attempt(assessment, student, tenant):
                 attempt_number=next_number,
                 question_order=question_ids,
                 option_order=option_order,
+                question_snapshot=question_snapshot,
                 max_score=max_score,
                 expires_at=expires_at,
             )
@@ -243,18 +247,24 @@ def save_answer(attempt, question_id, chosen_option_id=None, text_answer=""):
         raise ValidationError("هذا السؤال ليس ضمن هذا الامتحان.")
 
     question = Question.objects.for_tenant(attempt.tenant).get(id=question_id)
+    snap = snapshot_question(attempt, question_id)
+    q_type = snap["question_type"] if snap else question.question_type
 
     chosen_option = None
-    if question.question_type in (
+    if q_type in (
         Question.QuestionType.MCQ,
         Question.QuestionType.TRUE_FALSE,
     ):
         if not chosen_option_id:
             raise ValidationError("يجب اختيار إجابة لهذا السؤال.")
+        if snap and str(chosen_option_id) not in {
+            o["id"] for o in snap.get("options", [])
+        }:
+            raise ValidationError("الاختيار المحدد لا ينتمي لهذا السؤال.")
         chosen_option = question.options.filter(id=chosen_option_id).first()
         if chosen_option is None:
             raise ValidationError("الاختيار المحدد لا ينتمي لهذا السؤال.")
-    elif question.question_type in (
+    elif q_type in (
         Question.QuestionType.SHORT_ANSWER,
         Question.QuestionType.ESSAY,
     ):
@@ -344,18 +354,25 @@ def submit_attempt(attempt, expired_notification=False):
                 question_id__in=attempt.question_order or [],
             ).select_related("question")
         }
+        snapshot = attempt.question_snapshot or {}
 
         pending_essay = False
         total_awarded = Decimal("0")
 
         for answer in attempt.answers.select_related("question", "chosen_option"):
+            snap = snapshot.get(str(answer.question_id))
             link = links.get(str(answer.question_id))
-            if link is None:
+            if snap is None and link is None:
                 continue
-            points = (
-                link.points_override if link.points_override is not None else link.question.points
-            )
-            is_correct, awarded = _grade_one(answer, points)
+            if snap is not None:
+                points = Decimal(str(snap["points"]))
+            else:
+                points = (
+                    link.points_override
+                    if link.points_override is not None
+                    else link.question.points
+                )
+            is_correct, awarded = _grade_one(answer, points, snap)
             if is_correct is None:
                 pending_essay = True
             else:
@@ -495,6 +512,56 @@ def _build_option_order(assessment, question_ids):
     return result
 
 
+def _build_question_snapshot(assessment, question_ids, option_order):
+    """Freeze every served question exactly as the student sees it."""
+    snapshot = {}
+    links = (
+        AssessmentQuestion.objects.filter(
+            assessment=assessment, question_id__in=question_ids
+        )
+        .select_related("question")
+        .prefetch_related("question__options")
+    )
+    by_id = {str(link.question_id): link for link in links}
+    for qid in question_ids:
+        link = by_id.get(str(qid))
+        if link is None:
+            continue
+        q = link.question
+        points = link.points_override if link.points_override is not None else q.points
+        options = list(q.options.all())
+        ordered_ids = (option_order or {}).get(str(qid))
+        if ordered_ids:
+            by_oid = {str(o.id): o for o in options}
+            options = [by_oid[oid] for oid in ordered_ids if oid in by_oid] + [
+                o for o in options if str(o.id) not in set(ordered_ids)
+            ]
+        snapshot[str(qid)] = {
+            "text": q.text,
+            "question_type": q.question_type,
+            "points": str(points),
+            "explanation": q.explanation or "",
+            "accepted_answers": list(q.accepted_answers or []),
+            "options": [
+                {
+                    "id": str(o.id),
+                    "text": o.text,
+                    "is_correct": bool(o.is_correct),
+                    "order": o.order,
+                }
+                for o in options
+            ],
+        }
+    return snapshot
+
+
+def snapshot_question(attempt, question_id):
+    """Snapshot entry for a question, or None for legacy attempts."""
+    snap = getattr(attempt, "question_snapshot", None) or {}
+    entry = snap.get(str(question_id))
+    return entry if isinstance(entry, dict) else None
+
+
 def _compute_max_score(assessment, question_ids):
     total = Decimal("0")
     for link in AssessmentQuestion.objects.filter(
@@ -504,21 +571,30 @@ def _compute_max_score(assessment, question_ids):
     return total
 
 
-def _grade_one(answer, points):
+def _grade_one(answer, points, snap=None):
     """Returns (is_correct|None, awarded_points).
 
-    None for is_correct means "cannot auto-grade" (ESSAY).
+    None for is_correct means "cannot auto-grade" (ESSAY). When a
+    snapshot entry exists it is authoritative: a teacher editing the
+    bank question/options after the attempt started cannot change
+    this student's grade.
     """
-    q_type = answer.question.question_type
+    q_type = snap["question_type"] if snap else answer.question.question_type
 
     if q_type in (Question.QuestionType.MCQ, Question.QuestionType.TRUE_FALSE):
-        if answer.chosen_option is None:
+        if answer.chosen_option_id is None:
             return (False, Decimal("0"))
-        correct = answer.chosen_option.is_correct
+        if snap:
+            correct = any(
+                o["id"] == str(answer.chosen_option_id) and o.get("is_correct")
+                for o in snap.get("options", [])
+            )
+        else:
+            correct = answer.chosen_option.is_correct
         return (correct, points if correct else Decimal("0"))
 
     if q_type == Question.QuestionType.SHORT_ANSWER:
-        accepted = answer.question.accepted_answers or []
+        accepted = (snap.get("accepted_answers") if snap else answer.question.accepted_answers) or []
         normalized = (answer.text_answer or "").strip().casefold()
         for candidate in accepted:
             if normalized and normalized == str(candidate).strip().casefold():
@@ -555,17 +631,22 @@ def grade_essay_answer(attempt, question_id, awarded_points, is_correct, graded_
     answer = attempt.answers.filter(question_id=question_id).select_related("question").first()
     if answer is None:
         raise ValidationError("لا توجد إجابة لهذا السؤال في هذه المحاولة.")
-    if answer.question.question_type != Question.QuestionType.ESSAY:
+    snap = snapshot_question(attempt, answer.question_id)
+    q_type = snap["question_type"] if snap else answer.question.question_type
+    if q_type != Question.QuestionType.ESSAY:
         raise ValidationError("هذا السؤال ليس مقاليًا — لا يحتاج تصحيحًا يدويًا.")
 
-    link = AssessmentQuestion.objects.filter(
-        assessment=attempt.assessment, question=answer.question
-    ).first()
-    max_points = (
-        link.points_override
-        if link and link.points_override is not None
-        else answer.question.points
-    )
+    if snap:
+        max_points = Decimal(str(snap["points"]))
+    else:
+        link = AssessmentQuestion.objects.filter(
+            assessment=attempt.assessment, question=answer.question
+        ).first()
+        max_points = (
+            link.points_override
+            if link and link.points_override is not None
+            else answer.question.points
+        )
 
     awarded = Decimal(str(awarded_points))
     awarded = min(max(awarded, Decimal("0")), Decimal(str(max_points)))

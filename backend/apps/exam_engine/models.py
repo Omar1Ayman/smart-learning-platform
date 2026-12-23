@@ -74,6 +74,13 @@ class ExamAttempt(TenantScopedModel):
     # Snapshotted at start — see module docstring, points 1-2.
     question_order = models.JSONField(default=list, blank=True)  # [question_id, ...]
     option_order = models.JSONField(default=dict, blank=True)  # {question_id: [option_id, ...]}
+    # Full question snapshot at attempt start: text/type/points/options
+    # (incl. correctness), accepted answers and explanation, keyed by
+    # question id. Grading and result rendering read THIS, never the
+    # live bank, so editing a question after a student starts cannot
+    # change the exam they took or their grade. Empty for attempts
+    # started before this field existed (legacy fallback to live data).
+    question_snapshot = models.JSONField(default=dict, blank=True)
     max_score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     score = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     is_passed = models.BooleanField(null=True, blank=True)
