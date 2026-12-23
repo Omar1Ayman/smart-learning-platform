@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatDate, formatNumber } from "@/lib/utils/numbers";
 
 import { useAuthStore } from "@/lib/auth/store";
 import { formatMoney } from "@/lib/utils/currency";
@@ -65,17 +66,6 @@ const USAGE_META: {
   { key: "max_assessments_per_month", label: "الامتحانات شهريًا", icon: "📝" },
 ];
 
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString("ar-EG", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-}
 
 function daysUntil(value: string | null): number | null {
   if (!value) return null;
@@ -86,10 +76,10 @@ function daysUntil(value: string | null): number | null {
 function formatAmount(key: string, value: number): string {
   if (key === "max_storage_mb") {
     return value >= 1024
-      ? `${(value / 1024).toLocaleString("ar-EG", { maximumFractionDigits: 1 })} جيجابايت`
-      : `${value.toLocaleString("ar-EG")} ميجابايت`;
+      ? `${formatNumber(value / 1024, { maximumFractionDigits: 1 })} جيجابايت`
+      : `${formatNumber(value)} ميجابايت`;
   }
-  return value.toLocaleString("ar-EG");
+  return formatNumber(value);
 }
 
 function UsageBar({
@@ -134,7 +124,7 @@ function UsageBar({
                   : "bg-ink-50 text-ink-700"
             }`}
           >
-            {pct.toLocaleString("ar-EG")}٪
+            {formatPercent(pct, 0)}
           </span>
         )}
       </div>
@@ -325,10 +315,10 @@ export default function SubscriptionPage() {
                   }`}
                 >
                   {remaining < 0
-                    ? `انتهى منذ ${Math.abs(remaining).toLocaleString("ar-EG")} يوم`
+                    ? `انتهى منذ ${formatNumber(Math.abs(remaining))} يوم`
                     : remaining === 0
                       ? "ينتهي اليوم"
-                      : `متبقٍ ${remaining.toLocaleString("ar-EG")} يوم`}
+                      : `متبقٍ ${formatNumber(remaining)} يوم`}
                 </p>
               )}
             </div>

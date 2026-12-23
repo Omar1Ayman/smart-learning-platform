@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatFraction, formatNumber, formatPercent } from "@/lib/utils/numbers";
+import { formatFraction, formatNumber, formatPercent, formatDate, formatTime } from "@/lib/utils/numbers";
 import { typeEdge } from "@/lib/utils/typeColour";
 import type { StudentAssessment } from "@/types";
 
@@ -14,22 +14,7 @@ import type { StudentAssessment } from "@/types";
 // Time helpers
 // ---------------------------------------------------------------------------
 
-function formatClock(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString("ar-EG", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("ar-EG", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-  });
-}
 
 /**
  * Returns a short Arabic countdown to `targetIso`.
@@ -234,7 +219,7 @@ function resolveDisplayState(
     return {
       containerCls: "",
       icon: "⏰",
-      headline: `يفتح ${opensAt ? `${formatDate(opensAt)} ${formatClock(opensAt)}` : "قريبًا"}`,
+      headline: `يفتح ${opensAt ? `${formatDate(opensAt, { weekday: "long", day: "numeric", month: "short" })} ${formatTime(opensAt)}` : "قريبًا"}`,
       subtext: countdown ? `باقي ${countdown}` : "",
       canStartNow: false,
       buttonLabel: "لم يبدأ بعد",
@@ -266,7 +251,7 @@ function resolveDisplayState(
       headline: window?.reason || "انتهى وقت الامتحان",
       subtext:
         window?.closes_at
-          ? `أُغلق في ${formatDate(window.closes_at)} ${formatClock(window.closes_at)}`
+          ? `أُغلق في ${formatDate(window.closes_at, { weekday: "long", day: "numeric", month: "short" })} ${formatTime(window.closes_at)}`
           : "",
       canStartNow: false,
       buttonLabel: "غير متاح",

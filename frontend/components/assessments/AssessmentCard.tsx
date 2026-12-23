@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber, formatDate, formatDateTime } from "@/lib/utils/numbers";
 import { assessmentTypeLabel } from "@/lib/utils/enumLabels";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
@@ -7,24 +8,7 @@ import { statusBadgeClass, statusLabel } from "@/lib/api/assessments";
 import type { StaffAssessment } from "@/types";
 
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("ar-EG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
-function formatDateTime(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString("ar-EG", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 import { typeEdge } from "@/lib/utils/typeColour";
 
 interface AssessmentCardProps {
@@ -111,13 +95,13 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
             {assessment.starts_at && (
               <span>
                 <span className="text-ink-400">يبدأ: </span>
-                {formatDateTime(assessment.starts_at)}
+                {formatDateTime(assessment.starts_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
             {assessment.ends_at && (
               <span>
                 <span className="text-ink-400">ينتهي: </span>
-                {formatDateTime(assessment.ends_at)}
+                {formatDateTime(assessment.ends_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
           </div>
@@ -153,15 +137,15 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
       {/* Meta row */}
       <div className="flex flex-wrap gap-3 text-xs text-ink-400">
         {assessment.duration_minutes && (
-          <span>⏱ {assessment.duration_minutes} دقيقة</span>
+          <span>⏱ {formatNumber(assessment.duration_minutes)} دقيقة</span>
         )}
-        <span>{assessment.max_attempts} محاولة</span>
+        <span>{formatNumber(assessment.max_attempts)} محاولة</span>
         {assessment.passing_score && (
-          <span>{assessment.passing_score}%</span>
+          <span>{formatPercent(assessment.passing_score)}</span>
         )}
         {assessment.randomize_question_order && <span>خلط</span>}
         <span className="text-ink-300">
-          أُنشئ: {formatDate(assessment.created_at)}
+          أُنشئ: {formatDate(assessment.created_at, { day: "numeric", month: "short", year: "numeric" })}
         </span>
       </div>
 

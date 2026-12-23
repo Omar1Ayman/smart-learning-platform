@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber, formatFraction } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 import { questionTypeLabel } from "@/lib/utils/enumLabels";
 
@@ -51,9 +52,9 @@ export default function AssessmentAnalyticsPage({
             تحليلات: {data.assessment.title}
           </h1>
           <p className="mt-1 text-sm text-ink-400">
-            {s.total_attempts} محاولة مكتملة
+            {formatNumber(s.total_attempts)} محاولة مكتملة
             {s.targeted_students > 0 &&
-              ` · ${s.targeted_students} طالب مستهدف`}
+              ` · ${formatNumber(s.targeted_students)} طالب مستهدف`}
           </p>
         </div>
       </div>
@@ -76,7 +77,7 @@ export default function AssessmentAnalyticsPage({
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <MetricCard
               label="نسبة النجاح"
-              value={s.pass_rate !== null ? `${s.pass_rate}%` : "—"}
+              value={s.pass_rate !== null ? `${formatPercent(s.pass_rate)}` : "—"}
               hint={`${s.passed} ناجح · ${s.failed} راسب`}
               accent={
                 s.pass_rate === null
@@ -91,7 +92,7 @@ export default function AssessmentAnalyticsPage({
             <MetricCard
               label="متوسط الدرجات"
               value={
-                s.avg_percentage !== null ? `${s.avg_percentage}%` : "—"
+                s.avg_percentage !== null ? `${formatPercent(s.avg_percentage)}` : "—"
               }
               hint={
                 s.highest_score && s.lowest_score
@@ -112,7 +113,7 @@ export default function AssessmentAnalyticsPage({
             <MetricCard
               label="محاولات مكتملة"
               value={s.total_attempts}
-              hint={`من ${s.targeted_students} طالب مستهدف`}
+              hint={`من ${formatNumber(s.targeted_students)} طالب مستهدف`}
             />
           </div>
 
@@ -131,11 +132,12 @@ export default function AssessmentAnalyticsPage({
                   <XAxis
                     dataKey="bucket"
                     tick={{ fontSize: 10, fill: "#6B7280" }}
-                    tickFormatter={(v) => `${v}%`}
+                    tickFormatter={(v) => `${formatPercent(v)}`}
                   />
                   <YAxis
                     tick={{ fontSize: 11, fill: "#6B7280" }}
                     allowDecimals={false}
+                    tickFormatter={(v: number) => formatNumber(v)}
                   />
                   <Tooltip
                     contentStyle={{
@@ -144,8 +146,8 @@ export default function AssessmentAnalyticsPage({
                       fontSize: 12,
                       borderRadius: 8,
                     }}
-                    formatter={(value) => [`${value ?? 0} طالب`, "العدد"]}
-                    labelFormatter={(label: unknown) => `الفئة: ${String(label)}%`}
+                    formatter={(value) => [`${formatNumber(Number(value ?? 0))} طالب`, "العدد"]}
+                    labelFormatter={(label: unknown) => `الفئة: ${formatPercent(Number(label))}`}
                   />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                     {data.distribution.map((entry, idx) => {
@@ -160,20 +162,20 @@ export default function AssessmentAnalyticsPage({
               </ResponsiveContainer>
             </div>
             <p className="mt-2 text-xs text-center text-ink-400">
-              ضعيف (0-40%) · متوسط (40-70%) · جيد (70-100%)
+              ضعيف ({formatPercent(0, 0)}–{formatPercent(40, 0)}) · متوسط ({formatPercent(40, 0)}–{formatPercent(70, 0)}) · جيد ({formatPercent(70, 0)}–{formatPercent(100, 0)})
             </p>
           </div>
 
           {/* Hardest / Easiest — side by side */}
           <div className="grid gap-4 lg:grid-cols-2">
             <QuestionRankList
-              title="أصعب 5 أسئلة"
+              title={`أصعب ${formatNumber(5)} أسئلة`}
               icon="🔴"
               questions={data.hardest_questions}
               variant="hard"
             />
             <QuestionRankList
-              title="أسهل 5 أسئلة"
+              title={`أسهل ${formatNumber(5)} أسئلة`}
               icon="🟢"
               questions={data.easiest_questions}
               variant="easy"
@@ -278,7 +280,7 @@ function CorrectPctBar({ pct }: { pct: number | null }) {
         />
       </div>
       <span className={`text-xs font-medium tabular-nums ${text}`}>
-        {pct}%
+        {formatPercent(pct)}
       </span>
     </div>
   );
@@ -324,9 +326,9 @@ function QuestionRankList({
                 <p className="text-sm line-clamp-2 text-ink">{q.question_text}</p>
                 <p className="mt-1 text-xs text-ink-400">
                   {q.correct_percentage !== null
-                    ? `${q.correct_percentage}% صح`
+                    ? `${formatPercent(q.correct_percentage)} صح`
                     : "—"}{" "}
-                  · {q.correct_count}/{q.graded_count} إجابة
+                  · {formatFraction(q.correct_count, q.graded_count)} إجابة
                 </p>
               </div>
             </li>

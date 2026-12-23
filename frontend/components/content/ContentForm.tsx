@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -312,7 +313,7 @@ export function ContentForm({
       {isSubmitted && errorMessages.length > 0 && (
         <div className="p-3 text-sm border rounded-lg border-danger/30 bg-danger/5 text-danger">
           <p className="font-medium">
-            يرجى تصحيح {errorMessages.length} حقل قبل الحفظ:
+            يرجى تصحيح {formatNumber(errorMessages.length)} حقل قبل الحفظ:
           </p>
           <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
             {errorMessages.map((m, i) => (
@@ -732,7 +733,7 @@ export function ContentForm({
               />
             </div>
             <span className="font-mono text-xs shrink-0 tabular-nums text-ink-400">
-              {uploadPct}%
+              {formatPercent(uploadPct)}
             </span>
           </div>
         )}
@@ -762,7 +763,7 @@ export function ContentForm({
             {isUploading ? (
               <span className="flex items-center gap-2">
                 <Loader size={14} />
-                جارٍ الرفع... ({uploadPct}%)
+                جارٍ الرفع... ({formatPercent(uploadPct)})
               </span>
             ) : isSubmitting ? (
               <span className="flex items-center gap-2">

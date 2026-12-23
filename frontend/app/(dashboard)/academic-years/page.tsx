@@ -1,4 +1,5 @@
 "use client";
+import { formatDate, formatNumber } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -154,14 +155,14 @@ export default function AcademicYearsPage() {
           {
             header: "البداية",
             render: (y) => (
-              <span className="text-xs text-ink-400">{y.start_date}</span>
+              <span className="text-xs text-ink-400">{formatDate(y.start_date)}</span>
             ),
             sortValue: (y) => y.start_date,
           },
           {
             header: "النهاية",
             render: (y) => (
-              <span className="text-xs text-ink-400">{y.end_date}</span>
+              <span className="text-xs text-ink-400">{formatDate(y.end_date)}</span>
             ),
             sortValue: (y) => y.end_date,
           },
@@ -223,7 +224,7 @@ export default function AcademicYearsPage() {
                 (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)
               );
               return (
-                <span className="text-xs text-ink-400">{days} يوم</span>
+                <span className="text-xs text-ink-400">{formatNumber(days)} يوم</span>
               );
             },
             sortValue: (y) => {

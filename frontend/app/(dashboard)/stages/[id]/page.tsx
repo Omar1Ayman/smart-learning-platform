@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export default function StageDetailPage({ params }: { params: Promise<{ id: stri
         </Link>
         <h1 className="mt-1 text-2xl font-bold font-display text-ink">{data.stage.name}</h1>
         <p className="mt-1 text-sm text-ink-400">
-          {data.summary.grades_count} صف · {data.summary.total_students} طالب
+          {formatNumber(data.summary.grades_count)} صف · {formatNumber(data.summary.total_students)} طالب
         </p>
       </div>
 
@@ -47,9 +48,9 @@ export default function StageDetailPage({ params }: { params: Promise<{ id: stri
                 <span className="text-xs text-ink-400">#{g.order}</span>
               </div>
               <div className="flex flex-wrap gap-2 mt-3 text-xs text-ink-400">
-                <span className="rounded-full bg-ink-50 px-2 py-0.5">{g.courses_count} مادة</span>
-                <span className="rounded-full bg-ink-50 px-2 py-0.5">{g.groups_count} مجموعة</span>
-                <span className="rounded-full bg-ink-50 px-2 py-0.5">{g.students_count} طالب</span>
+                <span className="rounded-full bg-ink-50 px-2 py-0.5">{formatNumber(g.courses_count)} مادة</span>
+                <span className="rounded-full bg-ink-50 px-2 py-0.5">{formatNumber(g.groups_count)} مجموعة</span>
+                <span className="rounded-full bg-ink-50 px-2 py-0.5">{formatNumber(g.students_count)} طالب</span>
               </div>
             </Link>
           ))}

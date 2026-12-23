@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -23,7 +24,7 @@ export function WeeklyDigestCard() {
           <li key={c.student_id} className="flex flex-col gap-2 px-5 py-4">
             <div className="font-semibold text-ink">{c.name}</div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-700 dark:text-ink-300">
-              <span>الحضور: {c.attendance.present} من {c.attendance.sessions}</span>
+              <span>الحضور: {formatNumber(c.attendance.present)} من {c.attendance.sessions}</span>
               <span>تأخر: {c.attendance.late}</span>
               <span>غياب: {c.attendance.absent}</span>
               <span>امتحانات: {c.exams.length}</span>

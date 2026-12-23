@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useEffect, useMemo, useState } from "react";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
@@ -251,10 +252,10 @@ export function DataTable<T extends { id: string }>({
 
           <div className="ms-auto text-xs text-ink-400">
             {filtered.length === data.length ? (
-              <span>{data.length} عنصر</span>
+              <span>{formatNumber(data.length)} عنصر</span>
             ) : (
               <span>
-                {filtered.length} من {data.length}
+                {formatNumber(filtered.length)} من {data.length}
               </span>
             )}
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -226,7 +227,7 @@ export default function CoursesPage() {
             header: "الدروس",
             render: (c) => (
               <span className="inline-flex items-center rounded-full bg-info/10 px-2.5 py-1 text-xs font-medium text-info">
-                {c.lessons_count} درس
+                {formatNumber(c.lessons_count)} درس
               </span>
             ),
             sortValue: (c) => c.lessons_count,
@@ -235,7 +236,7 @@ export default function CoursesPage() {
             header: "المعلمون",
             render: (c) => (
               <span className="inline-flex items-center rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-dark">
-                {c.teachers_count} معلم
+                {formatNumber(c.teachers_count)} معلم
               </span>
             ),
             sortValue: (c) => c.teachers_count,

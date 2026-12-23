@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatDate, formatTime } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +72,7 @@ export default function SessionQrPage({
           <div>
             <p className="font-display text-lg font-bold">{isolateCode(session.group_name)}</p>
             <p className="mt-0.5 text-xs text-white/60">
-              {session.date} · {session.start_time} - {session.end_time}
+              {formatDate(session.date)} · {formatTime(session.start_time)} - {formatTime(session.end_time)}
             </p>
           </div>
           <ButtonLink href={`/attendance/${sessionId}`} variant="ghost" className="text-white hover:bg-white/10">

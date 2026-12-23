@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatDate, formatTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -105,7 +105,7 @@ export default function LiveAttendancePage({
             {isolateCode(session.group_name)}
           </h1>
           <p className="mt-0.5 text-xs text-ink-400">
-            {session.date} · {session.start_time} - {session.end_time}
+            {formatDate(session.date)} · {formatTime(session.start_time)} - {formatTime(session.end_time)}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1">
@@ -149,7 +149,7 @@ export default function LiveAttendancePage({
             <div className="mb-1 flex items-center justify-between text-[11px] text-ink-400">
               <span>نسبة الحضور</span>
               <span className="font-medium text-ink">
-                {attendancePct}% ({session.present_count + session.late_count}/
+                {formatPercent(attendancePct)} ({session.present_count + session.late_count}/
                 {session.total_students})
               </span>
             </div>
@@ -225,7 +225,7 @@ export default function LiveAttendancePage({
                   </div>
                   <span className="shrink-0 font-mono text-xs text-ink-400">
                     {r.check_in_at &&
-                      new Date(r.check_in_at).toLocaleTimeString("ar-EG", {
+                      formatTime(r.check_in_at, {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}

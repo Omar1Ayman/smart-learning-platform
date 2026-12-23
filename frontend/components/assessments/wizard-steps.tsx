@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel, questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -151,7 +152,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
         <div>
           <h2 className="text-lg font-bold font-display text-ink">الأسئلة</h2>
           <p className="mt-1 text-sm text-ink-400">
-            {links?.results.length ?? 0} سؤال · {totalPoints.toFixed(1)} نقطة إجمالًا
+            {formatNumber(links?.results.length ?? 0)} سؤال · {formatNumber(totalPoints, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} نقطة إجمالًا
           </p>
         </div>
       </div>
@@ -237,7 +238,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
                   <div className="flex-1">
                     <p className="text-sm line-clamp-2 text-ink">{q.text}</p>
                     <p className="mt-1 text-xs text-ink-400">
-                      {questionTypeLabel(q.question_type)} · {q.points} نقطة
+                      {questionTypeLabel(q.question_type)} · {formatNumber(q.points)} نقطة
                     </p>
                   </div>
                   <Button variant="secondary" onClick={() => handleAdd(q.id)}>
@@ -692,9 +693,9 @@ export function Step6Review({
           <p className="mt-3 text-sm text-ink-700">{assessment.description}</p>
         )}
         <div className="flex flex-wrap gap-4 mt-4 text-xs text-ink-400">
-          {assessment.duration_minutes && <span>⏱ {assessment.duration_minutes} دقيقة</span>}
-          <span>{assessment.max_attempts} محاولة</span>
-          {assessment.passing_score && <span>النجاح: {assessment.passing_score}%</span>}
+          {assessment.duration_minutes && <span>⏱ {formatNumber(assessment.duration_minutes)} دقيقة</span>}
+          <span>{formatNumber(assessment.max_attempts)} محاولة</span>
+          {assessment.passing_score && <span>النجاح: {formatPercent(assessment.passing_score)}</span>}
           {assessment.randomize_question_order && <span>خلط الأسئلة</span>}
         </div>
       </div>

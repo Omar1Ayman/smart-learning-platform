@@ -1,4 +1,5 @@
 "use client";
+import { formatTime } from "@/lib/utils/numbers";
 
 import { useMutation } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -150,7 +151,7 @@ export function MarkSheet({
                   <p dir="ltr" className="text-xs truncate text-start text-ink-400">{r.student_email ?? "—"}</p>
                   {r.check_in_at && (
                     <p className="mt-0.5 text-[10px] text-ink-400">
-                      تسجيل: {new Date(r.check_in_at).toLocaleTimeString("ar-EG")}
+                      تسجيل: {formatTime(r.check_in_at)}
                     </p>
                   )}
                 </div>

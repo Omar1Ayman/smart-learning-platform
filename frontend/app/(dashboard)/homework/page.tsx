@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -166,7 +167,7 @@ export default function HomeworkPage() {
                 <div className="font-bold">{h.title}</div>
                 <div className="text-sm text-ink-500">
                   {h.group}{h.subject ? ` · ${h.subject}` : ""} · الموعد النهائي{" "}
-                  {new Date(h.due_at).toLocaleString("ar-EG")} · الدرجة من {h.max_score}
+                  {formatDateTime(h.due_at)} · الدرجة من {h.max_score}
                   {HW_STATUS_LABEL[h.status] ? ` · ${HW_STATUS_LABEL[h.status]}` : ""}
                 </div>
                 {h.description && <p className="mt-1 text-sm">{h.description}</p>}
@@ -235,7 +236,7 @@ export default function HomeworkPage() {
                     {row.submission ? (
                       <>
                         <span className="text-ink-500">
-                          {subLabel(row.submission.status)} · {new Date(row.submission.submitted_at).toLocaleString("ar-EG")}
+                          {subLabel(row.submission.status)} · {formatDateTime(row.submission.submitted_at)}
                         </span>
                         <p className="mt-1 whitespace-pre-wrap">{row.submission.text}</p>
                         {row.submission.attachment_url && (

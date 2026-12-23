@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -58,7 +59,7 @@ function getHighlights(plan: Plan): string[] {
             plan.limits.max_storage_mb / 1024
           )} جيجابايت`
         : `${new Intl.NumberFormat("ar-EG").format(plan.limits.max_storage_mb)} ميجابايت`;
-    highlights.push(`${storage} مساحة تخزين`);
+    highlights.push(`${formatNumber(storage)} مساحة تخزين`);
   } else {
     highlights.push("مساحة تخزين دون حد محدد في الباقة");
   }

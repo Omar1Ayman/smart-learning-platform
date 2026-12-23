@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatDate, formatTime, formatDateTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { use, useState } from "react";
@@ -108,7 +108,7 @@ export default function SessionDetailPage({
               {isolateCode(session.group_name)}
             </h1>
             <p className="mt-0.5 text-sm text-ink-400">
-              {session.date} · {session.start_time} - {session.end_time}
+              {formatDate(session.date)} · {formatTime(session.start_time)} - {formatTime(session.end_time)}
               {session.course_name && ` · ${session.course_name}`}
             </p>
             <p className="mt-0.5 text-xs text-ink-400">
@@ -185,7 +185,7 @@ export default function SessionDetailPage({
               <p className="mt-0.5 text-xs text-ink-400">
                 آخر تعديل:{" "}
                 {session.closed_at
-                  ? new Date(session.closed_at).toLocaleString("ar-EG")
+                  ? formatDateTime(session.closed_at)
                   : "—"}
               </p>
             </div>

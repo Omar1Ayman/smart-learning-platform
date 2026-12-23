@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -70,7 +71,7 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
             {endDate && (
               <>
                 {" "}· انتهت في{" "}
-                {new Date(endDate).toLocaleDateString("ar-EG")}
+                {formatDate(endDate)}
               </>
             )}
           </p>

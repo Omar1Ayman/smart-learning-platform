@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -101,7 +102,7 @@ export function RoleOnboarding() {
         <Compass size={20} className="shrink-0 text-accent" aria-hidden="true" />
         <h2 className="font-display text-lg font-bold">{branding.copy_texts.dashboard_onboarding_title}</h2>
         <span className="text-xs font-semibold text-ink-500">
-          {done.length} من {steps.length}
+          {formatNumber(done.length)} من {formatNumber(steps.length)}
         </span>
       </div>
       <p className="mt-1 text-sm leading-7 text-ink-500">

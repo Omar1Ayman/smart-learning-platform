@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -126,7 +126,7 @@ export default function GroupsPage() {
               return (
                 <div className="flex flex-col gap-1 min-w-[100px]">
                   <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-ink">{g.students_count} طالب</span>
+                    <span className="font-semibold text-ink">{formatNumber(g.students_count)} طالب</span>
                     {g.capacity && <span className="text-ink-400">من {g.capacity}</span>}
                   </div>
                   {g.capacity && (
@@ -147,7 +147,7 @@ export default function GroupsPage() {
             header: "المعلمون",
             render: (g) => (
               <span className="inline-flex items-center rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-dark">
-                {g.teachers_count} معلم
+                {formatNumber(g.teachers_count)} معلم
               </span>
             ),
             sortValue: (g) => g.teachers_count,

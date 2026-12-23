@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
 import { CheckCircle, XCircle, Clock } from "@/components/ui/icons";
@@ -106,7 +107,7 @@ export function QuestionCard({
               {difficulty.label}
             </span>
             <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-400">
-              {question.points} نقطة
+              {formatNumber(question.points)} نقطة
             </span>
           </div>
 

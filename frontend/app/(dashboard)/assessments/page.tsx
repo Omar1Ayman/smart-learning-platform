@@ -27,7 +27,7 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
-import { formatNumber } from "@/lib/utils/numbers";
+import { formatNumber, formatDate, formatTime } from "@/lib/utils/numbers";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
 import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel } from "@/lib/utils/enumLabels";
 import type {
@@ -189,7 +189,7 @@ function buildConfirmMessage(a: StudentAssessment): string {
     );
   }
   if (w?.latest_entry_at) {
-    const t = new Date(w.latest_entry_at).toLocaleTimeString("ar-EG", {
+    const t = formatTime(w.latest_entry_at, {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -548,7 +548,7 @@ function StaffAssessments() {
                         : "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-400">
-                      {new Date(a.created_at).toLocaleDateString("ar-EG")}
+                      {formatDate(a.created_at)}
                     </td>
                     <td className="px-2 py-3 text-end">
                       <ActionMenu items={buildActions(a)} />

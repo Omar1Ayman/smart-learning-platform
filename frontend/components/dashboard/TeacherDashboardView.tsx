@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/ui/States";
 import { getTeacherDashboard, type DashboardRange } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatNumber, isolateCode } from "@/lib/utils/numbers";
+import { formatNumber, isolateCode, formatPercent } from "@/lib/utils/numbers";
 import type { PendingGradingItem } from "@/types";
 import { ClassPulseCard } from "./ClassPulseCard";
 import { AtRiskCard } from "./AtRiskCard";
@@ -190,7 +190,7 @@ export function TeacherDashboardView({ name, userId, headerExtras }: { name?: st
           label="متوسط الأداء"
           value={
             data.metrics.avg_percentage !== null
-              ? `${data.metrics.avg_percentage}%`
+              ? `${formatPercent(data.metrics.avg_percentage)}`
               : "—"
           }
           hint={`${arabicPlural(data.metrics.attempts_in_range, ATTEMPT_FORMS)} في آخر ${arabicPlural(days, DAY_FORMS)}`}

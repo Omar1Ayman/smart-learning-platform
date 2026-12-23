@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatTime } from "@/lib/utils/numbers";
 
 import { BrowserMultiFormatReader, IScannerControls } from "@zxing/browser";
 import { useQuery } from "@tanstack/react-query";
@@ -108,7 +108,7 @@ export default function CameraScanPage({
               setLastScan({
                 student_name: data.student_name,
                 status: data.status === "LATE" ? "LATE" : "PRESENT",
-                time: new Date().toLocaleTimeString("ar-EG", {
+                time: formatTime(new Date(), {
                   hour: "2-digit",
                   minute: "2-digit",
                 }),

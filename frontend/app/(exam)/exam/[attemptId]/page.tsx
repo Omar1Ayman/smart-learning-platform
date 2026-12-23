@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -708,7 +709,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
                   <Flag size={12} />
                   {currentIsFlagged ? "مُعلَّم" : "علّم"}
                 </button>
-                <span className="text-xs text-ink-400">{currentQuestion.points} نقطة</span>
+                <span className="text-xs text-ink-400">{formatNumber(currentQuestion.points)} نقطة</span>
               </div>
             </div>
 
@@ -866,7 +867,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
         description={
           "لقد خرجت من وضع الشاشة الكاملة. للاستمرار في الامتحان، يجب العودة إليها. " +
           (unansweredCount > 0
-            ? `لديك ${unansweredCount} سؤال لم تُجب عليه — الخروج نهائيًا سيؤدي لتسليم الامتحان تلقائيًا.`
+            ? `لديك ${formatNumber(unansweredCount)} سؤال لم تُجب عليه — الخروج نهائيًا سيؤدي لتسليم الامتحان تلقائيًا.`
             : "الخروج نهائيًا سيؤدي لتسليم الامتحان تلقائيًا.")
         }
         confirmLabel="تسليم الامتحان والخروج"
@@ -882,7 +883,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
         title="تسليم الامتحان"
         description={
           unansweredCount > 0
-            ? `لديك ${unansweredCount} سؤال لم تُجب عليه. هل أنت متأكد من التسليم؟ لن تتمكن من التعديل بعد ذلك.`
+            ? `لديك ${formatNumber(unansweredCount)} سؤال لم تُجب عليه. هل أنت متأكد من التسليم؟ لن تتمكن من التعديل بعد ذلك.`
             : "أجبت على جميع الأسئلة. هل أنت متأكد من تسليم الامتحان؟ لن تتمكن من التعديل بعد ذلك."
         }
         confirmLabel={submitMutation.isPending ? "..." : "نعم، سلّم الامتحان"}

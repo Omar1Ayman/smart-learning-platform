@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatDate, formatTime } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useQuery } from "@tanstack/react-query";
@@ -205,7 +205,7 @@ export default function AttendanceKioskPage({
         id: `${data.student_id}-${now}`,
         student_name: data.student_name,
         status: isLate ? "LATE" : "PRESENT",
-        time: new Date().toLocaleTimeString("ar-EG", {
+        time: formatTime(new Date(), {
           hour: "2-digit",
           minute: "2-digit",
         }),
@@ -298,7 +298,7 @@ export default function AttendanceKioskPage({
           <div>
             <p className="font-display text-lg font-bold">{isolateCode(session.group_name)}</p>
             <p className="mt-0.5 text-xs text-white/60">
-              {session.date} · {session.start_time} - {session.end_time}
+              {formatDate(session.date)} · {formatTime(session.start_time)} - {formatTime(session.end_time)}
             </p>
           </div>
           <div className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -706,7 +707,7 @@ export default function PlatformBillingPage() {
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper-elevated p-4 text-sm">
           <span><strong>العملة الافتراضية للباقات الجديدة:</strong> {branding.default_currency}</span>
-          <span><strong>الفترة التجريبية:</strong> {branding.trial_enabled ? `مفعّلة، ${branding.trial_default_days} يومًا افتراضيًا وبحد أقصى ${branding.trial_max_days} يومًا` : "معطّلة للمنح الجديد"}</span>
+          <span><strong>الفترة التجريبية:</strong> {branding.trial_enabled ? `مفعّلة، ${formatNumber(branding.trial_default_days)} يومًا افتراضيًا وبحد أقصى ${formatNumber(branding.trial_max_days)} يومًا` : "معطّلة للمنح الجديد"}</span>
           <Link href="/platform/settings#white-label" className="font-bold text-brand-violet hover:underline">تغيير العملة الافتراضية وسياسة التجربة</Link>
         </div>
       </header>

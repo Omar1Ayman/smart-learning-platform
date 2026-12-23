@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent } from "@/lib/utils/numbers";
 import { roleLabel, statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -193,7 +193,7 @@ function StudentContext({ userId }: { userId: string }) {
           <Stat label="إجمالي المحاولات" value={s.total_attempts} />
           <Stat label="مصححة" value={s.graded_attempts} />
           <Stat label="ناجحة" value={s.passed_attempts} accent="success" />
-          <Stat label="المتوسط" value={s.graded_attempts > 0 ? `${s.average_percentage}%` : "—"} accent="warning" />
+          <Stat label="المتوسط" value={s.graded_attempts > 0 ? `${formatPercent(s.average_percentage)}` : "—"} accent="warning" />
         </div>
       </div>
 
@@ -205,7 +205,7 @@ function StudentContext({ userId }: { userId: string }) {
               <li key={a.attempt_id} className="flex items-center justify-between gap-3 py-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate text-ink">{a.assessment_title}</p>
-                  <p className="mt-0.5 text-xs text-ink-400">{a.score ?? "—"} / {a.max_score} · {a.percentage}%</p>
+                  <p className="mt-0.5 text-xs text-ink-400">{a.score ?? "—"} / {a.max_score} · {formatPercent(a.percentage)}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {a.is_passed === true && <span className="text-xs font-medium text-success">✓ ناجح</span>}

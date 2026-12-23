@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -175,7 +176,7 @@ export default function StudentDetailPage({
           label: "المتوسط",
           value:
             data.attempts_summary.graded_attempts > 0
-              ? `${data.attempts_summary.average_percentage}%`
+              ? `${formatPercent(data.attempts_summary.average_percentage)}`
               : "—",
           accent:
             data.attempts_summary.average_percentage >= 60
@@ -238,7 +239,7 @@ export default function StudentDetailPage({
                                 : ""
                           }
                         >
-                          {a.percentage}%
+                          {formatPercent(a.percentage)}
                         </span>
                       </p>
                     </div>

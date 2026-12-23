@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -56,11 +57,11 @@ export default function GradebookPage() {
                       <span className="font-semibold text-ink">{s.student}</span>
                       {s.student_code && <span className="block text-[11px] text-ink-500" dir="ltr">{s.student_code}</span>}
                     </td>
-                    <td className="p-2">{s.attendance.percentage === null ? "—" : `${s.attendance.percentage}%`} <span className="text-xs text-ink-500">({s.attendance.total} حصة)</span></td>
-                    <td className="p-2">{s.attendance.absent}{s.attendance.excused > 0 ? ` (+${s.attendance.excused} بعذر)` : ""}</td>
-                    <td className="p-2">{s.exams.avg_percentage === null ? "—" : `${s.exams.avg_percentage}%`} <span className="text-xs text-ink-500">({s.exams.graded} مصحح)</span></td>
+                    <td className="p-2">{s.attendance.percentage === null ? "—" : `${formatPercent(s.attendance.percentage)}`} <span className="text-xs text-ink-500">({formatNumber(s.attendance.total)} حصة)</span></td>
+                    <td className="p-2">{formatNumber(s.attendance.absent)}{s.attendance.excused > 0 ? ` (+${formatNumber(s.attendance.excused)} بعذر)` : ""}</td>
+                    <td className="p-2">{s.exams.avg_percentage === null ? "—" : `${formatPercent(s.exams.avg_percentage)}`} <span className="text-xs text-ink-500">({formatNumber(s.exams.graded)} مصحح)</span></td>
                     {data.assessments.map((a) => (
-                      <td key={a.id} className="p-2">{s.cells[a.id] === undefined ? "—" : `${s.cells[a.id]}%`}</td>
+                      <td key={a.id} className="p-2">{s.cells[a.id] === undefined ? "—" : `${formatPercent(s.cells[a.id])}`}</td>
                     ))}
                   </tr>
                 ))}

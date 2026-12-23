@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, isolateBidi } from "@/lib/utils/numbers";
 
 import { Clock } from "@/components/ui/icons";
 
@@ -46,7 +47,7 @@ function formatTime(seconds: number | null): string {
   if (seconds === null) return "∞";
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  return isolateBidi(`${formatNumber(m)}:${formatNumber(s, { minimumIntegerDigits: 2 })}`);
 }
 
 const STATE_STYLES: Record<TimerState, { text: string; label: string }> = {

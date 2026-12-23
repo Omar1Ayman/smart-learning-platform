@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
 import type { TeacherAssignment } from "@/lib/api/teacherAssignments";
@@ -74,12 +74,12 @@ export function AssignmentCard({ assignment, actions }: AssignmentCardProps) {
       <div className="flex items-center justify-between border-t border-line pt-2.5 text-xs text-ink-400">
         <span>
           {hasGroups
-            ? `${assignment.groups.length} مجموعة محددة`
+            ? `${formatNumber(assignment.groups.length)} مجموعة محددة`
             : "غير مقيد بمجموعات"}
         </span>
         {assignment.created_at && (
           <span>
-            {new Date(assignment.created_at).toLocaleDateString("ar-EG")}
+            {formatDate(assignment.created_at)}
           </span>
         )}
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { Trash, X } from "@/components/ui/icons";
 
@@ -26,7 +27,7 @@ export function BulkActionBar({
   return (
     <div className="sticky top-16 z-30 flex items-center justify-between gap-3 rounded-lg bg-ink px-4 py-2 text-sm text-white shadow-lg animate-slide-in-up dark:bg-paper-elevated dark:text-ink">
       <div className="flex items-center gap-3">
-        <span className="font-medium">تم تحديد {count} عنصر</span>
+        <span className="font-medium">تم تحديد {formatNumber(count)} عنصر</span>
         <button
           onClick={onClearSelection}
           className="flex items-center gap-1 text-xs text-white/70 transition-colors hover:text-white"

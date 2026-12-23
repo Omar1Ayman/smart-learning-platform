@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -51,7 +52,7 @@ export default function DataSettingsPage() {
     mutationFn: () => commitStudentImport(file!, selectedYear),
     onSuccess: (data) => {
       toastSuccess(
-        `تم إنشاء ${data.result.created_students} حساب و${data.result.created_enrollments} تسجيل (${data.result.skipped} تم تخطيهم)`
+        `تم إنشاء ${formatNumber(data.result.created_students)} حساب و${formatNumber(data.result.created_enrollments)} تسجيل (${formatNumber(data.result.skipped)} تم تخطيهم)`
       );
       setPreview(null);
       setFile(null);
@@ -234,7 +235,7 @@ export default function DataSettingsPage() {
                 </div>
                 {preview.rows.length > 100 && (
                   <div className="bg-ink-50 p-2 text-center text-xs text-ink-500">
-                    يتم عرض أول 100 صف فقط من أصل {preview.rows.length} صف.
+                    يتم عرض أول {formatNumber(100)} صف فقط من أصل {formatNumber(preview.rows.length)} صف.
                   </div>
                 )}
               </div>

@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatDate, formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -133,7 +134,7 @@ export default function FeesPage() {
       {sum.data && (
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[["المطلوب", money(sum.data.billed, sum.data.currency)], ["المحصّل", money(sum.data.collected, sum.data.currency)], ["المتبقي", money(sum.data.outstanding, sum.data.currency)],
-            ["نسبة التحصيل", sum.data.collection_rate === null ? "-" : `${sum.data.collection_rate}%`]].map(([k, v]) => (
+            ["نسبة التحصيل", sum.data.collection_rate === null ? "-" : `${formatPercent(sum.data.collection_rate)}`]].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-line bg-paper-elevated p-3">
               <div className="text-xs text-ink-500">{k}</div>
               <div className="text-lg font-bold">{v}</div>
@@ -209,7 +210,7 @@ export default function FeesPage() {
             value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         </div>
         <p className="pb-2 text-sm text-ink-500">
-          عرض {pageRows.length} من {totalRows} مطالبة
+          عرض {formatNumber(pageRows.length)} من {formatNumber(totalRows)} مطالبة
         </p>
       </div>
       <ul className="space-y-3 md:hidden">
@@ -229,7 +230,7 @@ export default function FeesPage() {
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المبلغ</dt><dd className="mt-1 font-bold text-ink">{money(r.net_amount ?? r.amount, r.currency)}</dd></div>
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المدفوع</dt><dd className="mt-1 font-bold text-ink">{money(r.paid, r.currency)}</dd></div>
               <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">المتبقي</dt><dd className="mt-1 font-bold text-ink">{money(r.remaining, r.currency)}</dd></div>
-              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink">{new Date(r.due_date).toLocaleDateString("ar")}</dd></div>
+              <div className="rounded-lg bg-paper-muted p-2"><dt className="text-ink-500">الاستحقاق</dt><dd className="mt-1 font-bold text-ink">{formatDate(r.due_date)}</dd></div>
             </dl>
             {!readOnly && r.status !== "PAID" && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -272,7 +273,7 @@ export default function FeesPage() {
                   </Button></td>
                 <td className="p-2">{money(r.net_amount ?? r.amount, r.currency)}</td><td className="p-2">{money(r.paid, r.currency)}</td>
                 <td className="p-2 font-semibold">{money(r.remaining, r.currency)}</td>
-                <td className="p-2">{new Date(r.due_date).toLocaleDateString("ar")}</td><td className="p-2"><Badge s={r.status} /></td>
+                <td className="p-2">{formatDate(r.due_date)}</td><td className="p-2"><Badge s={r.status} /></td>
                 {!readOnly && (
                   <td className="p-2">
                     {r.status !== "PAID" && (
@@ -304,7 +305,7 @@ export default function FeesPage() {
           <Button size="sm" variant="secondary" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
             السابق
           </Button>
-          <span className="text-sm text-ink-500">صفحة {safePage} من {totalPages} · {totalRows} مطالبة</span>
+          <span className="text-sm text-ink-500">صفحة {formatNumber(safePage)} من {formatNumber(totalPages)} · {formatNumber(totalRows)} مطالبة</span>
           <Button size="sm" variant="secondary" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
             التالي
           </Button>
@@ -332,7 +333,7 @@ export default function FeesPage() {
                 {invoice.data && (
                   <p className="text-sm text-ink-500">
                     {invoice.data.student} · {invoice.data.title} · الاستحقاق{" "}
-                    {new Date(invoice.data.due_date).toLocaleDateString("ar")} ·{" "}
+                    {formatDate(invoice.data.due_date)} ·{" "}
                     <Badge s={invoice.data.status} />
                   </p>
                 )}
@@ -403,7 +404,7 @@ export default function FeesPage() {
                       {invoice.data.payments.map((payRow) => (
                         <li key={payRow.id} className="rounded-lg bg-paper-muted p-2">
                           إيصال <span dir="ltr">{payRow.receipt_number}</span> · {money(payRow.amount, invoice.data.currency)} ·{" "}
-                          {new Date(payRow.paid_on).toLocaleDateString("ar")} · {methodLabel(payRow.method)}
+                          {formatDate(payRow.paid_on)} · {methodLabel(payRow.method)}
                           {payRow.reference ? ` · مرجع: ${payRow.reference}` : ""}
                         </li>
                       ))}
@@ -418,7 +419,7 @@ export default function FeesPage() {
                       {invoice.data.installments.map((i) => (
                         <li key={i.id} className="rounded-lg bg-paper-muted p-2">
                           القسط {i.sequence}: {money(i.amount, invoice.data.currency)} — استحقاق{" "}
-                          {new Date(i.due_date).toLocaleDateString("ar")} — {LABEL[i.status]?.[0] ?? "غير معروف"}
+                          {formatDate(i.due_date)} — {LABEL[i.status]?.[0] ?? "غير معروف"}
                           {Number(i.remaining) > 0 ? ` (متبقي ${money(i.remaining, invoice.data.currency)})` : ""}
                         </li>
                       ))}

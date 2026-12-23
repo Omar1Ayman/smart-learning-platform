@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -141,7 +142,7 @@ export default function PlatformDashboardPage() {
             value={metrics.tenants.total}
             icon={Building2}
             accent="default"
-            hint={`${metrics.tenants.active} نشطة · ${metrics.tenants.trial} تجريبية`}
+            hint={`${formatNumber(metrics.tenants.active)} نشطة · ${formatNumber(metrics.tenants.trial)} تجريبية`}
           />
           <KpiCard
             label="المستخدمون"
@@ -175,14 +176,14 @@ export default function PlatformDashboardPage() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiCard label="الإيراد الشهري المتكرر MRR" icon={Wallet} accent="success"
               value={Object.entries(metrics.business.mrr_by_currency)
-                .map(([cur, v]) => `${Number(v).toLocaleString("en-US")} ${cur}`).join(" · ") || "0"}
+                .map(([cur, v]) => `${formatNumber(Number(v))} ${cur}`).join(" · ") || formatNumber(0)}
               hint={`${metrics.business.active_subscriptions} اشتراك نشط`} />
             <KpiCard label="الإيراد السنوي المتوقع ARR" icon={TrendingUp} accent="default"
               value={Object.entries(metrics.business.arr_by_currency)
-                .map(([cur, v]) => `${Number(v).toLocaleString("en-US")} ${cur}`).join(" · ") || "0"} />
+                .map(([cur, v]) => `${formatNumber(Number(v))} ${cur}`).join(" · ") || formatNumber(0)} />
             <KpiCard label="تحويل التجربة لاشتراك" icon={RefreshCw} accent="default"
-              value={metrics.business.trial_conversion_rate === null ? "-" : `${metrics.business.trial_conversion_rate}%`}
-              hint={`معدل الإلغاء ${metrics.business.churn_rate === null ? "-" : `${metrics.business.churn_rate}%`}`} />
+              value={metrics.business.trial_conversion_rate === null ? "-" : `${formatPercent(metrics.business.trial_conversion_rate)}`}
+              hint={`معدل الإلغاء ${metrics.business.churn_rate === null ? "-" : `${formatPercent(metrics.business.churn_rate)}`}`} />
             <KpiCard label="تجارب تنتهي خلال 7 أيام" icon={Target}
               accent={metrics.business.trials_expiring_7d > 0 ? "warning" : "default"}
               value={metrics.business.trials_expiring_7d}
@@ -282,7 +283,7 @@ export default function PlatformDashboardPage() {
                       {t.name}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-400">
-                      {t.user_count} مستخدم · {t.owner_email ?? "بدون مالك"}
+                      {formatNumber(t.user_count)} مستخدم · {t.owner_email ?? "بدون مالك"}
                     </p>
                   </div>
                   <span

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatPercent, formatTime } from "@/lib/utils/numbers";
 
 import {
   BellRing, CalendarDays, Check, ClipboardList, KeyRound, QrCode, Wallet,
@@ -22,9 +23,9 @@ export function ProductMock({
   compact?: boolean;
 }) {
   const rows = [
-    { icon: CalendarDays, t: "الحصة القادمة", d: "رياضيات · الصف الأول · ٩:٠٠" },
+    { icon: CalendarDays, t: "الحصة القادمة", d: `رياضيات · الصف الأول · ${formatTime("09:00")}` },
     { icon: ClipboardList, t: "امتحان العلوم", d: "تصحيح تلقائي · النتيجة فور التسليم" },
-    { icon: QrCode, t: "حضور اليوم", d: "تسجيل بـ QR · ٩٤٪ حاضر" },
+    { icon: QrCode, t: "حضور اليوم", d: `تسجيل بـ QR · ${formatPercent(94, 0)} حاضر` },
     ...(compact
       ? []
       : [
@@ -59,9 +60,9 @@ export function ProductMock({
 
       <div className="mt-5 grid grid-cols-3 gap-3 text-center">
         {[
-          ["الحضور اليوم", "٩٤٪"],
-          ["امتحان جارٍ", "١"],
-          ["إعلانات", "٣"],
+          ["الحضور اليوم", formatPercent(94, 0)],
+          ["امتحان جارٍ", formatNumber(1)],
+          ["إعلانات", formatNumber(3)],
         ].map(([a, b]) => (
           <div key={a} className="rounded-2xl bg-paper-muted p-3">
             <p className="font-display text-xl font-extrabold sm:text-2xl">{b}</p>
@@ -74,7 +75,7 @@ export function ProductMock({
       <div className="mt-4" aria-hidden="true">
         <div className="mb-1.5 flex justify-between text-[11px] font-bold text-ink-500">
           <span>نسبة حضور الأسبوع</span>
-          <span>٩٢٪</span>
+          <span>{formatPercent(92, 0)}</span>
         </div>
         <div className="h-2.5 overflow-hidden rounded-full bg-paper-muted">
           <div className="h-full w-[92%] rounded-full" style={{ background: primaryColor }} />

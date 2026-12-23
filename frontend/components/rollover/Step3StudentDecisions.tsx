@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
@@ -260,7 +260,7 @@ export function Step3StudentDecisions({
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toastSuccess(`تمت ترقية ${result.results.length} طالب`);
+      toastSuccess(`تمت ترقية ${formatNumber(result.results.length)} طالب`);
       onPromoted(result.results.length);
     },
     onError: (err) => toastError(err, "تعذّرت الترقية."),
@@ -275,7 +275,7 @@ export function Step3StudentDecisions({
     if (invalid.length > 0) {
       toastError(
         new Error(
-          `يرجى تحديد مجموعة هدف لـ ${invalid.length} طالب قبل المتابعة.`
+          `يرجى تحديد مجموعة هدف لـ ${formatNumber(invalid.length)} طالب قبل المتابعة.`
         ),
         ""
       );
@@ -471,7 +471,7 @@ export function Step3StudentDecisions({
         >
           {promoteMutation.isPending
             ? "جارٍ الترقية..."
-            : `ترقية ${rows.length} طالب ←`}
+            : `ترقية ${formatNumber(rows.length)} طالب ←`}
         </Button>
       </div>
     </div>

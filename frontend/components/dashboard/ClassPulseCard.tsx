@@ -36,7 +36,7 @@ export function ClassPulseCard() {
             <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-700">
               <div className="flex gap-1">
                 <dt className="text-ink-400">الطلاب</dt>
-                <dd>{g.students}</dd>
+                <dd>{formatNumber(g.students)}</dd>
               </div>
               <div className="flex gap-1">
                 <dt className="text-ink-400">الحضور</dt>

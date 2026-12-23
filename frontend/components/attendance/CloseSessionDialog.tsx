@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent } from "@/lib/utils/numbers";
 
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
@@ -118,7 +119,7 @@ export function CloseSessionDialog({
           <div className="px-5 pt-4">
             <div className="mb-1 flex items-center justify-between text-[11px] text-ink-400">
               <span>نسبة الحضور</span>
-              <span className="font-medium text-ink">{presentPct}%</span>
+              <span className="font-medium text-ink">{formatPercent(presentPct)}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-ink-100">
               <div

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQueries  } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -92,7 +93,7 @@ export function BulkGradingModal({
       const errors = results.filter((r) => r.error);
       const success = results.filter((r) => !r.error);
       if (errors.length === 0) {
-        toastSuccess(`تم حفظ درجات ${success.length} محاولة.`);
+        toastSuccess(`تم حفظ درجات ${formatNumber(success.length)} محاولة.`);
       } else if (success.length === 0) {
         toastError(new Error(errors[0].error ?? "فشل الحفظ."), "");
       } else {
@@ -144,7 +145,7 @@ export function BulkGradingModal({
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <div>
             <h2 className="text-lg font-bold font-display text-ink">
-              تصحيح جماعي ({attempts.length} محاولة)
+              تصحيح جماعي ({formatNumber(attempts.length)} محاولة)
             </h2>
             <p className="mt-0.5 text-xs text-ink-400">
               {totalPending} مقال بانتظار التصحيح

@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatNumber, formatDate } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
@@ -137,12 +137,12 @@ export default function ParentChildDetailPage({
           label="نسبة الحضور"
           value={
             child.attendance.percentage !== null
-              ? `${child.attendance.percentage}%`
+              ? `${formatPercent(child.attendance.percentage)}`
               : "—"
           }
           hint={
             child.attendance.total_sessions > 0
-              ? `من أصل ${child.attendance.total_sessions} حصة مسجلة`
+              ? `من أصل ${formatNumber(child.attendance.total_sessions)} حصة مسجلة`
               : "لا توجد حصص مكتملة بعد"
           }
           accent={
@@ -159,12 +159,12 @@ export default function ParentChildDetailPage({
           label="متوسط الامتحانات"
           value={
             child.exams.average_percentage !== null
-              ? `${child.exams.average_percentage}%`
+              ? `${formatPercent(child.exams.average_percentage)}`
               : "—"
           }
           hint={
             child.exams.total_graded > 0
-              ? `من ${child.exams.total_graded} امتحان مصحح`
+              ? `من ${formatNumber(child.exams.total_graded)} امتحان مصحح`
               : "لا توجد نتائج مصححة بعد"
           }
           accent={
@@ -192,7 +192,7 @@ export default function ParentChildDetailPage({
             آخر سجلات الحضور
           </h2>
           <span className="text-[11px] text-ink-400">
-            عرض {child.recent_attendance.length} من {child.attendance.total_sessions} حصة
+            عرض {formatNumber(child.recent_attendance.length)} من {formatNumber(child.attendance.total_sessions)} حصة
           </span>
         </div>
         {child.recent_attendance.length === 0 ? (
@@ -215,7 +215,7 @@ export default function ParentChildDetailPage({
             آخر الامتحانات
           </h2>
           <span className="text-[11px] text-ink-400">
-            {child.recent_attempts.length} محاولة
+            {formatNumber(child.recent_attempts.length)} محاولة
           </span>
         </div>
         {child.recent_attempts.length === 0 ? (
@@ -280,7 +280,7 @@ function AttendanceRow({ record }: { record: ParentChildRecentAttendance }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink">{isolateCode(record.group_name)}</p>
         <p className="mt-0.5 text-xs text-ink-400">
-          {new Date(record.date).toLocaleDateString("ar-EG", {
+          {formatDate(record.date, {
             weekday: "short",
             day: "numeric",
             month: "short",
@@ -307,11 +307,11 @@ function AttemptRow({ attempt }: { attempt: ParentChildRecentAttempt }) {
         </p>
         <p className="mt-0.5 text-xs text-ink-400">
           محاولة #{attempt.attempt_number} · {attempt.score ?? "—"}/
-          {attempt.max_score} · {attempt.percentage}%
+          {attempt.max_score} · {formatPercent(attempt.percentage)}
           {attempt.submitted_at && (
             <>
               {" "}·{" "}
-              {new Date(attempt.submitted_at).toLocaleDateString("ar-EG", {
+              {formatDate(attempt.submitted_at, {
                 day: "numeric",
                 month: "short",
                 year: "numeric",

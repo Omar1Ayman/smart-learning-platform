@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -21,7 +22,7 @@ export function SchoolHealthCard({ days }: { days: DashboardRange }) {
   });
   if (!data) return null;
 
-  const fmt = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
+  const fmt = (v: number | null) => (v === null ? "—" : `${formatPercent(Math.round(v))}`);
 
   return (
     <section className="card p-5" aria-labelledby="health-title">
@@ -47,7 +48,7 @@ export function SchoolHealthCard({ days }: { days: DashboardRange }) {
           <div>
             <dt className="text-xs text-ink-400">يحتاجون متابعة</dt>
             <dd className="font-semibold text-ink">
-              {data.students_flagged} من {data.students_total}
+              {formatNumber(data.students_flagged)} من {data.students_total}
             </dd>
           </div>
           <div>

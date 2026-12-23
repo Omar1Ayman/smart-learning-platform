@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import Link from "next/link";
@@ -19,7 +20,7 @@ export function TwoFactorEnforcementBanner({ href }: { href: string }) {
 
   const enforcing = user.two_factor_enforcement === "enforce";
   const deadline = user.two_factor_enforce_after
-    ? new Date(user.two_factor_enforce_after).toLocaleDateString("ar-EG", {
+    ? formatDate(user.two_factor_enforce_after, {
         year: "numeric",
         month: "long",
         day: "numeric",

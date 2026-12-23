@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -293,7 +294,7 @@ export default function QuestionsPage() {
       if (otherError > 0) parts.push(`${otherError} فشل`);
       toastError(new Error(parts.join(" · ")), "");
     } else {
-      toastSuccess(`تم اعتماد ${succeeded} سؤال.`);
+      toastSuccess(`تم اعتماد ${formatNumber(succeeded)} سؤال.`);
     }
   }
 
@@ -318,7 +319,7 @@ export default function QuestionsPage() {
     setSelectedIds(new Set(failed));
 
     if (failed.length === 0) {
-      toastSuccess(`تم حذف ${succeeded} سؤال.`);
+      toastSuccess(`تم حذف ${formatNumber(succeeded)} سؤال.`);
     } else {
       toastError(new Error(`تم حذف ${succeeded} — فشل ${failed.length}.`), "");
     }
@@ -395,7 +396,7 @@ export default function QuestionsPage() {
     selectedIds.size > 0 ? (
       <div className="sticky top-16 z-30 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-ink px-4 py-2.5 text-sm text-white shadow-lg animate-slide-in-up">
         <div className="flex items-center gap-3">
-          <span className="font-medium">تم تحديد {selectedIds.size} سؤال</span>
+          <span className="font-medium">تم تحديد {formatNumber(selectedIds.size)} سؤال</span>
           <button
             onClick={() => setSelectedIds(new Set())}
             className="text-xs text-white/70 hover:text-white"
@@ -705,8 +706,8 @@ export default function QuestionsPage() {
       {/* Bulk delete */}
       <ConfirmDialog
         open={confirmBulkDelete}
-        title={`تأكيد حذف ${selectedIds.size} سؤال`}
-        description={`سيتم حذف ${selectedIds.size} سؤال نهائيًا. لا يمكن التراجع.`}
+        title={`تأكيد حذف ${formatNumber(selectedIds.size)} سؤال`}
+        description={`سيتم حذف ${formatNumber(selectedIds.size)} سؤال نهائيًا. لا يمكن التراجع.`}
         confirmLabel={busyDelete ? "جارٍ الحذف..." : "حذف الكل"}
         cancelLabel="إلغاء"
         variant="danger"

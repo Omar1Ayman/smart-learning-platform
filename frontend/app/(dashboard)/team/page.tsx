@@ -1,5 +1,6 @@
 
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
@@ -135,7 +136,7 @@ function MetricCard({
           </p>
 
           <p className="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">
-            {value.toLocaleString("ar-EG")}
+            {formatNumber(value)}
           </p>
         </div>
 
@@ -636,8 +637,8 @@ export default function TeamPage() {
     totalCount === 0
       ? "إدارة المعلمين والمسؤولين في مؤسستك التعليمية"
       : filtersActive
-        ? `${totalCount.toLocaleString("ar-EG")} نتيجة مطابقة`
-        : `${totalCount.toLocaleString("ar-EG")} عضو في الفريق`;
+        ? `${formatNumber(totalCount)} نتيجة مطابقة`
+        : `${formatNumber(totalCount)} عضو في الفريق`;
 
   // --------------------------------------------------------------------------
   // Tabs
@@ -809,7 +810,7 @@ export default function TeamPage() {
             )}
 
             <span className="rounded-lg bg-ink-50 px-3 py-1.5 text-xs font-semibold text-ink-600 dark:bg-white/5 dark:text-ink-300">
-              {totalCount.toLocaleString("ar-EG")} عضو
+              {formatNumber(totalCount)} عضو
             </span>
 
             <ViewToggle value={viewMode} onChange={setViewMode} />
@@ -957,7 +958,7 @@ export default function TeamPage() {
                             {user.role === "TEACHER" ? (
                               <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent/5 px-2.5 py-1.5 text-xs font-semibold text-accent-dark dark:text-accent">
                                 <Glyph name="📚" size={16} />
-                                {(user.assignments_count ?? 0).toLocaleString("ar-EG")}
+                                {formatNumber((user.assignments_count ?? 0))}
                                 <span>مقرر</span>
                               </span>
                             ) : (
@@ -997,11 +998,11 @@ export default function TeamPage() {
                 <p className="text-xs text-ink-400">
                   عرض{" "}
                   <span className="font-semibold text-ink">
-                    {allItems.length.toLocaleString("ar-EG")}
+                    {formatNumber(allItems.length)}
                   </span>{" "}
                   من{" "}
                   <span className="font-semibold text-ink">
-                    {totalCount.toLocaleString("ar-EG")}
+                    {formatNumber(totalCount)}
                   </span>{" "}
                   عضو
                 </p>
@@ -1106,7 +1107,7 @@ export default function TeamPage() {
 
                       {user.role === "TEACHER" && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-accent/5 px-2.5 py-1 text-[11px] font-semibold text-accent-dark dark:text-accent">
-                                                    {(user.assignments_count ?? 0).toLocaleString("ar-EG")}
+                                                    {formatNumber((user.assignments_count ?? 0))}
                           مقرر
                         </span>
                       )}
@@ -1145,13 +1146,13 @@ export default function TeamPage() {
                   جارٍ تحميل المزيد...
                 </>
               ) : (
-                `عرض المزيد (${remainingCount.toLocaleString("ar-EG")} متبقٍ)`
+                `عرض المزيد (${formatNumber(remainingCount)} متبقٍ)`
               )}
             </Button>
 
             <p className="text-xs text-ink-400">
-              تم تحميل {allItems.length.toLocaleString("ar-EG")} من{" "}
-              {totalCount.toLocaleString("ar-EG")} عضو
+              تم تحميل {formatNumber(allItems.length)} من{" "}
+              {formatNumber(totalCount)} عضو
             </p>
           </div>
         )}

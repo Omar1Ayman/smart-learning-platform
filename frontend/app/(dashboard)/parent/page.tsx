@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -170,11 +170,11 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
                 : "text-danger"
             }`}
           >
-            {attendancePct !== null ? `${attendancePct}%` : "—"}
+            {attendancePct !== null ? `${formatPercent(attendancePct)}` : "—"}
           </p>
           <p className="mt-1 text-[10px] text-ink-400">
             {child.attendance_total_sessions > 0
-              ? `من أصل ${child.attendance_total_sessions} حصة`
+              ? `من أصل ${formatNumber(child.attendance_total_sessions)} حصة`
               : "لا توجد حصص مكتملة"}
           </p>
         </div>
@@ -191,11 +191,11 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
                 : "text-danger"
             }`}
           >
-            {avgPct !== null ? `${avgPct}%` : "—"}
+            {avgPct !== null ? `${formatPercent(avgPct)}` : "—"}
           </p>
           <p className="mt-1 text-[10px] text-ink-400">
             {child.total_attempts > 0
-              ? `من ${child.total_attempts} امتحان مصحح`
+              ? `من ${formatNumber(child.total_attempts)} امتحان مصحح`
               : "لا توجد نتائج مصححة"}
           </p>
         </div>
@@ -203,7 +203,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
 
       <div className="flex items-center justify-between border-t border-line pt-3">
         <span className="text-[10px] text-ink-400">
-          {child.total_attempts} نتيجة مصححة
+          {formatNumber(child.total_attempts)} نتيجة مصححة
         </span>
         <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-dark">
           عرض التفاصيل <span aria-hidden="true">←</span>
@@ -246,7 +246,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
           </p>
         </div>
         <span className="shrink-0 text-[10px] text-ink-400">
-          {new Date(notification.created_at).toLocaleDateString("ar-EG", {
+          {formatDate(notification.created_at, {
             day: "numeric",
             month: "short",
           })}

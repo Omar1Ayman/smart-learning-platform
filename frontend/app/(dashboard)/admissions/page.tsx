@@ -1,4 +1,5 @@
 "use client";
+import { formatDate, formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -72,7 +73,7 @@ function AdmissionCard({
             {" · "}رقم المتابعة{" "}
             <span dir="ltr" className="font-mono">{admission.tracking_code}</span>
             {" · "}
-            {new Date(admission.created_at).toLocaleDateString("ar")}
+            {formatDate(admission.created_at)}
           </p>
           {admission.notes && (
             <p className="mt-2 whitespace-pre-wrap leading-7 text-ink-700">
@@ -243,7 +244,7 @@ export default function AdmissionsPage() {
         />
       </div>
       <p className="mb-3 text-sm text-ink-500">
-        عرض {rows.data?.results.length ?? 0} من {rows.data?.count ?? 0} طلب
+        عرض {rows.data?.results.length ?? 0} من {formatNumber(rows.data?.count ?? 0)} طلب
       </p>
       <div className="space-y-3">
         {(rows.data?.results ?? []).map((a) => (
@@ -267,7 +268,7 @@ export default function AdmissionsPage() {
             السابق
           </Button>
           <span className="text-sm text-ink-500">
-            صفحة {safePage} من {totalPages} · {rows.data?.count ?? 0} طلب
+            صفحة {formatNumber(safePage)} من {formatNumber(totalPages)} · {formatNumber(rows.data?.count ?? 0)} طلب
           </span>
           <Button size="sm" variant="secondary" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
             التالي

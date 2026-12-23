@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -131,7 +131,7 @@ function StudentEnrollmentHistory() {
         </div>
         <p className="border-t border-line pt-2.5 text-xs text-ink-400">
           سُجّلت في{" "}
-          {new Date(enrollment.enrolled_at).toLocaleDateString("ar-EG", {
+          {formatDate(enrollment.enrolled_at, {
             year: "numeric",
             month: "short",
             day: "numeric",
@@ -361,7 +361,7 @@ function StaffEnrollmentsPage() {
     <>
       <ListPage
         title="التسجيلات"
-        description={total > 0 ? `${total} تسجيل` : undefined}
+        description={total > 0 ? `${formatNumber(total)} تسجيل` : undefined}
         actions={
           <>
             <div className="flex rounded-lg border border-line bg-paper-elevated p-0.5">
@@ -526,7 +526,7 @@ function StaffEnrollmentsPage() {
                       </StatusBadge>
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-400">
-                      {new Date(e.enrolled_at).toLocaleDateString("ar-EG")}
+                      {formatDate(e.enrolled_at)}
                     </td>
                     <td className="px-2 py-3 text-end">
                       <ActionMenu items={buildActions(e)} />

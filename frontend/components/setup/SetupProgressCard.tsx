@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -51,7 +52,7 @@ export function SetupProgressCard() {
               لنُجهّز مؤسستك
             </h2>
             <p className="mt-1 text-sm text-ink-400">
-              أكملت {doneCount} من {totalCount} خطوة أساسية
+              أكملت {doneCount} من {formatNumber(totalCount)} خطوة أساسية
             </p>
           </div>
           <ButtonLink href="/setup" variant="secondary" className="shrink-0 text-sm">

@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -82,7 +82,7 @@ export function TodaySessionsWidget() {
               حصص اليوم
             </h2>
             <p className="mt-0.5 text-xs text-ink-400">
-              {actionable.length} حصة
+              {formatNumber(actionable.length)} حصة
               {canStartNow > 0 ? ` · ${canStartNow} بانتظار البدء الآن` : ""}
             </p>
           </div>

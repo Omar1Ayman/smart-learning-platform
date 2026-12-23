@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,13 +28,6 @@ import { extractErrorMessage, toastError, toastSuccess } from "@/lib/utils/toast
 import type { QuestionBankFormValues, QuestionFormValues } from "@/lib/validation/schemas";
 
 // Helper to format dates nicely
-const formatDate = (isoString: string) => {
-  return new Date(isoString).toLocaleDateString("ar-EG", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-};
 
 type ViewMode = "grid" | "table";
 const VIEW_STORAGE_KEY = "banks_view_mode";
@@ -304,7 +298,7 @@ export default function QuestionBanksPage() {
                         ? "bg-info/10 text-info" 
                         : "bg-ink-50 text-ink-400 dark:bg-ink-800"
                     }`}>
-                      {bank.questions_count} سؤال
+                      {formatNumber(bank.questions_count)} سؤال
                     </span>
                   </div>
 
@@ -335,7 +329,7 @@ export default function QuestionBanksPage() {
                   </span>
                   <span className="flex items-center gap-1">
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                    {formatDate(bank.created_at)}
+                    {formatDate(bank.created_at, { day: "numeric", month: "short", year: "numeric" })}
                   </span>
                 </div>
 
@@ -421,7 +415,7 @@ export default function QuestionBanksPage() {
                       {bank.created_by_name}
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-400">
-                      {formatDate(bank.created_at)}
+                      {formatDate(bank.created_at, { day: "numeric", month: "short", year: "numeric" })}
                     </td>
                     <td className="px-2 py-3 text-end">
                       {isManageable && <ActionMenu items={buildActions(bank)} />}
@@ -488,7 +482,7 @@ export default function QuestionBanksPage() {
           >
             <option value="" disabled>اختر بنك الهدف...</option>
             {moveOptions.map(b => (
-              <option key={b.id} value={b.id}>{b.name} ({b.questions_count} سؤال)</option>
+              <option key={b.id} value={b.id}>{b.name} ({formatNumber(b.questions_count)} سؤال)</option>
             ))}
           </select>
 

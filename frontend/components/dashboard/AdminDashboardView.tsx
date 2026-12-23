@@ -16,7 +16,7 @@ import {
 import { toastError } from "@/lib/utils/toast";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatNumber, isolateCode } from "@/lib/utils/numbers";
+import { formatNumber, isolateCode, formatPercent, formatDate } from "@/lib/utils/numbers";
 import type { AdminReports } from "@/types";
 import { ParentGapsCard } from "./ParentGapsCard";
 import { SchoolHealthCard } from "./SchoolHealthCard";
@@ -128,7 +128,7 @@ export function AdminDashboardView({ name, userId, headerExtras }: { name?: stri
           label="متوسط الأداء"
           value={
             data.metrics.avg_percentage !== null
-              ? `${data.metrics.avg_percentage}%`
+              ? `${formatPercent(data.metrics.avg_percentage)}`
               : "—"
           }
           hint={`${arabicPlural(data.metrics.attempts_in_range, ATTEMPT_FORMS)} في آخر ${arabicPlural(days, DAY_FORMS)}`}
@@ -165,7 +165,7 @@ export function AdminDashboardView({ name, userId, headerExtras }: { name?: stri
                     <p className="mt-0.5 text-xs text-ink-400">
                       {formatNumber(a.attempts_count)} محاولة ·{" "}
                       {a.avg_percentage !== null
-                        ? `${a.avg_percentage}%`
+                        ? `${formatPercent(a.avg_percentage)}`
                         : "بدون تصحيح"}
                     </p>
                   </div>
@@ -195,7 +195,7 @@ export function AdminDashboardView({ name, userId, headerExtras }: { name?: stri
                     <p className="mt-0.5 text-xs text-ink-400">{isolateCode(s.group_name)}</p>
                   </div>
                   <span className="text-xs text-ink-400">
-                    {new Date(s.enrolled_at).toLocaleDateString("ar-EG")}
+                    {formatDate(s.enrolled_at)}
                   </span>
                 </li>
               ))}
@@ -236,7 +236,7 @@ function AdminAttentionPanel({ report, title }: { report: AdminReports; title: s
           label="نسبة الحضور"
           value={
             report.attendance.overall_rate !== null
-              ? `${report.attendance.overall_rate}%`
+              ? `${formatPercent(report.attendance.overall_rate)}`
               : "—"
           }
           tone={
@@ -271,7 +271,7 @@ function AdminAttentionPanel({ report, title }: { report: AdminReports; title: s
                   {isolateCode(group.group_name)}
                 </span>
                 <span className="shrink-0 text-xs font-semibold text-danger">
-                  {group.avg_present_pct}% حضور · {group.total_sessions} حصة
+                  {formatPercent(group.avg_present_pct)} حضور · {formatNumber(group.total_sessions)} حصة
                 </span>
               </Link>
             </li>

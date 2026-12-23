@@ -1,4 +1,5 @@
 "use client";
+import { formatTime } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useMutation } from "@tanstack/react-query";
@@ -81,7 +82,7 @@ function ScanContent() {
         </h1>
         <p className="mt-2 text-sm text-ink-400">
           {record.check_in_at &&
-            `الوقت: ${new Date(record.check_in_at).toLocaleTimeString("ar-EG")}`}
+            `الوقت: ${formatTime(record.check_in_at)}`}
         </p>
         <div className="mt-6 rounded-lg bg-success/5 px-4 py-3 text-sm text-success">
           يمكنك إغلاق هذه الصفحة والعودة للفصل.

@@ -52,3 +52,54 @@ export function formatFraction(
 ): string {
   return isolateBidi(`${formatNumber(numerator)}/${formatNumber(denominator)}`);
 }
+
+/** Parse an API date/datetime. Date-only values («2026-08-10») are read
+ * as local calendar dates so a timezone shift cannot move the day. */
+function parseApiDate(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const d = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** «2026-08-10» -> «١٠ أغسطس ٢٠٢٦» (never raw ISO on screen). */
+export function formatDate(
+  value: string | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" },
+): string {
+  const d = parseApiDate(value);
+  if (!d) return "—";
+  return new Intl.DateTimeFormat("ar-EG", options).format(d);
+}
+
+export function formatDateTime(
+  value: string | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  },
+): string {
+  const d = parseApiDate(value);
+  if (!d) return "—";
+  return new Intl.DateTimeFormat("ar-EG", options).format(d);
+}
+
+/** Datetime or bare clock («09:30:00») -> Arabic-Indic time. */
+export function formatTime(
+  value: string | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" },
+): string {
+  if (typeof value === "string") {
+    const clock = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(value.trim());
+    if (clock) {
+      const d = new Date(2000, 0, 1, Number(clock[1]), Number(clock[2]));
+      return new Intl.DateTimeFormat("ar-EG", options).format(d);
+    }
+  }
+  const d = parseApiDate(value);
+  if (!d) return "—";
+  return new Intl.DateTimeFormat("ar-EG", options).format(d);
+}

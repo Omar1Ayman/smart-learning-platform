@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormHint } from "@/components/ui/FormHint";
@@ -171,7 +172,7 @@ function NewTenantForm() {
           </p>
           <p className="mt-1 text-ink-400">
             {demo.contact_name} · {demo.email} · {demo.phone}
-            {demo.num_students ? ` · ${demo.num_students} طالب` : ""}
+            {demo.num_students ? ` · ${formatNumber(demo.num_students)} طالب` : ""}
           </p>
           {demo.desired_plan_name && (
             <p className="mt-1">
@@ -263,7 +264,7 @@ function NewTenantForm() {
                 {Number(p.price_monthly) > 0
                   ? ` — ${formatMoney(p.price_monthly, p.currency)}/شهر`
                   : ""}
-                {p.max_students ? ` · حتى ${p.max_students} طالب` : ""}
+                {p.max_students ? ` · حتى ${formatNumber(p.max_students)} طالب` : ""}
               </option>
             ))}
           </select>
@@ -284,13 +285,13 @@ function NewTenantForm() {
               [
                 {
                   value: "TRIAL_15",
-                  label: `فترة تجريبية افتراضية (${branding.trial_default_days} يومًا)`,
-                  hint: `يبدأ المالك فورًا على الباقة المختارة لمدة ${branding.trial_default_days} يومًا، ثم يتوقف الوصول حتى تفعّل الاشتراك.`,
+                  label: `فترة تجريبية افتراضية (${formatNumber(branding.trial_default_days)} يومًا)`,
+                  hint: `يبدأ المالك فورًا على الباقة المختارة لمدة ${formatNumber(branding.trial_default_days)} يومًا، ثم يتوقف الوصول حتى تفعّل الاشتراك.`,
                 },
                 {
                   value: "TRIAL_CUSTOM",
                   label: "فترة تجريبية بعدد أيام مخصص",
-                  hint: `حدّد عدد الأيام بنفسك، بحد أقصى ${branding.trial_max_days} يومًا.`,
+                  hint: `حدّد عدد الأيام بنفسك، بحد أقصى ${formatNumber(branding.trial_max_days)} يومًا.`,
                 },
                 {
                   value: "PAID",

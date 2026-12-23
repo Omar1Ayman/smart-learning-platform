@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormHint } from "@/components/ui/FormHint";
@@ -315,7 +316,7 @@ function RequestDemoForm() {
                       {p.name}
                       {` — ${formatMoney(price, p.currency)} ${billingCycle === "YEARLY" ? "سنويًا" : "شهريًا"}`}
                       {p.limits?.max_students
-                        ? ` · حتى ${p.limits.max_students.toLocaleString("ar-EG")} طالب`
+                        ? ` · حتى ${formatNumber(p.limits.max_students)} طالب`
                         : ""}
                     </option>
                   );

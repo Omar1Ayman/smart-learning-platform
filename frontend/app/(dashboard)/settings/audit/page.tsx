@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -19,12 +20,6 @@ const ACTION_GROUPS = [
   { value: "academic_year.", label: "السنوات الدراسية" },
 ];
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("ar-EG", {
-    year: "numeric", month: "short", day: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
 
 export default function AuditPage() {
   const [action, setAction] = useState("");
@@ -184,7 +179,7 @@ function AuditRow({ log, expanded, onToggle }: { log: AuditLogEntry; expanded: b
             <span className="text-xs text-ink-300">نظام آلي</span>
           )}
         </td>
-        <td className="px-4 py-4 text-xs text-ink-400">{formatDate(log.created_at)}</td>
+        <td className="px-4 py-4 text-xs text-ink-400">{formatDateTime(log.created_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td className="px-3 py-4 text-center">
           {hasMetadata && (
             <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md bg-ink-50 text-ink-500 transition-transform ${expanded ? "rotate-180" : ""}`}>

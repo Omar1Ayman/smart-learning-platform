@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { AlertCircle } from "./icons";
 
@@ -24,7 +25,7 @@ export function FormErrorSummary({ messages }: FormErrorSummaryProps) {
         <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />
         <div className="min-w-0 flex-1 text-sm text-danger">
           <p className="font-medium">
-            يرجى تصحيح {messages.length} حقل قبل الحفظ:
+            يرجى تصحيح {formatNumber(messages.length)} حقل قبل الحفظ:
           </p>
           <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
             {messages.map((m, i) => (

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import Link from "next/link";
@@ -50,12 +51,12 @@ export function SetupStepList() {
           <div className="flex-1 min-w-0">
             <p className="text-xs text-ink-400">الرحلة المختصرة</p>
             <p className="mt-1 text-2xl font-bold font-display text-ink">
-              {mp.done_count} من {mp.total_count}
+              {formatNumber(mp.done_count)} من {mp.total_count}
             </p>
             <p className="mt-1 text-sm text-ink-700">
               {mp.complete
                 ? "أكملت المسار الأساسي — يمكنك المتابعة أو إنهاء الإعداد."
-                : `باقي ${data.estimated_minutes_remaining} دقيقة تقريبًا.`}
+                : `باقي ${formatNumber(data.estimated_minutes_remaining)} دقيقة تقريبًا.`}
             </p>
           </div>
           <div className="shrink-0">
@@ -134,14 +135,14 @@ function StepRow({ step, index }: { step: SetupStep; index?: number }) {
             {step.label}
           </p>
           <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-400">
-            ~{step.estimated_minutes} د
+            ~{formatNumber(step.estimated_minutes)} د
           </span>
         </div>
 
         {/* Why + meta */}
         <p className="mt-1 text-xs text-ink-400">
           {step.done
-            ? `مكتمل — ${step.count} عنصر`
+            ? `مكتمل — ${formatNumber(step.count)} عنصر`
             : isBlocked
             ? `يحتاج أولاً: ${blockedLabel(step.blocked_by!)}`
             : step.why}
@@ -149,7 +150,7 @@ function StepRow({ step, index }: { step: SetupStep; index?: number }) {
 
         {!step.done && step.count > 0 && !isBlocked && (
           <p className="mt-0.5 text-[11px] text-ink-400">
-            {step.count} عنصر — أضف المزيد
+            {formatNumber(step.count)} عنصر — أضف المزيد
           </p>
         )}
       </div>

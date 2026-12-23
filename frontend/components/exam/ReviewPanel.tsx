@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { Button } from "@/components/ui/Button";
 import { CheckCircle, Flag, X, XCircle } from "@/components/ui/icons";
@@ -93,7 +94,7 @@ export function ReviewPanel({
           <div>
             <h2 className="text-lg font-bold font-display text-ink">مراجعة الامتحان</h2>
             <p className="mt-0.5 text-xs text-ink-400">
-              {attempt.questions.length} سؤال · راجع قبل التسليم
+              {formatNumber(attempt.questions.length)} سؤال · راجع قبل التسليم
             </p>
           </div>
           <button
@@ -231,7 +232,7 @@ export function ReviewPanel({
         <div className="flex flex-col gap-2 px-5 py-4 border-t border-line">
           {unansweredCount > 0 && (
             <div className="px-3 py-2 text-xs border rounded-lg border-danger/30 bg-danger/5 text-danger">
-              ⚠️ لديك {unansweredCount} سؤال لم تُجب عليه. تأكد أنك أجبت على الكل قبل التسليم.
+              ⚠️ لديك {formatNumber(unansweredCount)} سؤال لم تُجب عليه. تأكد أنك أجبت على الكل قبل التسليم.
             </div>
           )}
           <div className="flex items-center justify-between gap-3">

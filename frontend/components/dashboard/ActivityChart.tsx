@@ -2,10 +2,10 @@
 
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TimeSeriesPoint } from "@/types";
-import { formatNumber, formatPercent } from "@/lib/utils/numbers";
+import { formatNumber, formatPercent, formatDate } from "@/lib/utils/numbers";
 
 export function ActivityChart({ data }: { data: TimeSeriesPoint[] }) {
-  const formatted = [...data].sort((a,b)=>a.date.localeCompare(b.date)).map((p) => ({...p,label:new Date(p.date).toLocaleDateString("ar-EG",{month:"short",day:"numeric"})}));
+  const formatted = [...data].sort((a,b)=>a.date.localeCompare(b.date)).map((p) => ({...p,label:formatDate(p.date,{month:"short",day:"numeric"})}));
   const hasAttempts=formatted.some(p=>p.attempts>0);
   const hasAverage=formatted.some(p=>p.avg_percentage!==null);
   return <div className="card p-5">

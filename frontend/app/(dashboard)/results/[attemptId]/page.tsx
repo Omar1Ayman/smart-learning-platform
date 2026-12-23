@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { use } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { ErrorState, Spinner } from "@/components/ui/States";
+import { ErrorState } from "@/components/ui/States";
+import { ResultSkeleton } from "@/components/results/ResultSkeleton";
 import { startAssessment } from "@/lib/api/assessments";
 import { getAttemptResult } from "@/lib/api/attempts";
 import { toastError } from "@/lib/utils/toast";
@@ -27,7 +28,7 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
     onError: (err) => toastError(err, "تعذّر بدء المحاولة الجديدة."),
   });
 
-  if (isLoading) return <Spinner />;
+  if (isLoading) return <ResultSkeleton />;
   if (isError || !data) return <ErrorState message="تعذّر تحميل النتيجة." />;
 
   const passed = data.is_passed;

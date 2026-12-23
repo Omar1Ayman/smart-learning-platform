@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatDateTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -118,7 +119,7 @@ export default function AIAssistantPage() {
         </label>
         <div>
           <Button type="submit" disabled={generate.isPending || f.source_text.trim().length < 120}>
-            {generate.isPending ? "جارٍ توليد المسودات..." : `توليد ${f.count} مسودات أسئلة`}
+            {generate.isPending ? "جارٍ توليد المسودات..." : `توليد ${formatNumber(f.count)} مسودات أسئلة`}
           </Button>
         </div>
       </form>
@@ -155,7 +156,7 @@ export default function AIAssistantPage() {
             <div className="flex flex-wrap justify-between gap-2">
               <b>{job.source_title || "درس بدون عنوان"}</b>
               <span className="text-sm text-ink-500">
-                {JOB_STATUS[job.status] ?? "حالة غير معروفة"} · عدد المسودات: {draftsOf(job).length} · {new Date(job.created_at).toLocaleString("ar-EG")}
+                {JOB_STATUS[job.status] ?? "حالة غير معروفة"} · عدد المسودات: {draftsOf(job).length} · {formatDateTime(job.created_at)}
               </span>
             </div>
             <div className="mt-3 space-y-3">

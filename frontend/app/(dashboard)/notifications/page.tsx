@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -164,12 +165,12 @@ function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diffMs / 60_000);
   if (m < 1) return "الآن";
-  if (m < 60) return `منذ ${m} د`;
+  if (m < 60) return `منذ ${formatNumber(m)} د`;
   const h = Math.floor(m / 60);
   if (h < 24) return `منذ ${h} س`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `منذ ${d} ي`;
-  return new Date(iso).toLocaleDateString("ar-EG");
+  if (d < 7) return `منذ ${formatNumber(d)} ي`;
+  return formatDate(iso);
 }
 
 // ---- Page -----------------------------------------------------------------
@@ -399,7 +400,7 @@ export default function NotificationsPage() {
         <div className="sticky top-16 z-30 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-ink px-4 py-2.5 text-sm text-white shadow-lg animate-slide-in-up">
           <div className="flex items-center gap-3">
             <span className="font-medium">
-              تم تحديد {selectedIds.size} إشعار
+              تم تحديد {formatNumber(selectedIds.size)} إشعار
             </span>
             <button
               onClick={() => setSelectedIds(new Set())}
@@ -421,7 +422,7 @@ export default function NotificationsPage() {
         title={branding.copy_texts.notifications_title}
         description={
           total > 0
-            ? `${total} إشعار${unreadCount > 0 ? ` · ${unreadCount} غير مقروء` : ""} · ${branding.copy_texts.notifications_subtitle}`
+            ? `${formatNumber(total)} إشعار${unreadCount > 0 ? ` · ${formatNumber(unreadCount)} غير مقروء` : ""} · ${branding.copy_texts.notifications_subtitle}`
             : branding.copy_texts.notifications_subtitle
         }
         isLoading={q.isLoading}
@@ -561,7 +562,7 @@ export default function NotificationsPage() {
               aria-label="تحديد كل الإشعارات المعروضة"
             />
             <span className="text-xs text-ink-400">
-              تحديد الكل ({items.length} في الصفحة)
+              تحديد الكل ({formatNumber(items.length)} في الصفحة)
             </span>
           </div>
         )}
@@ -596,8 +597,8 @@ export default function NotificationsPage() {
       {/* Bulk delete confirm */}
       <ConfirmDialog
         open={confirmBulkDelete}
-        title={`تأكيد حذف ${selectedIds.size} إشعار`}
-        description={`سيتم حذف ${selectedIds.size} إشعار نهائيًا. لا يمكن التراجع.`}
+        title={`تأكيد حذف ${formatNumber(selectedIds.size)} إشعار`}
+        description={`سيتم حذف ${formatNumber(selectedIds.size)} إشعار نهائيًا. لا يمكن التراجع.`}
         confirmLabel={bulkDelete.isPending ? "جارٍ الحذف..." : "حذف الكل"}
         cancelLabel="إلغاء"
         variant="danger"

@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -46,7 +46,7 @@ function dateLabel(date: string): string {
   const parsed = new Date(`${date}T00:00:00`);
   return Number.isNaN(parsed.getTime())
     ? date
-    : parsed.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+    : formatDate(parsed, { weekday: "long", day: "numeric", month: "long" });
 }
 const isStaleOpen = (date: string, status: string) =>
   status === "OPEN" && date < localDateKey();
@@ -114,7 +114,7 @@ export default function AttendancePage() {
       <PageShell
         title={branding.copy_texts.attendance_title}
         description={
-          total > 0 ? `${total} جلسة · ${branding.copy_texts.attendance_subtitle}` : branding.copy_texts.attendance_subtitle
+          total > 0 ? `${formatNumber(total)} جلسة · ${branding.copy_texts.attendance_subtitle}` : branding.copy_texts.attendance_subtitle
         }
         isLoading={q.isLoading}
         isError={q.isError}
@@ -281,7 +281,7 @@ export default function AttendancePage() {
                       <div>
                         <div className="mb-1 flex items-center justify-between text-[10px] text-ink-400">
                           <span>نسبة الحضور</span>
-                          <span>{attendancePct}%</span>
+                          <span>{formatPercent(attendancePct)}</span>
                         </div>
                         <div className="h-1 overflow-hidden rounded-full bg-ink-100">
                           <div

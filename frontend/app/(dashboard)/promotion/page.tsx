@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -387,7 +387,7 @@ export default function PromotionPage() {
       setConfirmExecute(false);
       setSelectedIds(new Set());
       await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toastSuccess(`تم تنفيذ القرارات لعدد ${result.results.length} طالب بنجاح.`);
+      toastSuccess(`تم تنفيذ القرارات لعدد ${formatNumber(result.results.length)} طالب بنجاح.`);
     } catch (err) {
       setServerError(extractErrorMessage(err, "تعذّر تنفيذ الترقية."));
       toastError(err, "تعذّر تنفيذ الترقية.");
@@ -439,15 +439,15 @@ export default function PromotionPage() {
             اكتملت قرارات الطلاب
           </h1>
           <p className="mt-2 text-sm text-ink-400">
-            تم تحديث {processedCount} تسجيلًا. أُنشئ {createdEnrollments} تسجيلًا جديدًا؛
-            وتخرّج {executedSummary.GRADUATE} طالبًا.
+            تم تحديث {formatNumber(processedCount)} تسجيلًا. أُنشئ {formatNumber(createdEnrollments)} تسجيلًا جديدًا؛
+            وتخرّج {formatNumber(executedSummary.GRADUATE)} طالبًا.
           </p>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(Object.keys(ACTION_LABEL) as PromotionAction[]).map((action) => (
               <div key={action} className="rounded-lg bg-paper-muted p-3">
                 <p className="text-xs text-ink-500">{ACTION_LABEL[action]}</p>
                 <p className="mt-1 font-display text-lg font-bold tabular-nums text-ink">
-                  {executedSummary[action].toLocaleString("ar-EG")}
+                  {formatNumber(executedSummary[action])}
                 </p>
               </div>
             ))}
@@ -749,7 +749,7 @@ export default function PromotionPage() {
             <div className="ms-auto text-end">
               <p className="text-xs text-ink-500">إجمالي الطلاب المطابقين</p>
               <p className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">
-                {q.isLoading ? "..." : totalCount.toLocaleString("ar-EG")}
+                {q.isLoading ? "..." : formatNumber(totalCount)}
               </p>
               {q.isFetching && !q.isLoading && (
                 <p className="text-xs text-ink-400" role="status">
@@ -802,8 +802,8 @@ export default function PromotionPage() {
           {totalPages > 1 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
               <p className="text-xs text-ink-400">
-                صفحة <strong className="text-ink">{page}</strong> من {totalPages}{" "}
-                — المعروض {items.length} من {totalCount}
+                صفحة <strong className="text-ink">{page}</strong> من {formatNumber(totalPages)}{" "}
+                — المعروض {formatNumber(items.length)} من {formatNumber(totalCount)}
               </p>
               <div className="flex gap-2">
                 <Button
@@ -885,7 +885,7 @@ export default function PromotionPage() {
             <div className="sticky top-16 z-30 rounded-lg border-2 border-ink bg-paper-elevated p-3 shadow-lg">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm font-bold text-ink">
-                  {selectedIds.size} طالب محدد
+                  {formatNumber(selectedIds.size)} طالب محدد
                 </span>
 
                 <div className="flex flex-wrap gap-1">
@@ -1184,7 +1184,7 @@ export default function PromotionPage() {
           )}
           {missingTargets > 0 && (
             <p className="text-sm text-danger">
-              {missingTargets} طالب لم تُحدَّد مجموعته الجديدة.
+              {formatNumber(missingTargets)} طالب لم تُحدَّد مجموعته الجديدة.
             </p>
           )}
 
@@ -1204,14 +1204,14 @@ export default function PromotionPage() {
               >
                 {isPreviewing
                   ? "جارٍ المعاينة..."
-                  : `معاينة ترقية ${selectedIds.size} طالب`}
+                  : `معاينة ترقية ${formatNumber(selectedIds.size)} طالب`}
               </Button>
             )}
 
             {preview && (
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-medium text-ink-700">
-                  معاينة — {preview.results.length} طالب. لم يُنفَّذ أي تغيير بعد.
+                  معاينة — {formatNumber(preview.results.length)} طالب. لم يُنفَّذ أي تغيير بعد.
                 </p>
 
                 <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
@@ -1271,10 +1271,10 @@ export default function PromotionPage() {
       {/* ============ Confirm dialog before execute ============ */}
       <ConfirmDialog
         open={confirmExecute}
-        title={`تأكيد تنفيذ قرارات ${selectedIds.size} طالب`}
+        title={`تأكيد تنفيذ قرارات ${formatNumber(selectedIds.size)} طالب`}
         description={`سيتم إنشاء ${
           summary.PROMOTE + summary.REPEAT + summary.TRANSFER
-        } تسجيل جديد، وتحديث حالة ${selectedIds.size} تسجيل مصدر، منها ${
+        } تسجيل جديد، وتحديث حالة ${formatNumber(selectedIds.size)} تسجيل مصدر، منها ${
           summary.GRADUATE
         } حالة تخرّج. هذا الإجراء لا يمكن التراجع عنه.`}
         confirmLabel={isExecuting ? "..." : "نعم، نفّذ القرارات"}

@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -115,7 +116,7 @@ export default function PlatformTenantsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-ink-400">
-                    {new Date(t.created_at).toLocaleDateString("ar-EG")}
+                    {formatDate(t.created_at)}
                   </td>
                   <td className="px-4 py-3 text-end">
                     <ButtonLink href={`/platform/tenants/${t.id}`} variant="ghost" className="text-xs">

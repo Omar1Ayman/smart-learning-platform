@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -98,7 +98,7 @@ function MetricCard({ label, value, description, icon, accent }: MetricCardProps
         <div className="min-w-0">
           <p className="text-xs font-medium text-ink-400 sm:text-sm">{label}</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">
-            {value.toLocaleString("ar-EG")}
+            {formatNumber(value)}
           </p>
         </div>
         <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg transition-transform duration-200 group-hover:scale-110 ${styles.icon}`} aria-hidden="true">
@@ -163,9 +163,6 @@ function getStudentName(student: StudentRow) {
   return [student.first_name, student.last_name].filter(Boolean).join(" ").trim() || "بدون اسم";
 }
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("ar-EG").format(value);
-}
 
 // ============================================================================
 // Main Page

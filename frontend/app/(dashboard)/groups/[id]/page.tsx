@@ -1,4 +1,5 @@
 "use client";
+import { formatFraction, formatNumber, formatPercent } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -124,7 +125,7 @@ export default function GroupDetailPage({
           label: "الطلاب",
           value: data.summary.students_count,
           hint: data.group.capacity
-            ? `من أصل ${data.group.capacity}`
+            ? `من أصل ${formatNumber(data.group.capacity)}`
             : "بدون حد أقصى",
         },
         {
@@ -135,9 +136,10 @@ export default function GroupDetailPage({
         {
           label: "نسبة الإشغال",
           value: data.group.capacity
-            ? `${Math.round(
-                (data.summary.students_count / data.group.capacity) * 100,
-              )}%`
+            ? formatPercent(
+                Math.round((data.summary.students_count / data.group.capacity) * 100),
+                0,
+              )
             : "—",
           accent: (() => {
             if (!data.group.capacity) return "default" as const;
@@ -181,7 +183,7 @@ export default function GroupDetailPage({
             <div className="mb-1 flex items-center justify-between text-xs">
               <span className="text-ink-400">السعة</span>
               <span className="font-medium tabular-nums text-ink">
-                {data.summary.students_count} / {data.group.capacity}
+                {formatFraction(data.summary.students_count, data.group.capacity)}
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-ink-100">
@@ -211,7 +213,7 @@ export default function GroupDetailPage({
     ? [
         {
           key: "teachers",
-          title: `المعلمون (${data.teachers.length})`,
+          title: `المعلمون (${formatNumber(data.teachers.length)})`,
           action: (
             <Button
               onClick={() => setAssignOpen(true)}

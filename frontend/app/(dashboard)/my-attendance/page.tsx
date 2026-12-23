@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatDate } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +21,7 @@ export default function MyAttendancePage() {
       {s && (
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            ["نسبة الحضور", s.percentage === null ? "—" : `${s.percentage}%`],
+            ["نسبة الحضور", s.percentage === null ? "—" : `${formatPercent(s.percentage)}`],
             ["حصص مكتملة", s.total],
             ["حاضر", s.present],
             ["متأخر", s.late],
@@ -39,7 +39,7 @@ export default function MyAttendancePage() {
         {(q.data?.records ?? []).map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper-elevated p-3 text-sm">
             <div>
-              <span className="font-semibold text-ink" dir="ltr">{r.date}</span>
+              <span className="font-semibold text-ink">{formatDate(r.date)}</span>
               <span className="text-ink-500"> · {isolateCode(r.group_name)}{r.course_name ? ` · ${r.course_name}` : ""} · </span>
               <span dir="ltr" className="text-ink-500">{r.start_time} - {r.end_time}</span>
             </div>

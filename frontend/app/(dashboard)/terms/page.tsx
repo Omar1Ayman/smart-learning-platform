@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -82,12 +83,12 @@ export default function TermsPage() {
         },
         {
           header: "البداية",
-          render: (t) => <span className="text-ink-400">{t.start_date}</span>,
+          render: (t) => <span className="text-ink-400">{formatDate(t.start_date)}</span>,
           sortValue: (t) => t.start_date,
         },
         {
           header: "النهاية",
-          render: (t) => <span className="text-ink-400">{t.end_date}</span>,
+          render: (t) => <span className="text-ink-400">{formatDate(t.end_date)}</span>,
           sortValue: (t) => t.end_date,
         },
         {

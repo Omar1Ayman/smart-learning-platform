@@ -104,7 +104,7 @@ interface ListPageProps {
  *
  *   <ListPage
  *     title="الطلاب"
- *     description={`${total} طالب`}
+ *     description={`${formatNumber(total)} طالب`}
  *     actions={<Button>+ إضافة طالب</Button>}
  *     searchValue={search}
  *     onSearchChange={setSearch}

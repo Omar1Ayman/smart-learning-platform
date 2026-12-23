@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatDate } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import Link from "next/link";
@@ -118,7 +118,7 @@ export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
       <div className="flex items-center justify-between border-t border-line pt-2.5 text-xs text-ink-400">
         <span>سُجّل في</span>
         <span>
-          {new Date(enrollment.enrolled_at).toLocaleDateString("ar-EG", {
+          {formatDate(enrollment.enrolled_at, {
             year: "numeric",
             month: "short",
             day: "numeric",

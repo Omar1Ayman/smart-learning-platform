@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { use, useState } from "react";
@@ -77,7 +78,7 @@ export default function AssessmentPreviewPage({
               {data.assessment.title}
             </h1>
             <p className="mt-0.5 text-[10px] text-ink-400 sm:text-xs">
-              معاينة · {totalQuestions} سؤال · {data.max_score} نقطة
+              معاينة · {formatNumber(totalQuestions)} سؤال · {formatNumber(data.max_score)} نقطة
             </p>
           </div>
         </div>
@@ -85,11 +86,11 @@ export default function AssessmentPreviewPage({
         {/* Info strip */}
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-3 text-[11px] text-ink-400 sm:px-6 sm:pb-4">
           {data.assessment.duration_minutes && (
-            <span>⏱ {data.assessment.duration_minutes} دقيقة</span>
+            <span>⏱ {formatNumber(data.assessment.duration_minutes)} دقيقة</span>
           )}
-          <span>{data.assessment.max_attempts} محاولة</span>
+          <span>{formatNumber(data.assessment.max_attempts)} محاولة</span>
           {data.assessment.passing_score && (
-            <span>النجاح: {data.assessment.passing_score}%</span>
+            <span>النجاح: {formatPercent(data.assessment.passing_score)}</span>
           )}
           {data.assessment.randomize_question_order && (
             <span>خلط الأسئلة</span>
@@ -105,7 +106,7 @@ export default function AssessmentPreviewPage({
           <div className="max-w-4xl px-4 pb-3 mx-auto sm:px-6 sm:pb-4">
             <div className="px-3 py-2 text-xs border rounded-lg border-info/30 bg-info/5 text-info">
               ℹ️ الطالب سيرى <strong>{data.effective_question_count}</strong> من
-              أصل {data.total_question_count} سؤال.
+              أصل {formatNumber(data.total_question_count)} سؤال.
               {data.assessment.randomize_question_order
                 ? " الاختيار عشوائي عند كل محاولة."
                 : " الأسئلة الأولى هي التي ستُعرض."}
@@ -123,7 +124,7 @@ export default function AssessmentPreviewPage({
                 السؤال {currentIndex + 1} من {totalQuestions}
               </span>
               <span className="text-xs text-ink-400">
-                {currentQuestion.points} نقطة
+                {formatNumber(currentQuestion.points)} نقطة
               </span>
             </div>
 

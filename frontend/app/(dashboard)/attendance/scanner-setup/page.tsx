@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useMutation } from "@tanstack/react-query";
@@ -165,7 +166,7 @@ export default function ScannerSetupPage() {
                 )}
               </div>
               <p className="mt-1 text-[10px] text-ink-400">
-                الطول: {lastResult.code_length} حرف
+                الطول: {formatNumber(lastResult.code_length)} حرف
               </p>
             </div>
 

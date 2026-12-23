@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -301,7 +302,7 @@ export default function ImportCurriculumPage() {
                   >
                     {commitMutation.isPending
                       ? "جارٍ الاستيراد..."
-                      : `تنفيذ الاستيراد (${preview.summary.valid} صف)`}
+                      : `تنفيذ الاستيراد (${formatNumber(preview.summary.valid)} صف)`}
                   </Button>
                 </div>
               )}

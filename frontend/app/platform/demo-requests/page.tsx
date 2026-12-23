@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -93,7 +94,7 @@ export default function DemoRequestsPage() {
           كل طلب يُرسل من صفحة «اطلب عرضًا توضيحيًا» العامة يصل إلى هنا مباشرة.
           هذا صندوقك أنت كصاحب منصة فقط — مالك أي مدرسة لا يرى هذه الطلبات، ولا
           يُنشأ للطالب حساب إلا بعد اعتمادك وتحويله إلى مؤسسة.
-          {data ? ` · ${data.count} طلب في هذا العرض` : ""}
+          {data ? ` · ${formatNumber(data.count)} طلب في هذا العرض` : ""}
         </p>
       </div>
 
@@ -179,8 +180,8 @@ export default function DemoRequestsPage() {
                     </p>
                     <p className="mt-1 text-xs text-ink-400">
                       {d.contact_name} · {d.email} · {d.phone}
-                      {d.num_students ? ` · ${d.num_students} طالب` : ""}
-                      {` · ${new Date(d.created_at).toLocaleDateString("ar-EG")}`}
+                      {d.num_students ? ` · ${formatNumber(d.num_students)} طالب` : ""}
+                      {` · ${formatDate(d.created_at)}`}
                     </p>
                     {plan && (
                       <p className="mt-1 text-sm font-medium text-ink-700">{plan}</p>

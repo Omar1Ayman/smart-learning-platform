@@ -18,7 +18,7 @@ import { useUrlState } from "@/lib/hooks/useUrlState";
 import { AlarmClock, Bell, PlayCircle, RotateCcw } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatFraction, formatNumber, formatPercent, isolateCode } from "@/lib/utils/numbers";
+import { formatFraction, formatNumber, formatPercent, isolateCode, formatDate, formatDateTime, formatTime } from "@/lib/utils/numbers";
 import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
@@ -221,7 +221,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
                     {isolateCode(row.group_name)}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {row.date} · {row.start_time}
+                    {formatDate(row.date)} · {formatTime(row.start_time)}
                   </p>
                 </div>
                 <AttendanceStatus status={row.status} />
@@ -364,7 +364,7 @@ function AttendanceCount({
 
   return (
     <div className={`rounded-lg px-3 py-2 text-center ${toneClass}`}>
-      <p className="text-lg font-bold font-display">{value}</p>
+      <p className="text-lg font-bold font-display">{formatNumber(value)}</p>
       <p className="text-[10px]">{label}</p>
     </div>
   );
@@ -436,7 +436,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
             bgClass: "bg-success/5",
             icon: PlayCircle,
             headline: "امتحان مفتوح الآن",
-            subtext: `يمكنك البدء الآن${exam.duration_minutes ? `، ومدة الامتحان ${exam.duration_minutes} دقيقة` : ""}.`,
+            subtext: `يمكنك البدء الآن${exam.duration_minutes ? `، ومدة الامتحان ${formatNumber(exam.duration_minutes)} دقيقة` : ""}.`,
             buttonLabel: startMutation.isPending ? "جارٍ البدء..." : "ابدأ الآن",
             buttonAction: () => startMutation.mutate(),
           };
@@ -445,7 +445,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
             borderClass: "border-accent/40",
             bgClass: "bg-accent/5",
             icon: AlarmClock,
-            headline: `يفتح ${exam.starts_at ? new Date(exam.starts_at).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "قريبًا"}`,
+            headline: `يفتح ${exam.starts_at ? formatDateTime(exam.starts_at, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "قريبًا"}`,
             subtext: "استعد قبل موعد الفتح.",
             buttonLabel: "لم يفتح بعد",
             buttonAction: () => {},
@@ -509,9 +509,9 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
       const totalMinutes = Math.floor(diff / 60_000);
       const hours = Math.floor(totalMinutes / 60);
       const days = Math.floor(hours / 24);
-      if (days >= 1) setCountdown(`باقي ${days} ${days === 1 ? "يوم" : "أيام"}`);
-      else if (hours >= 1) setCountdown(`باقي ${hours} ${hours === 1 ? "ساعة" : "ساعات"}`);
-      else setCountdown(`باقي ${totalMinutes} دقيقة`);
+      if (days >= 1) setCountdown(`باقي ${formatNumber(days)} ${days === 1 ? "يوم" : "أيام"}`);
+      else if (hours >= 1) setCountdown(`باقي ${formatNumber(hours)} ${hours === 1 ? "ساعة" : "ساعات"}`);
+      else setCountdown(`باقي ${formatNumber(totalMinutes)} دقيقة`);
     }
     update();
     const id = setInterval(update, 30_000);
@@ -534,7 +534,7 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
       <p className="text-sm font-medium text-ink">{exam.title}</p>
       <p className="mt-1 text-xs text-ink-400">
         محاولات: {formatFraction(exam.my_attempts_used, exam.max_attempts)}
-        {exam.duration_minutes && ` · ${exam.duration_minutes} دقيقة`}
+        {exam.duration_minutes && ` · ${formatNumber(exam.duration_minutes)} دقيقة`}
       </p>
       {countdown && (
         <p className="mt-1 text-xs font-medium text-accent-dark">{countdown}</p>

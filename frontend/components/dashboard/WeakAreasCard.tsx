@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatFraction, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -24,9 +25,9 @@ export function WeakAreasCard() {
         أين تفقد الدرجات؟
       </h2>
       <p className="mt-1 text-xs text-ink-400">
-        نسبة إجاباتك الصحيحة في كل بنك أسئلة خلال آخر 90 يومًا.
+        نسبة إجاباتك الصحيحة في كل بنك أسئلة خلال آخر {formatNumber(90)} يومًا.
         {data.weak_count > 0
-          ? ` ${data.weak_count} يحتاج مراجعة.`
+          ? ` ${formatNumber(data.weak_count)} يحتاج مراجعة.`
           : " كل المجالات في مستوى جيد."}
       </p>
 
@@ -41,10 +42,10 @@ export function WeakAreasCard() {
                 ) : null}
               </span>
               <span className={a.weak ? "font-bold text-danger" : "text-ink-700"}>
-                {Math.round(a.accuracy)}%
+                {formatPercent(Math.round(a.accuracy))}
                 <span className="text-xs text-ink-400">
                   {" "}
-                  ({a.correct}/{a.answered})
+                  ({formatFraction(a.correct, a.answered)})
                 </span>
               </span>
             </div>

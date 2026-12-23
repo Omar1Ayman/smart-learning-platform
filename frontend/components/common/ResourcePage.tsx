@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -237,10 +238,10 @@ export function ResourcePage<T extends { id: string }, F>({
         setSelectedIds(new Set());
         if (result.missing.length > 0) {
           toastSuccess(
-            `تم حذف ${result.deleted.length} — ${result.missing.length} كان محذوفًا بالفعل.`
+            `تم حذف ${formatNumber(result.deleted.length)} — ${formatNumber(result.missing.length)} كان محذوفًا بالفعل.`
           );
         } else {
-          toastSuccess(`تم حذف ${result.deleted.length} عنصر.`);
+          toastSuccess(`تم حذف ${formatNumber(result.deleted.length)} عنصر.`);
         }
       } else {
         let succeeded = 0;
@@ -256,7 +257,7 @@ export function ResourcePage<T extends { id: string }, F>({
         await invalidate();
         setSelectedIds(new Set(ids.filter((id) => failures.includes(id))));
         if (failures.length === 0) {
-          toastSuccess(`تم حذف ${succeeded} عنصر.`);
+          toastSuccess(`تم حذف ${formatNumber(succeeded)} عنصر.`);
         } else {
           toastError(
             new Error(`تم حذف ${succeeded} — فشل حذف ${failures.length}.`),
@@ -270,7 +271,7 @@ export function ResourcePage<T extends { id: string }, F>({
       if (blocked.length > 0) {
         toastError(
           new Error(
-            `لم يُحذف أي شيء — ${blocked.length} عنصر مرتبط ببيانات أخرى (${blocked[0].label}).`
+            `لم يُحذف أي شيء — ${formatNumber(blocked.length)} عنصر مرتبط ببيانات أخرى (${blocked[0].label}).`
           ),
           ""
         );
@@ -333,7 +334,7 @@ export function ResourcePage<T extends { id: string }, F>({
 
       <PageShell
         title={title}
-        description={description ?? (total > 0 ? `${total} عنصر` : undefined)}
+        description={description ?? (total > 0 ? `${formatNumber(total)} عنصر` : undefined)}
         isLoading={isLoading}
         isError={isError}
         errorMessage={`تعذّر تحميل ${title}.`}
@@ -440,8 +441,8 @@ export function ResourcePage<T extends { id: string }, F>({
       {canBulkDelete && (
         <ConfirmDialog
           open={confirmBulkDelete}
-          title={`تأكيد حذف ${selectedIds.size} عنصر`}
-          description={`سيتم حذف ${selectedIds.size} عنصر نهائيًا. لا يمكن التراجع.`}
+          title={`تأكيد حذف ${formatNumber(selectedIds.size)} عنصر`}
+          description={`سيتم حذف ${formatNumber(selectedIds.size)} عنصر نهائيًا. لا يمكن التراجع.`}
           confirmLabel={busyDelete ? "جارٍ الحذف..." : "حذف الكل"}
           cancelLabel="إلغاء"
           variant="danger"

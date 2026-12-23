@@ -17,7 +17,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState } from "@/components/ui/States";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatFraction, formatNumber, formatPercent , isolateCode } from "@/lib/utils/numbers";
+import { formatFraction, formatNumber, formatPercent, isolateCode, formatDate } from "@/lib/utils/numbers";
 import {
   getAdminReports,
   type DashboardRange,
@@ -156,7 +156,7 @@ export default function ReportsPage() {
                     <XAxis
                       dataKey="date"
                       tick={{ fontSize: 10, fill: "#6B7280" }}
-                      tickFormatter={(v: string) => new Date(`${v}T00:00:00`).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })}
+                      tickFormatter={(v: string) => formatDate(v, { day: "numeric", month: "short" })}
                     />
                     <YAxis
                       tick={{ fontSize: 11, fill: "#6B7280" }}
@@ -171,6 +171,7 @@ export default function ReportsPage() {
                         fontSize: 12,
                         borderRadius: 8,
                       }}
+                      labelFormatter={(label: unknown) => formatDate(String(label))}
                       formatter={(value: unknown) => [
                         formatPercent(Number(value ?? 0)),
                         "نسبة الحضور",
@@ -342,7 +343,7 @@ export default function ReportsPage() {
                                         ? "bg-accent"
                                         : "bg-danger"
                                     }`}
-                                    style={{ width: `${formatPercent(pct, 0)}` }}
+                                    style={{ width: `${pct}%` }}
                                   />
                                 </div>
                                 <span className="text-xs tabular-nums text-ink-400">
@@ -457,7 +458,7 @@ function MetricCard({
   return (
     <div className="p-5 card">
       <p className="text-xs text-ink-400">{label}</p>
-      <p className={`mt-2 font-display text-2xl font-bold ${color}`}>{value}</p>
+      <p className={`mt-2 font-display text-2xl font-bold ${color}`}>{typeof value === "number" ? formatNumber(value) : value}</p>
       {hint && <p className="mt-1 text-xs text-ink-400">{hint}</p>}
     </div>
   );

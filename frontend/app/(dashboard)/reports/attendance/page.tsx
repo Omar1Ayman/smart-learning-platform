@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -21,7 +22,7 @@ export default function AttendanceReportPage() {
   return (
     <PageShell
       title="تقرير الحضور"
-      description={q.data?.average_rate != null ? `متوسط الحضور: ${q.data.average_rate}%` : undefined}
+      description={q.data?.average_rate != null ? `متوسط الحضور: ${formatPercent(q.data.average_rate)}` : undefined}
       isLoading={q.isLoading}
       isError={q.isError}
       onRetry={q.refetch}
@@ -48,7 +49,7 @@ export default function AttendanceReportPage() {
           >
             {[7, 30, 90].map((d) => (
               <option key={d} value={d}>
-                آخر {d} يوم
+                آخر {formatNumber(d)} يوم
               </option>
             ))}
           </select>
@@ -84,7 +85,7 @@ export default function AttendanceReportPage() {
                 <td className="p-3">{r.absent}</td>
                 <td className="p-3">{r.excused}</td>
                 <td className={`p-3 font-bold ${r.rate != null && r.rate < 75 ? "text-danger" : ""}`}>
-                  {r.rate != null ? `${r.rate}%` : "—"}
+                  {r.rate != null ? `${formatPercent(r.rate)}` : "—"}
                 </td>
               </tr>
             ))}

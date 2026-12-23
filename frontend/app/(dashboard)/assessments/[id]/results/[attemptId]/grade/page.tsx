@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatFraction, formatNumber, formatTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -252,7 +253,7 @@ export default function GradeAttemptPage({
           {!isGraded && progress.total > 0 && (
             <div className="text-end">
               <p className="text-[10px] text-ink-400">
-                {progress.saved} من {progress.total} مصححة
+                {formatNumber(progress.saved)} من {formatNumber(progress.total)} مصححة
               </p>
               <div className="w-24 h-1 mt-1 overflow-hidden rounded-full bg-ink-100">
                 <div
@@ -276,7 +277,7 @@ export default function GradeAttemptPage({
         <div>
           <p className="text-xs text-ink-400">النسبة</p>
           <p className="mt-1 text-xl font-bold font-display text-ink">
-            {attempt.percentage}%
+            {formatPercent(attempt.percentage)}
           </p>
         </div>
         <div>
@@ -358,7 +359,7 @@ export default function GradeAttemptPage({
                   >
                     <span className="text-ink-700">{e.event_label}</span>
                     <span className="text-ink-400">
-                      {new Date(e.occurred_at).toLocaleTimeString("ar-EG")}
+                      {formatTime(e.occurred_at)}
                     </span>
                   </div>
                 ))}
@@ -438,7 +439,7 @@ export default function GradeAttemptPage({
             N
           </kbd>{" "}
           للانتقال لأول مقال معلق
-          {progress.pending > 0 && ` (${progress.pending} متبقي)`}
+          {progress.pending > 0 && ` (${formatNumber(progress.pending)} متبقي)`}
         </p>
       )}
 
@@ -538,7 +539,7 @@ function EssayCard({
           {isSaved && (
             <p className="flex items-center gap-1 mt-1 text-xs text-success">
               <CheckCircle size={12} />
-              تم الحفظ — {Number(answer.awarded_points).toFixed(1)} / {maxPoints}
+              تم الحفظ — {formatFraction(formatNumber(Number(answer.awarded_points), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), maxPoints)}
             </p>
           )}
           {isDirty && !readOnly && (

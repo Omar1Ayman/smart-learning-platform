@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -108,7 +109,7 @@ export default function TenantDetailPage({
           <div>
             <dt className="text-xs text-ink-400">تاريخ الإنشاء</dt>
             <dd className="mt-0.5 text-sm text-ink">
-              {new Date(tenant.created_at).toLocaleDateString("ar", { timeZone: "Asia/Riyadh" })}
+              {formatDate(tenant.created_at, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" })}
             </dd>
           </div>
           <div>
@@ -119,7 +120,7 @@ export default function TenantDetailPage({
             <div>
               <dt className="text-xs text-ink-400">انتهاء الفترة التجريبية</dt>
               <dd className="mt-0.5 text-sm text-ink">
-                {new Date(tenant.trial_ends_at).toLocaleDateString("ar", { timeZone: "Asia/Riyadh" })}
+                {formatDate(tenant.trial_ends_at, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" })}
               </dd>
             </div>
           )}

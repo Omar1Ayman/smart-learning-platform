@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -205,7 +206,7 @@ export default function ContentPage() {
     <>
       <ListPage
         title={branding.copy_texts.content_title}
-        description={`${total} مادة تعليمية. ${canWrite ? branding.copy_texts.content_staff_subtitle : branding.copy_texts.content_reader_subtitle}`}
+        description={`${formatNumber(total)} مادة تعليمية. ${canWrite ? branding.copy_texts.content_staff_subtitle : branding.copy_texts.content_reader_subtitle}`}
         actions={
           canWrite ? (
             <Button onClick={() => router.push("/content/new")}>

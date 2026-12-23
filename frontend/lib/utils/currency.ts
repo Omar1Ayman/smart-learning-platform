@@ -1,3 +1,4 @@
+import { formatNumber } from "./numbers";
 /** Currency display helpers. Amounts always carry their own ISO code
  * from the API (plan.currency / fee row currency); nothing here assumes
  * a particular currency. */
@@ -42,7 +43,7 @@ export function formatMoney(
 ): string {
   const amount = Number(value) || 0;
   const code = normalizeCurrency(currency);
-  if (!code) return amount.toLocaleString("ar-EG");
+  if (!code) return formatNumber(amount);
   try {
     return `\u2066${new Intl.NumberFormat(options.latinDigits ? "ar-EG-u-nu-latn" : "ar-EG", {
       style: "currency",
@@ -51,7 +52,7 @@ export function formatMoney(
       maximumFractionDigits: options.decimals ?? 2,
     }).format(amount).replace(/[\u00a0\u202f]/g, " ")}\u2069`;
   } catch {
-    return `${amount.toLocaleString("ar-EG")} ${code}`;
+    return `${formatNumber(amount)} ${code}`;
   }
 }
 

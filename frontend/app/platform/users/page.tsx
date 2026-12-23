@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -175,7 +176,7 @@ export default function PlatformUsersPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-ink-400">
-                      {new Date(user.date_joined).toLocaleDateString("ar-EG")}
+                      {formatDate(user.date_joined)}
                     </td>
                     <td className="px-4 py-3 text-end">
                       {user.role === "OWNER" ? (

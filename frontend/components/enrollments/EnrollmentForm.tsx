@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -173,7 +174,7 @@ export function EnrollmentForm({
                       {groupList.map((g) => (
                         <option key={g.id} value={g.id}>
                           {g.name}
-                          {g.capacity ? ` (${g.students_count}/${g.capacity})` : ` (${g.students_count} طالب)`}
+                          {g.capacity ? ` (${g.students_count}/${g.capacity})` : ` (${formatNumber(g.students_count)} طالب)`}
                         </option>
                       ))}
                     </optgroup>

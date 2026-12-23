@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -20,7 +20,7 @@ export function ParentGapsCard() {
         طلاب بلا ولي أمر مرتبط
       </h2>
       <p className="mt-1 text-xs text-ink-400">
-        {data.students_without_parent_count} طالب لا يمكن إبلاغ أحد عنهم.
+        {formatNumber(data.students_without_parent_count)} طالب لا يمكن إبلاغ أحد عنهم.
         {spare > 0 ? ` و${spare} حساب ولي أمر بلا أبناء.` : ""}
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">

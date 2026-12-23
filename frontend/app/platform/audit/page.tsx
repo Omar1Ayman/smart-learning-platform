@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -103,7 +104,7 @@ export default function PlatformAuditPage() {
                       {log.object_type || "—"}
                     </td>
                     <td className="px-4 py-3 text-ink-400">
-                      {new Date(log.created_at).toLocaleString("ar-EG")}
+                      {formatDateTime(log.created_at)}
                     </td>
                   </tr>
                 ))}

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatDate } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -30,12 +31,12 @@ function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diffMs / 60_000);
   if (m < 1) return "الآن";
-  if (m < 60) return `منذ ${m} د`;
+  if (m < 60) return `منذ ${formatNumber(m)} د`;
   const h = Math.floor(m / 60);
   if (h < 24) return `منذ ${h} س`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `منذ ${d} ي`;
-  return new Date(iso).toLocaleDateString("ar-EG");
+  if (d < 7) return `منذ ${formatNumber(d)} ي`;
+  return formatDate(iso);
 }
 
 export function NotificationBell() {

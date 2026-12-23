@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -76,7 +77,7 @@ function relativeDateLabel(iso?: string): string | null {
   if (diffDays === 0) return "اليوم";
   if (diffDays === 1) return "أمس";
   if (diffDays < 7) return `قبل ${diffDays} أيام`;
-  return d.toLocaleDateString("ar-EG", { month: "short", day: "numeric" });
+  return formatDate(d, { month: "short", day: "numeric" });
 }
 
 export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {

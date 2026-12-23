@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -220,7 +220,7 @@ export default function TeacherAssignmentsPage() {
         title="تكليفات المعلمين"
         description={
           total > 0
-            ? `${total} تكليف — من يُدرِّس ماذا وفي أي مجموعات`
+            ? `${formatNumber(total)} تكليف — من يُدرِّس ماذا وفي أي مجموعات`
             : "اربط معلمًا بكورس ليُحدَّد نطاق ما يراه من طلاب ونتائج."
         }
         isLoading={q.isLoading}

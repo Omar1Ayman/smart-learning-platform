@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -257,7 +258,7 @@ export default function CourseDetailPage({
                     {g.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {g.academic_year} · {g.student_count} طالب
+                    {g.academic_year} · {formatNumber(g.student_count)} طالب
                   </p>
                 </div>
               </li>

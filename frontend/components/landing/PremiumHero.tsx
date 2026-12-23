@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 import { BellRing, CalendarCheck2, ClipboardCheck, GraduationCap, TrendingUp, Users } from "lucide-react";
 import { HERO_STUDENT_IMAGE } from "./heroStudentImage";
 
@@ -24,9 +25,9 @@ export function DashboardPreview() {
   // Illustrative preview values only (labelled «معاينة توضيحية» above) —
   // no customer claims; real numbers come from each school's own data.
   const kpis = [
-    { icon: Users, label: "الطلاب والمعلمون", tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300", value: "١٬٢٤٠ طالبًا", detail: "٨٦ معلمًا في ٤٢ فصلًا" },
-    { icon: CalendarCheck2, label: "الحضور والغياب", tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", value: "٩٤٪ حاضر اليوم", detail: "تسجيل الحضور بـ QR" },
-    { icon: ClipboardCheck, label: "الامتحانات والنتائج", tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-cyan-300", value: "١٢ امتحانًا هذا الأسبوع", detail: "تصحيح تلقائي ونتيجة فورية" },
+    { icon: Users, label: "الطلاب والمعلمون", tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300", value: `${formatNumber(1240)} طالبًا`, detail: `${formatNumber(86)} معلمًا في ${formatNumber(42)} فصلًا` },
+    { icon: CalendarCheck2, label: "الحضور والغياب", tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", value: `${formatPercent(94, 0)} حاضر اليوم`, detail: "تسجيل الحضور بـ QR" },
+    { icon: ClipboardCheck, label: "الامتحانات والنتائج", tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-cyan-300", value: `${formatNumber(12)} امتحانًا هذا الأسبوع`, detail: "تصحيح تلقائي ونتيجة فورية" },
   ];
   const attendance = [
     { day: "السبت", pct: 88 }, { day: "الأحد", pct: 94 }, { day: "الاثنين", pct: 92 },
@@ -54,7 +55,7 @@ export function DashboardPreview() {
             <div className="flex h-24 items-end gap-1.5 sm:h-36 sm:gap-3" aria-hidden="true">
               {attendance.map((d, i) => (
                 <span key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] font-extrabold text-ink-600 sm:text-xs">{d.pct.toLocaleString("ar-EG")}٪</span>
+                  <span className="text-[10px] font-extrabold text-ink-600 sm:text-xs">{formatPercent(d.pct, 0)}</span>
                   <span className="flex w-full flex-1 items-end"><span className="w-full rounded-t-md" style={{ height: `${d.pct}%`, background: i % 2 ? "#7c3aed" : "#2563eb" }} /></span>
                   <span className="text-[10px] font-bold text-ink-500 sm:text-xs">{d.day}</span>
                 </span>

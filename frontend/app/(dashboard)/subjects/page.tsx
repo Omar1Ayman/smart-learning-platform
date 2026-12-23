@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -51,7 +52,7 @@ export default function SubjectsPage() {
             <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
               s.courses_count > 0 ? "bg-info/10 text-info" : "bg-ink-50 text-ink-400"
             }`}>
-              {s.courses_count} مقرر
+              {formatNumber(s.courses_count)} مقرر
             </span>
           ),
           sortValue: (s) => s.courses_count,

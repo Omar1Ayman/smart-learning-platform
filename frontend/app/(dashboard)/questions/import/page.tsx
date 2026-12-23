@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 import { questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +42,7 @@ export default function ImportQuestionsPage() {
       queryClient.invalidateQueries({ queryKey: ["questions-stats"] });
       queryClient.invalidateQueries({ queryKey: ["question-banks"] });
       toastSuccess(
-        `تم إنشاء ${data.result.created_questions} سؤال` +
+        `تم إنشاء ${formatNumber(data.result.created_questions)} سؤال` +
           (data.result.created_banks > 0
             ? ` و${data.result.created_banks} بنك أسئلة`
             : "")
@@ -311,7 +312,7 @@ export default function ImportQuestionsPage() {
                     كل الصفوف صالحة — جاهز للاستيراد
                   </p>
                   <p className="mt-1 text-xs text-ink-400">
-                    سيُنشأ {preview.summary.valid} سؤال. البنوك المفقودة
+                    سيُنشأ {formatNumber(preview.summary.valid)} سؤال. البنوك المفقودة
                     ستُنشأ تلقائياً.{" "}
                     {role === "TEACHER"
                       ? "ستحتاج الأسئلة اعتماد المدير (حسب سياسة المؤسسة)."
@@ -324,7 +325,7 @@ export default function ImportQuestionsPage() {
                   >
                     {commitMutation.isPending
                       ? "جارٍ الاستيراد..."
-                      : `تنفيذ الاستيراد (${preview.summary.valid} سؤال)`}
+                      : `تنفيذ الاستيراد (${formatNumber(preview.summary.valid)} سؤال)`}
                   </Button>
                 </div>
               )}

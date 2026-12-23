@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent, formatNumber } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -128,8 +129,8 @@ export default function AssessmentResultsPage({
             نتائج: {assessment?.title ?? "—"}
           </h1>
           <p className="mt-1 text-sm text-ink-400">
-            {results.length} محاولة · {graded.length} مصححة
-            {submitted.length > 0 && ` · ${submitted.length} بانتظار التصحيح`}
+            {formatNumber(results.length)} محاولة · {formatNumber(graded.length)} مصححة
+            {submitted.length > 0 && ` · ${formatNumber(submitted.length)} بانتظار التصحيح`}
             {avg !== null && ` · متوسط الدرجات ${avg}`}
           </p>
         </div>
@@ -229,7 +230,7 @@ export default function AssessmentResultsPage({
                     <td className="px-4 py-3 text-ink-700">
                       {r.score} / {r.max_score}
                     </td>
-                    <td className="px-4 py-3 text-ink-700">{r.percentage}%</td>
+                    <td className="px-4 py-3 text-ink-700">{formatPercent(r.percentage)}</td>
                     <td className="px-4 py-3">
                       {r.is_passed === true && (
                         <span className="text-success">✓ ناجح</span>

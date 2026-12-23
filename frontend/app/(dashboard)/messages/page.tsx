@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber, formatDateTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -57,7 +57,7 @@ function AnnouncementsSection() {
     onSuccess: (a) => {
       setErr(""); setShowForm(false);
       setForm({ ...form, title: "", body: "" });
-      toastSuccess(`أُرسل الإعلان إلى ${a.recipient_count} مستلم`);
+      toastSuccess(`أُرسل الإعلان إلى ${formatNumber(a.recipient_count)} مستلم`);
       qc.invalidateQueries({ queryKey: ["announcements"] });
     },
     onError: (e) => setErr(apiMessage(e, "تعذّر إرسال الإعلان")),
@@ -139,11 +139,11 @@ function AnnouncementsSection() {
                     مجموعة {isolateCode(a.group_name)}
                   </span>
                 ) : null}
-                {a.mine && <span className="text-[10px] text-ink-500">أرسلته إلى {a.recipient_count} مستلم</span>}
+                {a.mine && <span className="text-[10px] text-ink-500">أرسلته إلى {formatNumber(a.recipient_count)} مستلم</span>}
               </div>
               <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-700">{a.body}</p>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-500">
-                <span>{a.sender}{ROLE_LABEL[a.sender_role] ? ` (${ROLE_LABEL[a.sender_role]})` : ""} · {new Date(a.created_at).toLocaleString("ar-EG")}</span>
+                <span>{a.sender}{ROLE_LABEL[a.sender_role] ? ` (${ROLE_LABEL[a.sender_role]})` : ""} · {formatDateTime(a.created_at)}</span>
                 {unread && (
                   <Button size="sm" variant="ghost" disabled={read.isPending} onClick={() => read.mutate(a.id)}>
                     تعليم كمقروء
@@ -283,7 +283,7 @@ export default function MessagesPage() {
                   {detail.data.messages.map((m) => (
                     <li key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.mine ? "me-auto bg-accent/15" : "ms-auto bg-paper-muted"}`}>
                       <div className="whitespace-pre-wrap break-words">{m.body}</div>
-                      <div className="mt-1 text-[10px] text-ink-500" dir="ltr">{new Date(m.at).toLocaleString("ar-EG")}</div>
+                      <div className="mt-1 text-[10px] text-ink-500" dir="ltr">{formatDateTime(m.at)}</div>
                     </li>
                   ))}
                 </ul>

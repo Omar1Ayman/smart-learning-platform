@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -64,8 +65,8 @@ export default function GradeDetailPage({ params }: { params: Promise<{ id: stri
         </Link>
         <h1 className="mt-1 font-display text-2xl font-bold text-ink">{data.grade.name}</h1>
         <p className="mt-1 text-sm text-ink-400">
-          {s.courses_count} مادة · {s.groups_count} مجموعة · {s.teachers_count} معلم ·{" "}
-          {s.total_students} طالب
+          {formatNumber(s.courses_count)} مادة · {formatNumber(s.groups_count)} مجموعة · {formatNumber(s.teachers_count)} معلم ·{" "}
+          {formatNumber(s.total_students)} طالب
         </p>
       </div>
 
@@ -128,7 +129,7 @@ export default function GradeDetailPage({ params }: { params: Promise<{ id: stri
                     {g.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {g.academic_year} · {g.student_count} طالب
+                    {g.academic_year} · {formatNumber(g.student_count)} طالب
                     {g.capacity && ` / ${g.capacity}`}
                   </p>
                 </div>
