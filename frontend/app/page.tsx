@@ -39,21 +39,23 @@ export default function LandingPage(){
  const words=branding.hero_title.split(" ");
  return <main id="main-content" tabIndex={-1} className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
   <LandingNavbar/>
-  <section className="landing-hero relative isolate overflow-hidden">
-   <div className={`${wrap} grid min-w-0 grid-cols-1 items-center gap-8 pb-12 pt-6 sm:pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-20 lg:pt-16`}>
-    <div className="min-w-0 text-center lg:text-start">
-     <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-paper-elevated/85 px-4 py-2 text-xs font-extrabold text-blue-700 shadow-sm dark:text-cyan-300 sm:text-sm"><span className="h-2 w-2 shrink-0 rotate-45 bg-violet-500"/>{branding.hero_eyebrow}</span>
-     <h1 className="mx-auto mt-6 max-w-[13ch] font-display text-[2.45rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.25rem]">{words.slice(0,-2).join(" ")} <span className="bg-gradient-to-l from-blue-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">{words.slice(-2).join(" ")}</span></h1>
-     <p className="mx-auto mt-4 max-w-xl text-base leading-8 text-ink-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
-     <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+  <section className="landing-hero relative isolate flex min-h-[92svh] items-center overflow-hidden bg-slate-950">
+   <HeroCarousel fill heroImageUrl={branding.hero_image_url} slides={branding.carousel_slides} autoplay={branding.carousel_autoplay} intervalSeconds={branding.carousel_interval_seconds} transitionMs={branding.carousel_transition_ms}/>
+   <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-l from-slate-950/85 via-slate-950/60 to-blue-950/35 dark:from-slate-950/90 dark:via-slate-950/70 dark:to-blue-950/45"/>
+   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-slate-950/80 to-transparent"/>
+   <div className={`${wrap} pointer-events-none relative z-10 grid min-w-0 grid-cols-1 items-center gap-8 pb-28 pt-16 sm:pt-20 lg:pb-32 lg:pt-24`}>
+    <div className="min-w-0 text-center text-white lg:max-w-2xl lg:text-start">
+     <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-extrabold text-cyan-100 shadow-sm backdrop-blur sm:text-sm"><span className="h-2 w-2 shrink-0 rotate-45 bg-violet-400"/>{branding.hero_eyebrow}</span>
+     <h1 className="mx-auto mt-6 max-w-[13ch] font-display text-[2.45rem] font-extrabold leading-[1.18] drop-shadow-[0_2px_18px_rgba(0,0,0,.45)] sm:text-6xl lg:mx-0 lg:text-[4.25rem]">{words.slice(0,-2).join(" ")} <span className="bg-gradient-to-l from-cyan-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">{words.slice(-2).join(" ")}</span></h1>
+     <p className="mx-auto mt-4 max-w-xl text-base leading-8 text-white/90 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>
+     <div className="pointer-events-auto mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
       <Link href="/request-demo" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-violet-600 px-8 font-extrabold text-white shadow-[0_18px_40px_-14px_rgba(124,58,237,.75)] transition hover:brightness-110 active:scale-[.98]">{branding.hero_cta_label}<ArrowLeft size={19}/></Link>
-      <Link href="#tour" className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-line bg-paper-elevated/90 px-8 font-extrabold text-blue-800 shadow-sm transition hover:bg-paper-elevated dark:text-cyan-200 active:scale-[.98]">{branding.hero_secondary_label}</Link>
+      <Link href="#tour" className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-white/35 bg-white/10 px-8 font-extrabold text-white shadow-sm backdrop-blur transition hover:bg-white/20 active:scale-[.98]">{branding.hero_secondary_label}</Link>
      </div>
-     <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-ink-500 lg:mx-0">{copy.hero_note}</p>
-     <ul className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-ink-700 lg:justify-start">{[copy.hero_point_student,copy.hero_point_staff,copy.hero_point_language].map(x=><li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-violet-600 dark:text-violet-300"/>{x}</li>)}</ul>
-     <div className="mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
+     <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/75 lg:mx-0">{copy.hero_note}</p>
+     <ul className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-white lg:justify-start">{[copy.hero_point_student,copy.hero_point_staff,copy.hero_point_language].map(x=><li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-cyan-300"/>{x}</li>)}</ul>
+     <div className="pointer-events-auto mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
     </div>
-    <HeroCarousel heroImageUrl={branding.hero_image_url} slides={branding.carousel_slides} autoplay={branding.carousel_autoplay} intervalSeconds={branding.carousel_interval_seconds} transitionMs={branding.carousel_transition_ms}/>
    </div>
   </section>
 

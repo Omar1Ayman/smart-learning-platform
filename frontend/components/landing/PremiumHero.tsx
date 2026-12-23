@@ -50,7 +50,7 @@ const DEFAULT_SLIDES: CarouselSlide[] = [
   { image_url: "https://images.pexels.com/photos/9572544/pexels-photo-9572544.jpeg?auto=compress&cs=tinysrgb&w=1200", title: "مدرسة كاملة", subtitle: "كل مدرستك في مكان واحد" },
 ];
 
-export function HeroCarousel({ heroImageUrl, slides, autoplay = true, intervalSeconds = 5, transitionMs = 700 }: { heroImageUrl?: string; slides?: CarouselSlide[]; autoplay?: boolean; intervalSeconds?: number; transitionMs?: number }) {
+export function HeroCarousel({ heroImageUrl, slides, autoplay = true, intervalSeconds = 5, transitionMs = 700, fill = false }: { heroImageUrl?: string; slides?: CarouselSlide[]; autoplay?: boolean; intervalSeconds?: number; transitionMs?: number; fill?: boolean }) {
   const items = (slides && slides.length ? slides : DEFAULT_SLIDES).map((s, i) => ({ ...s, image_url: s.image_url || (i === 0 ? heroImageUrl || HERO_STUDENT_IMAGE : HERO_STUDENT_IMAGE) }));
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -67,16 +67,16 @@ export function HeroCarousel({ heroImageUrl, slides, autoplay = true, intervalSe
   }, [autoplay, paused, reduced, items.length, intervalSeconds]);
   const go = (dir: number) => setIndex((i) => (i + dir + items.length) % items.length);
   return (
-    <div className="relative w-full min-w-0" role="region" aria-roledescription="carousel" aria-label="صور من الحياة المدرسية"
+    <div className={fill ? "absolute inset-0" : "relative w-full min-w-0"} role="region" aria-roledescription="carousel" aria-label="صور من الحياة المدرسية"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
       onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)}>
-      <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/25 sm:-inset-3 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true" />
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-white/70 shadow-[0_32px_70px_-28px_rgba(37,64,175,.5)] dark:border-white/15">
-        <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3]">
+      {!fill && <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/25 sm:-inset-3 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true" />}
+      <div className={fill ? "relative h-full overflow-hidden" : "relative overflow-hidden rounded-[1.75rem] border border-white/70 shadow-[0_32px_70px_-28px_rgba(37,64,175,.5)] dark:border-white/15"}>
+        <div className={fill ? "relative h-full min-h-full" : "relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3]"}>
           {items.map((slide, i) => (
             <div key={i} aria-hidden={i !== index} className="absolute inset-0" style={{ opacity: i === index ? 1 : 0, transition: reduced ? "none" : `opacity ${Math.min(2000, Math.max(200, transitionMs))}ms ease`, pointerEvents: i === index ? "auto" : "none" }}>
-              <img src={slide.image_url} alt={slide.title || "طلاب في مدرسة حديثة"} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "low"} decoding="async" className="h-full w-full object-cover object-center" />
-              {(slide.title || slide.subtitle) && <div className="absolute bottom-12 start-3 max-w-[80%] rounded-2xl bg-slate-950/65 px-4 py-3 text-white shadow-xl backdrop-blur">
+              <img src={slide.image_url} alt={slide.title || "طلاب في مدرسة حديثة"} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "low"} decoding="async" className="h-full w-full scale-105 object-cover object-center" />
+              {(slide.title || slide.subtitle) && <div className={`absolute ${fill ? "bottom-16 end-3 sm:bottom-8 sm:end-6" : "bottom-12 start-3"} max-w-[80%] rounded-2xl bg-slate-950/65 px-4 py-3 text-white shadow-xl backdrop-blur`}>
                 {slide.title && <b className="block font-display text-base sm:text-lg">{slide.title}</b>}
                 {slide.subtitle && <span className="text-xs text-white/85 sm:text-sm">{slide.subtitle}</span>}
               </div>}
