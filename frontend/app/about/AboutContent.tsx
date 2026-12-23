@@ -59,8 +59,8 @@ export function AboutContent() {
             background: `radial-gradient(ellipse at top right, ${branding.primary_color}26, transparent 55%), radial-gradient(ellipse at bottom left, ${branding.primary_color}1a, transparent 55%)`,
           }}
         />
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-14 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2 lg:pb-20">
-          <div>
+        <div className="mx-auto grid min-w-0 grid-cols-1 max-w-7xl items-center gap-10 px-5 pb-14 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-2 lg:pb-20">
+          <div className="min-w-0">
             <span
               className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-elevated/90 px-4 py-2 text-xs font-bold sm:text-sm"
               style={{ color: branding.primary_color }}
@@ -99,7 +99,7 @@ export function AboutContent() {
               ))}
             </ul>
           </div>
-          <div className="wow-rise wow-rise-1 relative mx-auto w-full max-w-xl px-2 pt-6 sm:px-6">
+          <div className="wow-rise wow-rise-1 relative mx-auto w-full min-w-0 max-w-xl px-2 pt-6 sm:px-6">
             <div className="wow-arch absolute inset-x-0 top-0 -z-10 h-full border border-line" style={{ background: `linear-gradient(180deg, ${branding.primary_color}22, #f5b83d14 55%, transparent)` }} aria-hidden="true" />
             <HeroChips primaryColor={branding.primary_color} />
             <ProductMock

@@ -6,8 +6,8 @@ import { HERO_STUDENT_IMAGE } from "./heroStudentImage";
 /** Student photo alone — sits beside the platform text in the hero. */
 export function StudentPhoto({ heroImageUrl }: { heroImageUrl?: string }) {
   return (
-    <div className="relative w-full" role="img" aria-label="طالب حقيقي يتعلم على حاسوب في مدرسة حديثة">
-      <div className="absolute -inset-3 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/25 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true" />
+    <div className="relative w-full min-w-0" role="img" aria-label="طالب حقيقي يتعلم على حاسوب في مدرسة حديثة">
+      <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/25 sm:-inset-3 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true" />
       <div className="relative overflow-hidden rounded-[1.75rem] border border-white/70 shadow dark:border-white/15-[0_32px_70px_-28px_rgba(37,64,175,.5)]">
         <img src={heroImageUrl || HERO_STUDENT_IMAGE} alt="طالب يتعلم على حاسوب محمول في مدرسة حديثة" className="aspect-[4/3] w-full object-cover object-center sm:aspect-[16/10] lg:aspect-[4/3]" />
         <span className="absolute end-3 top-3 rounded-xl bg-white/92 px-3 py-2 text-xs font-extrabold leading-5 text-blue-700 dark:bg-slate-950/80 dark:text-cyan-200 shadow-lg backdrop-blur">تعليم أفضل<br /><span className="text-violet-600">لمستقبل أروع</span></span>
@@ -34,8 +34,8 @@ export function DashboardPreview() {
     { day: "الثلاثاء", pct: 96 }, { day: "الأربعاء", pct: 93 }, { day: "الخميس", pct: 90 },
   ];
   return (
-    <div className="relative w-full" role="img" aria-label="معاينة واضحة للوحة تحكم المدرسة">
-      <div className="absolute -inset-3 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/20 via-violet-400/15 to-cyan-300/15 blur-2xl" aria-hidden="true" />
+    <div className="relative w-full min-w-0" role="img" aria-label="معاينة واضحة للوحة تحكم المدرسة">
+      <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/20 sm:-inset-3 via-violet-400/15 to-cyan-300/15 blur-2xl" aria-hidden="true" />
       <div className="relative overflow-hidden rounded-[1.75rem] border border-line bg-paper-elevated p-4 shadow-[0_32px_70px_-28px_rgba(37,64,175,.45)] sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="font-display text-lg font-extrabold text-ink sm:text-xl">لوحة التحكم · مدرستك في نظرة</p>

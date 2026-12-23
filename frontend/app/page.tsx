@@ -40,8 +40,8 @@ export default function LandingPage(){
  return <main id="main-content" tabIndex={-1} className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
   <LandingNavbar/>
   <section className="landing-hero relative isolate overflow-hidden">
-   <div className={`${wrap} grid items-center gap-8 pb-12 pt-6 sm:pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-20 lg:pt-16`}>
-    <div className="text-center lg:text-start">
+   <div className={`${wrap} grid min-w-0 grid-cols-1 items-center gap-8 pb-12 pt-6 sm:pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-20 lg:pt-16`}>
+    <div className="min-w-0 text-center lg:text-start">
      <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-paper-elevated/85 px-4 py-2 text-xs font-extrabold text-blue-700 shadow-sm dark:text-cyan-300 sm:text-sm"><span className="h-2 w-2 shrink-0 rotate-45 bg-violet-500"/>{branding.hero_eyebrow}</span>
      <h1 className="mx-auto mt-6 max-w-[13ch] font-display text-[2.45rem] font-extrabold leading-[1.18] sm:text-6xl lg:mx-0 lg:text-[4.25rem]">{words.slice(0,-2).join(" ")} <span className="bg-gradient-to-l from-blue-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">{words.slice(-2).join(" ")}</span></h1>
      <p className="mx-auto mt-4 max-w-xl text-base leading-8 text-ink-600 sm:text-lg sm:leading-9 lg:mx-0">{branding.hero_subtitle}</p>

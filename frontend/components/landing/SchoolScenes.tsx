@@ -1,6 +1,9 @@
-import { Apple, BookOpen, Backpack, Bell, Calculator, Clock, Pencil, Ruler, Sun } from "lucide-react";
+"use client";
+import { Bell } from "lucide-react";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+import { HERO_STUDENT_IMAGE } from "./heroStudentImage";
 
-/** A classroom wall: window, wall clock, chalkboard on a wooden frame, desk with books. */
+/** Real school photo hero (no cartoon classroom). Admin hero image wins. */
 export function ClassroomHero({
   title = "أهلًا بكم في مدرستنا",
   subtitle = "اليوم: الحصة الأولى · رياضيات",
@@ -8,58 +11,13 @@ export function ClassroomHero({
   title?: string;
   subtitle?: string;
 }) {
+  const { branding } = usePlatformBranding();
   return (
-    <div
-      className="relative mx-auto w-full max-w-2xl select-none overflow-hidden rounded-3xl border border-line shadow-card-hover"
-      role="img"
-      aria-label="رسم توضيحي لفصل دراسي: سبورة ونافذة وساعة ومكتب"
-    >
-      {/* wall */}
-      <div className="relative bg-[#f6ead2] px-4 pb-0 pt-5 dark:bg-[#2a2f3a] sm:px-8 sm:pt-8">
-        {/* window + clock row */}
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="grid h-20 w-28 grid-cols-2 gap-1 rounded-lg border-4 border-[#b98a54] bg-[#8fd0f0] p-1 dark:border-[#7a5b36] dark:bg-[#1b2f55] sm:h-24 sm:w-36">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="relative overflow-hidden rounded-sm bg-white/30 dark:bg-white/5">
-                {i === 0 && <Sun className="absolute start-1 top-1 text-amber-300" size={22} aria-hidden="true" />}
-              </div>
-            ))}
-          </div>
-          <div className="mt-1 flex h-16 w-16 items-center justify-center rounded-full border-4 border-[#b98a54] bg-white text-ink shadow-md dark:border-[#7a5b36] dark:bg-[#e8e4da] sm:h-20 sm:w-20">
-            <Clock size={34} className="text-[#16244a]" aria-hidden="true" />
-          </div>
-        </div>
-
-        {/* chalkboard */}
-        <div className="relative rounded-xl border-[10px] border-[#b98a54] bg-[#102a43] p-4 shadow-xl dark:border-[#7a5b36] dark:bg-[#0d2138] sm:p-6">
-          <p className="font-display text-xl font-bold leading-snug text-white/95 sm:text-3xl">
-            {title}
-          </p>
-          <p className="mt-1 text-sm text-white/70 sm:text-base">{subtitle}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-white/85">
-            <span className="font-mono text-base sm:text-lg" dir="ltr">٣ × ٤ = ١٢</span>
-            <span className="font-mono text-base sm:text-lg" dir="ltr">٧ + ٨ = ١٥</span>
-            <span className="inline-flex items-center gap-1 text-sm text-amber-200">
-              <Pencil size={15} aria-hidden="true" /> الواجب: صفحة ٤٢
-            </span>
-          </div>
-          <div className="mt-4 flex h-1.5 w-24 rounded-full bg-white/70" aria-hidden="true" />
-          {/* chalk tray */}
-          <div className="absolute -bottom-3 start-6 h-2.5 w-14 rotate-0 rounded-full bg-white/90" aria-hidden="true" />
-          <div className="absolute -bottom-3 start-24 h-2.5 w-8 rounded-full bg-amber-200" aria-hidden="true" />
-        </div>
-
-        {/* desk */}
-        <div className="relative mt-8 flex items-end justify-between gap-2 px-1 sm:px-4">
-          <div className="flex items-end gap-2 pb-0.5">
-            <span className="grid h-12 w-9 place-items-center rounded-sm bg-red-500 text-white shadow"><BookOpen size={18} aria-hidden="true" /></span>
-            <span className="grid h-14 w-9 place-items-center rounded-sm bg-sky-500 text-white shadow"><Calculator size={18} aria-hidden="true" /></span>
-            <span className="grid h-10 w-9 place-items-center rounded-sm bg-emerald-500 text-white shadow"><Ruler size={18} aria-hidden="true" /></span>
-          </div>
-          <Apple className="mb-1 text-red-500" size={40} aria-hidden="true" />
-          <span className="mb-0.5 grid h-14 w-12 place-items-center rounded-t-2xl bg-violet-500 text-white shadow"><Backpack size={24} aria-hidden="true" /></span>
-        </div>
-        <div className="-mx-4 h-7 bg-[#b98a54] dark:bg-[#7a5b36] sm:-mx-8" aria-hidden="true" />
+    <div className="relative mx-auto w-full max-w-2xl select-none overflow-hidden rounded-3xl border border-line shadow-card-hover">
+      <img src={branding.hero_image_url || HERO_STUDENT_IMAGE} alt="طالب يتعلم في مدرسة حديثة" className="aspect-[16/9] w-full object-cover object-center" />
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-5 pt-14 text-white sm:p-7 sm:pt-16">
+        <p className="font-display text-xl font-extrabold leading-snug sm:text-3xl">{title}</p>
+        <p className="mt-1 text-sm text-white/85 sm:text-base">{subtitle}</p>
       </div>
     </div>
   );

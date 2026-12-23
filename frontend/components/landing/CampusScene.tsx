@@ -1,13 +1,13 @@
 "use client";
 
 import { BellRing, ClipboardCheck, QrCode } from "lucide-react";
+import { usePlatformBranding } from "@/lib/api/platformBranding";
+import { HERO_STUDENT_IMAGE } from "./heroStudentImage";
 
 /**
- * Original CSS/SVG campus artwork: arched international-school facade,
- * clock tower, sun disc and trees. Pure decoration (aria-hidden),
- * solid colours only — no opacity fade anywhere, so nothing looks washed.
- * Motion is transform-only (slow float / ticker) and is disabled by the
- * global prefers-reduced-motion rule in globals.css.
+ * Real school photo banner (no cartoon illustration anywhere).
+ * Admin-changeable via white-label hero image; falls back to the
+ * bundled realistic student photo.
  */
 export function CampusSkyline({
   primaryColor,
@@ -16,70 +16,25 @@ export function CampusSkyline({
   primaryColor: string;
   className?: string;
 }) {
-  const windows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const { branding } = usePlatformBranding();
   return (
-    <svg
-      viewBox="0 0 720 240"
-      className={className}
-      aria-hidden="true"
-      focusable="false"
-      preserveAspectRatio="xMidYMax slice"
-    >
-      {/* sun / moon disc */}
-      <circle cx="612" cy="52" r="34" fill="#f5b83d" />
-      <circle cx="612" cy="52" r="48" fill="none" stroke="#f5b83d" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
-      {/* distant blocks */}
-      <rect x="8" y="118" width="92" height="122" rx="6" fill="#16324f" />
-      <rect x="620" y="104" width="92" height="136" rx="6" fill="#16324f" />
-      {windows.map((i) => (
-        <rect key={`l${i}`} x={24 + (i % 3) * 26} y={136 + Math.floor(i / 3) * 26} width="14" height="16" rx="3" fill={i % 3 === 0 ? "#f5b83d" : "#9fd8dd"} />
-      ))}
-      {windows.map((i) => (
-        <rect key={`r${i}`} x={636 + (i % 3) * 26} y={122 + Math.floor(i / 3) * 26} width="14" height="16" rx="3" fill={i % 4 === 0 ? "#f5b83d" : "#9fd8dd"} />
-      ))}
-      {/* main facade */}
-      <rect x="120" y="96" width="480" height="144" rx="10" fill="#0d263f" />
-      <rect x="120" y="96" width="480" height="14" rx="7" fill={primaryColor} />
-      {/* clock tower */}
-      <rect x="322" y="34" width="76" height="206" rx="8" fill="#102f4d" />
-      <path d="M312 40 L360 6 L408 40 Z" fill={primaryColor} />
-      <line x1="360" y1="6" x2="360" y2="-14" stroke="#f5b83d" strokeWidth="4" />
-      <circle cx="360" cy="72" r="24" fill="#fff8e7" />
-      <circle cx="360" cy="72" r="24" fill="none" stroke="#f5b83d" strokeWidth="4" />
-      <path d="M360 72 L360 56 M360 72 L372 78" stroke="#0d263f" strokeWidth="4" strokeLinecap="round" />
-      {/* arched windows */}
-      {[0, 1, 2, 3, 4, 5].map((i) => {
-        const x = 146 + i * 52 + (i > 2 ? 76 : 0);
-        return (
-          <g key={i}>
-            <path d={`M${x} 196 v-44 a17 17 0 0 1 34 0 v44 Z`} fill={i % 2 ? "#9fd8dd" : "#f7c65c"} />
-            <line x1={x + 17} y1="136" x2={x + 17} y2="196" stroke="#0d263f" strokeWidth="3" />
-          </g>
-        );
-      })}
-      {/* grand entrance arch */}
-      <path d="M326 240 v-58 a34 34 0 0 1 68 0 v58 Z" fill={primaryColor} />
-      <path d="M340 240 v-50 a20 20 0 0 1 40 0 v50 Z" fill="#fff8e7" />
-      {/* trees */}
-      {[104, 600].map((x) => (
-        <g key={x}>
-          <rect x={x - 4} y="196" width="8" height="44" rx="3" fill="#7a4a21" />
-          <circle cx={x} cy="176" r="30" fill="#1d8a6e" />
-          <circle cx={x - 22} cy="194" r="20" fill="#27a37f" />
-          <circle cx={x + 22} cy="194" r="20" fill="#16755c" />
-        </g>
-      ))}
-      {/* ground line */}
-      <rect x="0" y="236" width="720" height="4" fill={primaryColor} />
-    </svg>
+    <span className={`relative block overflow-hidden rounded-3xl ${className}`} aria-hidden="true">
+      <img
+        src={branding.hero_image_url || HERO_STUDENT_IMAGE}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-center"
+        loading="lazy"
+      />
+      <span className="absolute inset-x-0 bottom-0 h-1.5" style={{ background: primaryColor }} />
+    </span>
   );
 }
 
 /** Solid floating proof chips around the hero product visual. */
 export function HeroChips({ primaryColor }: { primaryColor: string }) {
   const chips = [
-    { icon: QrCode, t: "حضور QR", d: "سُجّل في ثوانٍ", cls: "-top-5 -start-2 sm:-start-8", delay: "0s" },
-    { icon: ClipboardCheck, t: "نتيجة الامتحان", d: "ظهرت فور التسليم", cls: "top-1/3 -end-2 sm:-end-8", delay: "1.2s" },
+    { icon: QrCode, t: "حضور QR", d: "سُجّل في ثوانٍ", cls: "-top-5 start-1 sm:-start-4", delay: "0s" },
+    { icon: ClipboardCheck, t: "نتيجة الامتحان", d: "ظهرت فور التسليم", cls: "top-1/3 end-1 sm:-end-4", delay: "1.2s" },
     { icon: BellRing, t: "إشعار ولي الأمر", d: "وصل قبل بدء الحصة", cls: "-bottom-5 start-6", delay: "2.1s" },
   ];
   return (
@@ -136,7 +91,7 @@ export function MobileCampusBanner({
   title: string;
 }) {
   return (
-    <div className="relative mb-8 overflow-hidden rounded-[1.75rem] bg-[#0d263f] px-5 pb-0 pt-5 text-white lg:hidden">
+    <div className="relative mb-8 overflow-hidden rounded-[1.75rem] bg-[#0d263f] px-5 pb-5 pt-5 text-white lg:hidden">
       <p className="relative z-10 font-display text-lg font-extrabold leading-snug">{title}</p>
       <CampusSkyline primaryColor={primaryColor} className="mt-3 block h-28 w-full" />
     </div>
