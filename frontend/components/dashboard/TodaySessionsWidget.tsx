@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode, formatNumber } from "@/lib/utils/numbers";
+import { isolateCode, formatNumber, formatTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -123,14 +123,14 @@ export function TodaySessionsWidget() {
                           : "bg-ink-50 text-ink-700"
                       }`}
                     >
-                      {s.start_time}
+                      {formatTime(s.start_time)}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate text-ink">
                         {isolateCode(s.group_name)}
                       </p>
                       <p className="text-[11px] text-ink-400">
-                        {s.start_time} - {s.end_time}
+                        {formatTime(s.start_time)} - {formatTime(s.end_time)}
                         {s.teacher_email && ` · ${s.teacher_email.split("@")[0]}`}
                       </p>
                     </div>
@@ -233,19 +233,19 @@ export function TodaySessionsWidget() {
  */
 function formatDelta(minutes: number): string {
   const m = Math.abs(minutes);
-  if (m < 60) return `${m}د`;
+  if (m < 60) return `${formatNumber(m)}د`;
   const h = Math.floor(m / 60);
   const rem = m % 60;
-  return rem > 0 ? `${h}س ${rem}د` : `${h}س`;
+  return rem > 0 ? `${formatNumber(h)}س ${formatNumber(rem)}د` : `${formatNumber(h)}س`;
 }
 
 function buildConfirmMessage(s: TodaySession): string {
   if (s.state === "upcoming") {
-    return `الحصة مجدولة الساعة ${s.start_time}، والآن قبلها بـ ${formatDelta(
+    return `الحصة مجدولة الساعة ${formatTime(s.start_time)}، والآن قبلها بـ ${formatDelta(
       s.starts_in_minutes
     )}. هل تريد البدء مبكرًا؟ سيُسجَّل هذا في سجل النشاط.`;
   }
-  return `الحصة كان المفروض تبدأ الساعة ${s.start_time}، والآن بعدها بـ ${formatDelta(
+  return `الحصة كان المفروض تبدأ الساعة ${formatTime(s.start_time)}، والآن بعدها بـ ${formatDelta(
     Math.abs(s.starts_in_minutes)
   )}. هل تريد البدء الآن؟ سيُسجَّل التأخير في سجل النشاط.`;
 }

@@ -1,5 +1,5 @@
 "use client";
-import { formatDateTime, formatFraction, formatNumber } from "@/lib/utils/numbers";
+import { formatDateTime, formatFraction, formatNumber, localizeDigits, toLatinDigits } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -142,8 +142,8 @@ export default function HomeworkPage() {
             options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
           <Input label="الموعد النهائي" required type="datetime-local" value={f.due_at}
             onChange={(e) => setF({ ...f, due_at: e.target.value })} />
-          <Input label="الدرجة الكاملة" required type="number" min="0.01" step="0.01" value={f.max_score}
-            onChange={(e) => setF({ ...f, max_score: e.target.value })} />
+          <Input label="الدرجة الكاملة" required type="text" inputMode="decimal" value={localizeDigits(f.max_score)}
+            onChange={(e) => setF({ ...f, max_score: toLatinDigits(e.target.value) })} />
           <Input label="التعليمات" value={f.description}
             onChange={(e) => setF({ ...f, description: e.target.value })} />
           <div className="flex items-end gap-3">
@@ -265,9 +265,9 @@ export default function HomeworkPage() {
                           <a className="mt-1 inline-block font-semibold underline" href={row.submission.attachment_url} target="_blank" rel="noreferrer">فتح رابط المرفق</a>
                         )}
                         <div className="mt-2 flex flex-wrap items-end gap-2">
-                          <Input label={`الدرجة (من ${formatNumber(h.max_score)})`} type="number" min="0" max={h.max_score} step="0.01"
-                            value={grades[row.submission.id]?.score ?? row.submission.score ?? ""}
-                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: e.target.value, feedback: grades[row.submission!.id]?.feedback ?? row.submission!.feedback } })} />
+                          <Input label={`الدرجة (من ${formatNumber(h.max_score)})`} type="text" inputMode="decimal"
+                            value={localizeDigits(grades[row.submission.id]?.score ?? row.submission.score ?? "")}
+                            onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: toLatinDigits(e.target.value), feedback: grades[row.submission!.id]?.feedback ?? row.submission!.feedback } })} />
                           <Input label="تعليق" value={grades[row.submission.id]?.feedback ?? row.submission.feedback}
                             onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: grades[row.submission!.id]?.score ?? row.submission!.score ?? "", feedback: e.target.value } })} />
                           <Button size="sm" disabled={grade.isPending}

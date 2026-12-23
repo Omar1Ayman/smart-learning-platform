@@ -4,6 +4,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
+from apps.accounts.guardians import (
+    DUPLICATE_STUDENT_ERROR,
+    find_duplicate_student,
+    link_or_create_guardian,
+)
 from apps.accounts.identity import is_valid_phone, normalize_phone
 from apps.accounts.invitations import send_account_invitation
 from apps.tenants.permissions import user_can
@@ -63,6 +68,7 @@ class MeTenantSerializer(serializers.Serializer):
     accent_color = serializers.CharField()
     logo_url = serializers.CharField()
     contact_email = serializers.CharField()
+    timezone = serializers.CharField()
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -122,6 +128,7 @@ class MeSerializer(serializers.ModelSerializer):
             "accent_color": t.accent_color,
             "logo_url": t.logo_url,
             "contact_email": t.contact_email,
+            "timezone": t.timezone_name,
         }
 
     def get_subscription(self, obj):
@@ -256,6 +263,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
     phone = serializers.CharField(required=False, allow_blank=True, default="")
     password_setup_pending = serializers.SerializerMethodField()
     invitation_url = serializers.SerializerMethodField()
+    guardian_link_status = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -272,8 +280,18 @@ class UserCreateSerializer(serializers.ModelSerializer):
             "parent_phone",
             "password_setup_pending",
             "invitation_url",
+            "guardian_link_status",
         ]
-        read_only_fields = ["id", "student_code", "password_setup_pending", "invitation_url"]
+        read_only_fields = [
+            "id",
+            "student_code",
+            "password_setup_pending",
+            "invitation_url",
+            "guardian_link_status",
+        ]
+
+    def get_guardian_link_status(self, obj):
+        return getattr(obj, "_guardian_link_status", None)
 
     def get_password_setup_pending(self, obj):
         return not obj.has_usable_password()
@@ -357,6 +375,18 @@ class UserCreateSerializer(serializers.ModelSerializer):
                 {"parent_email": "بيانات ولي الأمر متاحة عند إنشاء طالب فقط."}
             )
         request = self.context.get("request")
+        if role == User.Role.STUDENT and request and getattr(request, "tenant", None):
+            # Same name + same guardian contact = same child entered
+            # twice. Siblings share the guardian but differ by name, so
+            # they pass; an exact repeat creates nothing.
+            if find_duplicate_student(
+                request.tenant,
+                first_name=attrs.get("first_name"),
+                last_name=attrs.get("last_name"),
+                parent_phone=attrs.get("parent_phone"),
+                parent_email=attrs.get("parent_email"),
+            ):
+                raise serializers.ValidationError({"first_name": DUPLICATE_STUDENT_ERROR})
         if request and getattr(request, "tenant", None):
             from apps.billing.services import require_within_limit
 
@@ -379,6 +409,16 @@ class UserCreateSerializer(serializers.ModelSerializer):
                 password=None,
                 **validated_data,
             )
+            if user.role == User.Role.STUDENT:
+                # One guardian account per identity: reuse/link the
+                # existing PARENT for siblings instead of duplicating.
+                user._guardian_link_status = link_or_create_guardian(
+                    request.tenant,
+                    user,
+                    parent_name=user.parent_name,
+                    parent_email=user.parent_email,
+                    parent_phone=user.parent_phone,
+                )
             # Emails the link when possible; always returns it, and the
             # response serializer exposes it for manual sharing.
             send_account_invitation(user)
@@ -451,6 +491,19 @@ class UserUpdateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"parent_email": ("بيانات ولي الأمر متاحة للطلاب فقط (role=STUDENT).")}
                 )
+            if self.instance.role == User.Role.STUDENT:
+                merged = {
+                    field: attrs.get(field, getattr(self.instance, field))
+                    for field in ("first_name", "last_name", "parent_phone", "parent_email")
+                }
+                if find_duplicate_student(
+                    self.instance.tenant,
+                    exclude_id=self.instance.pk,
+                    **merged,
+                ):
+                    raise serializers.ValidationError(
+                        {"first_name": DUPLICATE_STUDENT_ERROR}
+                    )
             # A non-student with no email must keep a phone — clearing it
             # would leave them with no way to sign in or recover access.
             # (Students can always sign in with their student_code.)

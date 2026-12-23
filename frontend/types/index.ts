@@ -17,6 +17,7 @@ export interface TenantSummary {
   accent_color: string;   
   logo_url: string;        
   contact_email: string;   
+  timezone?: string;
 }
 
 
@@ -366,6 +367,13 @@ export interface UpcomingAssessment {
   // F-20 (Milestone 3, Batch 10): direct resume support.
   has_in_progress_attempt: boolean;
   in_progress_attempt_id: string | null;
+  latest_attempt?: {
+    id: string;
+    status: string;
+    percentage: number | null;
+    is_passed: boolean | null;
+    grading_state: string;
+  } | null;
   /** Phase A — effective window state for this student.
    * Optional because older responses may omit it; treat missing as
    * "unknown" (not gated). */
@@ -1198,6 +1206,8 @@ export interface AttendanceSession {
   present_count: number;
   late_count: number;
   absent_count: number;
+  unmarked_count?: number;
+  excused_count?: number;
 }
 
 export interface AttendanceRecord {
@@ -1207,6 +1217,8 @@ export interface AttendanceRecord {
   student_email: string | null;
   student_name: string;
   status: AttendanceStatus;
+  display_status?: AttendanceStatus | "UNMARKED";
+  is_unmarked?: boolean;
   check_in_method: AttendanceMethod;
   check_in_at: string | null;
   marked_by: string | null;

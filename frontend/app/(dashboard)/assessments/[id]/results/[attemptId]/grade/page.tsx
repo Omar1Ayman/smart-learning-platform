@@ -1,5 +1,5 @@
 "use client";
-import { formatPercent, formatFraction, formatNumber, formatTime } from "@/lib/utils/numbers";
+import { formatPercent, formatFraction, formatNumber, formatTime, localizeDigits, toLatinDigits } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -588,14 +588,12 @@ function EssayCard({
         <div className="flex flex-col gap-1.5">
           <label className="text-xs text-ink-400">النقاط</label>
           <input
-            type="number"
-            min={0}
-            max={maxPoints}
-            step="0.5"
-            value={current.points}
-            onChange={(e) => onChange({ ...current, points: e.target.value })}
+            type="text"
+            inputMode="decimal"
+            value={localizeDigits(current.points)}
+            onChange={(e) => onChange({ ...current, points: toLatinDigits(e.target.value) })}
             disabled={readOnly}
-            placeholder={`0 - ${maxPoints}`}
+            placeholder={`${localizeDigits(0)} - ${localizeDigits(maxPoints)}`}
             className={`rounded-lg border bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-all focus:ring-2 focus:ring-ink/10 disabled:cursor-not-allowed disabled:bg-paper-muted disabled:text-ink-400 ${
               pointsOutOfRange
                 ? "border-danger focus:border-danger"

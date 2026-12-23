@@ -155,10 +155,17 @@ export function MarkSheet({
                       تسجيل: {formatTime(r.check_in_at)}
                     </p>
                   )}
+                  {(r.is_unmarked || r.display_status === "UNMARKED") && (
+                    <span className="mt-1 inline-block rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-500">
+                      غير مسجل بعد
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {STATUS_ORDER.map((status) => {
-                    const active = r.status === status;
+                    const active =
+                      r.status === status &&
+                      !(status === "ABSENT" && (r.is_unmarked || r.display_status === "UNMARKED"));
                     return (
                       <button
                         key={status}

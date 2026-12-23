@@ -11,6 +11,7 @@ interface CloseSessionDialogProps {
   presentCount: number;
   lateCount: number;
   absentCount: number;
+  unmarkedCount?: number;
   onConfirm: () => void;
   onCancel: () => void;
   isPending: boolean;
@@ -33,6 +34,7 @@ export function CloseSessionDialog({
   presentCount,
   lateCount,
   absentCount,
+  unmarkedCount = 0,
   onConfirm,
   onCancel,
   isPending,
@@ -45,7 +47,7 @@ export function CloseSessionDialog({
   );
 
   const isHighAbsence = totalStudents > 0 && absentCount / totalStudents >= 0.3;
-  const isUnmarked = absentCount > 0;
+  const isUnmarked = unmarkedCount > 0;
 
   const tone = isHighAbsence
     ? {
@@ -61,7 +63,7 @@ export function CloseSessionDialog({
         border: "border-accent/30",
         text: "text-accent-dark",
         title: "⏳ لا يزال هناك طلاب لم يسجلوا",
-        body: `${formatNumber(absentCount)} طالب لم يسجل الحضور بعد. عند الإغلاق سيبقون غائبين.`,
+        body: `${formatNumber(unmarkedCount)} طالب غير مسجل بعد. عند الإغلاق سيُحتسبون غائبين.`,
       }
     : {
         bg: "bg-success/5",
@@ -97,7 +99,7 @@ export function CloseSessionDialog({
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-3 border-b border-line px-5 py-4">
+        <div className="grid grid-cols-4 gap-3 border-b border-line px-5 py-4">
           <div className="rounded-lg bg-success/10 p-3 text-center">
             <p className="text-[10px] text-ink-400">حاضر</p>
             <p className="mt-1 font-display text-2xl font-bold text-success">
@@ -114,6 +116,12 @@ export function CloseSessionDialog({
             <p className="text-[10px] text-ink-400">غائب</p>
             <p className="mt-1 font-display text-2xl font-bold text-danger">
               {formatNumber(absentCount)}
+            </p>
+          </div>
+          <div className="rounded-lg bg-ink-50 p-3 text-center">
+            <p className="text-[10px] text-ink-400">غير مسجل</p>
+            <p className="mt-1 font-display text-2xl font-bold text-ink-500">
+              {formatNumber(unmarkedCount)}
             </p>
           </div>
         </div>

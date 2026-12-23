@@ -1,9 +1,9 @@
 "use client";
-import { formatPercent, formatNumber } from "@/lib/utils/numbers";
+import { formatPercent, formatNumber, localizeDigits, toLatinDigits } from "@/lib/utils/numbers";
 import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel, questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UseFormReturn } from "react-hook-form";
+import { UseFormReturn, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Input } from "@/components/ui/Input";
@@ -33,6 +33,37 @@ import type {
 } from "@/types";
 import { useState } from "react";
 
+
+/** Numeric field displayed with Arabic-Indic digits («٢» محاولات)
+ * while the form value stays a Western-digit string for the API.
+ * Typing Western or Arabic digits both work. */
+function ArabicNumberInput({
+  form,
+  name,
+  className,
+  placeholder,
+}: {
+  form: UseFormReturn<any>;
+  name: string;
+  className?: string;
+  placeholder?: string;
+}) {
+  const value = useWatch({ control: form.control, name }) as string | undefined;
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      dir="rtl"
+      placeholder={placeholder ? localizeDigits(placeholder) : undefined}
+      className={className}
+      value={localizeDigits(value ?? "")}
+      onChange={(e) =>
+        form.setValue(name, toLatinDigits(e.target.value), { shouldDirty: true })
+      }
+      onBlur={() => form.trigger(name)}
+    />
+  );
+}
 
 const TARGET_LABEL: Record<string, string> = {
   TENANT: "كل المؤسسة",
@@ -346,13 +377,13 @@ export function Step3Targets({ assessmentId }: { assessmentId: string }) {
       <div>
         <h2 className="text-lg font-bold font-display text-ink">الفئات المستهدفة</h2>
         <p className="mt-1 text-sm text-ink-400">
-          {targets?.results.length ?? 0} فئة
+          {formatNumber(targets?.results.length ?? 0)} فئة
           {reachCount > 0 && (
             <>
               {" "}
               ·{" "}
               <span className="font-medium text-accent-dark">
-                ~{reachCount} طالب سيظهر له الامتحان
+                ~{formatNumber(reachCount)} طالب سيظهر له الامتحان
               </span>
             </>
           )}
@@ -512,13 +543,7 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
         <label className="text-sm font-medium text-ink-700">
           مدة الامتحان (بالدقائق)
         </label>
-        <input
-          type="number"
-          min={1}
-          placeholder="اتركه فارغًا إن لم يكن هناك حد زمني"
-          className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
-          {...register("duration_minutes")}
-        />
+        <ArabicNumberInput form={form} name="duration_minutes" className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink" placeholder="اتركه فارغًا إن لم يكن هناك حد زمني" />
         <p className="text-xs text-ink-400">
           عند التفعيل، يُغلق الامتحان تلقائيًا للطالب بانتهاء المدة أو عند وقت الانتهاء — أيهما أقرب.
         </p>
@@ -541,13 +566,7 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
             <label className="text-sm font-medium text-ink-700">
               مهلة الدخول المتأخر (دقائق)
             </label>
-            <input
-              type="number"
-              min={0}
-              placeholder="مثال: 30"
-              className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink"
-              {...register("late_entry_minutes")}
-            />
+            <ArabicNumberInput form={form} name="late_entry_minutes" className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink" placeholder="مثال: 30" />
             <p className="text-[11px] text-ink-400">
               بعد هذا الوقت من بداية النافذة، لا يمكن للطالب البدء.
             </p>
@@ -556,13 +575,7 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
             <label className="text-sm font-medium text-ink-700">
               الحد الأدنى للوقت المتبقي (دقائق)
             </label>
-            <input
-              type="number"
-              min={0}
-              placeholder="مثال: 10"
-              className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink"
-              {...register("entry_cutoff_minutes")}
-            />
+            <ArabicNumberInput form={form} name="entry_cutoff_minutes" className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink" placeholder="مثال: 10" />
             <p className="text-[11px] text-ink-400">
               الطالب يجب أن يبدأ ولهذا العدد من الدقائق على الأقل قبل إغلاق الامتحان.
             </p>
@@ -595,26 +608,14 @@ export function Step5Settings({ form }: { form: UseFormReturn<WizardSettings> })
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium text-ink-700">عدد المحاولات<span className="text-danger"> *</span></label>
-          <input
-            type="number"
-            min={1}
-            className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
-            {...register("max_attempts")}
-          />
+          <ArabicNumberInput form={form} name="max_attempts" className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink" />
           <p className="text-xs text-ink-400">
             كم مرة يستطيع الطالب الدخول لهذا الامتحان.
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium text-ink-700">درجة النجاح (%)</label>
-          <input
-            type="number"
-            min={0}
-            max={100}
-            placeholder="اختياري — اترك فارغًا للتصحيح بدون pass/fail"
-            className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
-            {...register("passing_score")}
-          />
+          <ArabicNumberInput form={form} name="passing_score" className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink" placeholder="اختياري — اترك فارغًا للتصحيح بدون pass/fail" />
           {errors.passing_score && (
             <p className="text-xs text-danger">{errors.passing_score.message}</p>
           )}
@@ -623,13 +624,7 @@ export function Step5Settings({ form }: { form: UseFormReturn<WizardSettings> })
 
       <div className="flex flex-col gap-1.5">
         <label className="text-sm font-medium text-ink-700">عدد الأسئلة (اختياري)</label>
-        <input
-          type="number"
-          min={1}
-          placeholder="اتركه فارغًا لعرض كل الأسئلة المضافة"
-          className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
-          {...register("question_count")}
-        />
+        <ArabicNumberInput form={form} name="question_count" className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink" placeholder="اتركه فارغًا لعرض كل الأسئلة المضافة" />
         <p className="text-xs text-ink-400">
           إذا حُدِّد أقل من عدد الأسئلة المضافة، يُختار عشوائيًا عند كل محاولة.
         </p>
@@ -665,13 +660,13 @@ export function Step6Review({
   reachCount: number;
 }) {
   const checks = [
-    { label: "سؤال واحد على الأقل", ok: questionsCount > 0, detail: `${questionsCount} سؤال` },
+    { label: "سؤال واحد على الأقل", ok: questionsCount > 0, detail: `${formatNumber(questionsCount)} سؤال` },
     {
       label: "فئة مستهدفة واحدة على الأقل",
       ok: targetsCount > 0,
-      detail: `${targetsCount} فئة`,
+      detail: `${formatNumber(targetsCount)} فئة`,
     },
-    { label: "طلاب سيصلهم الامتحان", ok: reachCount > 0, detail: `~${reachCount} طالب` },
+    { label: "طلاب سيصلهم الامتحان", ok: reachCount > 0, detail: `~${formatNumber(reachCount)} طالب` },
   ];
   const allOk = checks.every((c) => c.ok);
 

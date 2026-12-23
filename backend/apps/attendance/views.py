@@ -34,6 +34,7 @@ from .serializers import (
 )
 from .services import (
     _effective_late_boundary,
+    cancel_session,
     close_session,
     current_qr_payload,
     manual_mark,
@@ -247,6 +248,42 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         )
         return Response(self.get_serializer(session).data)
 
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        """Cancel a mistaken SCHEDULED/OPEN session without falsifying
+        attendance: unmarked students are NOT converted to absent, no
+        absence notifications fire, and the cancelled session is
+        excluded from attendance rates (closed sessions only). The
+        reason is appended to notes and audit-logged."""
+        session = self.get_object()
+        self._ensure_can_operate(session)
+        if session.status == AttendanceSession.Status.CANCELLED:
+            return Response(self.get_serializer(session).data)
+        if session.status not in (
+            AttendanceSession.Status.SCHEDULED,
+            AttendanceSession.Status.OPEN,
+        ):
+            return Response(
+                {
+                    "detail": (
+                        "لا يمكن إلغاء جلسة مغلقة؛ أعد فتحها أولًا إذا كانت "
+                        "أُغلقت بالخطأ، أو راجع الإدارة لتصحيح السجل."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        reason = str(request.data.get("reason") or "").strip()[:500]
+        cancel_session(session, by_user=request.user, reason=reason)
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="attendance_session.cancelled",
+            obj=session,
+            metadata={"group": session.group.name, "date": str(session.date), "reason": reason},
+        )
+        session.refresh_from_db()
+        return Response(self.get_serializer(session).data)
+
     def _ensure_can_operate(self, session):
         user = self.request.user
         if user.role in (User.Role.OWNER, User.Role.ADMIN):
@@ -313,7 +350,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             if not teacher_can_manage_group(user, group):
                 raise PermissionDenied("لا يمكنك بدء جلسة لمجموعة خارج نطاق تكليفاتك.")
 
-        today = dj_tz.localdate()
+        today = dj_tz.localdate(timezone=request.tenant.tzinfo)
 
         # Resume: if an OPEN session for this group exists today, return it.
         existing_open = (
@@ -331,7 +368,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             return Response(data, status=status.HTTP_200_OK)
 
         # Parse or default the schedule.
-        now = dj_tz.localtime()
+        now = dj_tz.localtime(timezone=request.tenant.tzinfo)
         try:
             date_val = request.data.get("date") or today.isoformat()
             date_obj = datetime.strptime(str(date_val), "%Y-%m-%d").date()
@@ -720,7 +757,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         """
         from django.utils import timezone as dj_tz
 
-        today_date = dj_tz.localdate()
+        today_date = dj_tz.localdate(timezone=request.tenant.tzinfo)
         # Model convention: 0=Sunday..6=Saturday. Python's weekday() is
         # Mon=0..Sun=6. (d.weekday() + 1) % 7 maps Mon→1, Sun→0, Sat→6.
         weekday = (today_date.weekday() + 1) % 7
@@ -747,7 +784,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             for s in AttendanceSession.objects.for_tenant(request.tenant).filter(date=today_date)
         }
 
-        now_local = dj_tz.localtime()
+        now_local = dj_tz.localtime(timezone=request.tenant.tzinfo)
         now_minutes = now_local.hour * 60 + now_local.minute
 
         payload = []
@@ -844,7 +881,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             "1",
             "yes",
         )
-        now_local = dj_tz.localtime()
+        now_local = dj_tz.localtime(timezone=request.tenant.tzinfo)
         now_minutes = now_local.hour * 60 + now_local.minute
         start_minutes = schedule.start_time.hour * 60 + schedule.start_time.minute
         delta = start_minutes - now_minutes
@@ -902,7 +939,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        today_date = dj_tz.localdate()
+        today_date = dj_tz.localdate(timezone=request.tenant.tzinfo)
 
         # Resume: if a session for this group today already exists, return it.
         existing = (

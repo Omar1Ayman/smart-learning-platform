@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { listAcademicYears } from "@/lib/api/academicYears";
 import { useAuthStore } from "@/lib/auth/store";
 import { useActiveYearStore } from "@/lib/hooks/useActiveYear";
+import { localizeNumbersInText } from "@/lib/utils/numbers";
 import type { AcademicYearStatus } from "@/types";
 
 const STATUS_META: Record<
@@ -121,7 +122,7 @@ export function YearSwitcher() {
     if (!active) return null;
     return (
       <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-2.5 py-1.5">
-        <span className="max-w-[104px] truncate text-xs sm:text-sm font-medium text-ink sm:max-w-[120px]">{active.name}</span>
+        <span className="max-w-[104px] truncate text-xs sm:text-sm font-medium text-ink sm:max-w-[120px]">{localizeNumbersInText(active.name)}</span>
         <span className="hidden rounded-full bg-success/10 px-1.5 py-0.5 sm:inline text-[10px] font-medium text-success">
           {STATUS_META.ACTIVE.label}
         </span>
@@ -146,7 +147,7 @@ export function YearSwitcher() {
     const status = STATUS_META[only.status];
     return (
       <div className="flex items-center gap-1.5 rounded-lg border border-line bg-paper-elevated px-2.5 py-1.5">
-        <span className="max-w-[104px] truncate text-xs sm:text-sm font-medium text-ink sm:max-w-[120px]">{only.name}</span>
+        <span className="max-w-[104px] truncate text-xs sm:text-sm font-medium text-ink sm:max-w-[120px]">{localizeNumbersInText(only.name)}</span>
         <span
           className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:inline ${status.cls}`}
         >
@@ -170,7 +171,7 @@ export function YearSwitcher() {
         aria-expanded={open}
       >
         <span className="max-w-[104px] truncate font-medium text-ink sm:max-w-[120px]">
-          {activeYearName ?? "اختر السنة"}
+          {activeYearName ? localizeNumbersInText(activeYearName) : "اختر السنة"}
         </span>
         {currentStatus && (
           <span
@@ -219,7 +220,7 @@ export function YearSwitcher() {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   {isCurrent && <span className="text-accent">✓</span>}
-                  <span className="truncate">{y.name}</span>
+                  <span className="truncate">{localizeNumbersInText(y.name)}</span>
                 </span>
                 <span
                   className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium ${status.cls}`}

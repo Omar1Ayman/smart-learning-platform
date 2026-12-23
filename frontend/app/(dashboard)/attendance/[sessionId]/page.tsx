@@ -13,6 +13,7 @@ import {
   ATTENDANCE_STATUS_LABEL,
   SESSION_STATUS_LABEL,
   SESSION_STATUS_STYLE,
+  cancelSession,
   closeSession,
   extractUnmarkedClose,
   type UnmarkedCloseInfo,
@@ -22,6 +23,7 @@ import {
   reopenSession,
 } from "@/lib/api/attendance";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { useAuthStore } from "@/lib/auth/store";
 
 export default function SessionDetailPage({
   params,
@@ -30,7 +32,8 @@ export default function SessionDetailPage({
 }) {
   const { sessionId } = use(params);
   const queryClient = useQueryClient();
-  const [confirmAction, setConfirmAction] = useState<"close" | "reopen" | null>(
+  const tenantTimezone = useAuthStore((st) => st.user?.tenant?.timezone);
+  const [confirmAction, setConfirmAction] = useState<"close" | "reopen" | "cancel" | null>(
     null
   );
   const [unmarked, setUnmarked] = useState<UnmarkedCloseInfo | null>(null);
@@ -101,6 +104,16 @@ export default function SessionDetailPage({
     onError: (err) => toastError(err, "تعذّر إعادة الفتح."),
   });
 
+  const cancelMutation = useMutation({
+    mutationFn: () => cancelSession(sessionId, "أُلغيت من صفحة الجلسة (جلسة بالخطأ)"),
+    onSuccess: () => {
+      invalidate();
+      toastSuccess("تم إلغاء الجلسة — لم يُحتسب أي طالب غائبًا بسببها");
+      setConfirmAction(null);
+    },
+    onError: (err) => toastError(err, "تعذّر إلغاء الجلسة."),
+  });
+
   if (isLoading) return <Spinner />;
   if (isError || !session) return <ErrorState message="تعذّر تحميل الجلسة." />;
 
@@ -150,15 +163,20 @@ export default function SessionDetailPage({
                 الجلسة مجدولة ولم تُفتح بعد
               </p>
               <p className="mt-0.5 text-xs text-ink-400">
-                عند الفتح سيتم تسجيل كل الطلاب غائبين افتراضيًا
+                عند الفتح يظهر الطلاب «غير مسجل» حتى تُسجّل حالتهم
               </p>
             </div>
-            <Button
-              onClick={() => openMutation.mutate()}
-              disabled={openMutation.isPending}
-            >
-              {openMutation.isPending ? "..." : "فتح الجلسة"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => openMutation.mutate()}
+                disabled={openMutation.isPending}
+              >
+                {openMutation.isPending ? "..." : "فتح الجلسة"}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirmAction("cancel")}>
+                إلغاء الجلسة
+              </Button>
+            </div>
           </div>
         )}
 
@@ -190,6 +208,13 @@ export default function SessionDetailPage({
               >
                 إغلاق الجلسة
               </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setConfirmAction("cancel")}
+                className="text-xs"
+              >
+                إلغاء الجلسة بالخطأ
+              </Button>
             </div>
           </div>
         )}
@@ -201,7 +226,7 @@ export default function SessionDetailPage({
               <p className="mt-0.5 text-xs text-ink-400">
                 آخر تعديل:{" "}
                 {session.closed_at
-                  ? formatDateTime(session.closed_at)
+                  ? formatDateTime(session.closed_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: tenantTimezone })
                   : "—"}
               </p>
             </div>
@@ -215,8 +240,15 @@ export default function SessionDetailPage({
         )}
       </div>
 
+      {session.status === "CANCELLED" && (
+        <div className="card p-4 text-sm text-ink-700" role="status">
+          هذه الجلسة ملغاة — لا تُحتسب في نسب الحضور، ولم يُسجَّل أي طالب غائبًا بسببها.
+          {session.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-ink-400">{session.notes}</p>}
+        </div>
+      )}
+
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label="إجمالي" value={session.total_students} />
         <Stat
           label={ATTENDANCE_STATUS_LABEL.PRESENT}
@@ -233,6 +265,7 @@ export default function SessionDetailPage({
           value={session.absent_count}
           accent="danger"
         />
+        <Stat label="غير مسجل" value={session.unmarked_count ?? 0} />
       </div>
 
       {/* Mark sheet */}
@@ -253,12 +286,21 @@ export default function SessionDetailPage({
         presentCount={session.present_count}
         lateCount={session.late_count}
         absentCount={session.absent_count}
+        unmarkedCount={session.unmarked_count ?? 0}
         unmarked={
           unmarked
             ? { count: unmarked.unmarkedCount, students: unmarked.unmarkedStudents, detail: unmarked.detail }
-            : null
+            : (session.unmarked_count ?? 0) > 0
+              ? {
+                  count: session.unmarked_count ?? 0,
+                  students: (records ?? [])
+                    .filter((r) => r.is_unmarked || r.display_status === "UNMARKED")
+                    .map((r) => r.student_name),
+                  detail: "يوجد طلاب غير مسجلين بعد وسيُحتسبون غائبين عند الإغلاق:",
+                }
+              : null
         }
-        onConfirm={() => closeMutation.mutate(!!unmarked)}
+        onConfirm={() => closeMutation.mutate(!!unmarked || (session.unmarked_count ?? 0) > 0)}
         onCancel={() => { setConfirmAction(null); setUnmarked(null); }}
         isPending={closeMutation.isPending}
       />
@@ -274,6 +316,18 @@ export default function SessionDetailPage({
         onConfirm={() => reopenMutation.mutate()}
         onCancel={() => setConfirmAction(null)}
         isPending={reopenMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={confirmAction === "cancel"}
+        title="إلغاء الجلسة"
+        description="ستُلغى هذه الجلسة ولن تُحتسب في نسب الحضور، ولن يُسجَّل الطلاب غير المسجلين غائبين. استخدم هذا إذا بدأت الجلسة بالخطأ."
+        confirmLabel="إلغاء الجلسة"
+        cancelLabel="رجوع"
+        variant="danger"
+        onConfirm={() => cancelMutation.mutate()}
+        onCancel={() => setConfirmAction(null)}
+        isPending={cancelMutation.isPending}
       />
     </div>
   );

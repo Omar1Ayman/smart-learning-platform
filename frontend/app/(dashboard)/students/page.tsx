@@ -362,9 +362,12 @@ export default function StudentsPage() {
       const result = await deleteUser(deleteTarget.id);
       await invalidate();
       toastSuccess(
-        result.guardian_deactivated
-          ? "تم حذف الطالب، وعُطّل حساب ولي الأمر لأنه لم يعد مرتبطًا بأي طالب"
-          : "تم حذف الطالب"
+        result.detail ??
+          (result.guardian_deactivated
+            ? "تم حذف الطالب، وعُطّل حساب ولي الأمر لأنه لم يعد مرتبطًا بأي طالب"
+            : result.guardian_kept
+              ? "تم حذف الطالب، وبقي حساب ولي الأمر مفعّلًا لأنه مرتبط بطلاب آخرين"
+              : "تم حذف الطالب")
       );
       setDeleteTarget(null);
     } catch (error) {

@@ -4,6 +4,7 @@ import { Glyph } from "@/components/ui/Glyph";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/auth/store";
 import { useActiveYearStore } from "@/lib/hooks/useActiveYear";
+import { localizeNumbersInText } from "@/lib/utils/numbers";
 
 /**
  * يظهر في أعلى صفحات المالك والمسؤول:
@@ -46,7 +47,7 @@ export function YearReadOnlyBanner() {
         <Glyph name="📦" size={18} />
         <div className="flex-1">
           <p className="text-sm font-bold text-ink">
-            {activeYearName} — للقراءة فقط
+            {localizeNumbersInText(activeYearName)} — للقراءة فقط
           </p>
           <p className="mt-0.5 text-xs text-ink">
             هذه السنة مؤرشفة. يمكنك عرض البيانات وتصديرها، لكن لا يمكن

@@ -154,7 +154,7 @@ def attendance_rate(*, present: int, late: int, total: int, excused: int):
 
 
 def _effective_late_boundary(session: AttendanceSession) -> datetime:
-    local_tz = dj_tz.get_current_timezone()
+    local_tz = session.tenant.tzinfo
     scheduled_start = dj_tz.make_aware(datetime.combine(session.date, session.start_time), local_tz)
     base = scheduled_start
     if session.opened_at and session.opened_at > base:
@@ -177,7 +177,7 @@ def _active_students_for_group(session: AttendanceSession):
 
 
 def _guard_not_past(session: AttendanceSession) -> None:
-    if session.date < dj_tz.localdate():
+    if session.date < dj_tz.localdate(timezone=session.tenant.tzinfo):
         raise ValidationError(
             "لا يمكن فتح جلسة حضور بتاريخ ماضٍ (أمس أو قبل) — "
             "أنشئ جلسة بتاريخ اليوم أو راجع الإدارة لتصحيح السجل."
@@ -276,6 +276,26 @@ def close_session(session: AttendanceSession, *, by_user) -> AttendanceSession:
             logger.exception("send_absence_notifications failed for session %s", session_id)
 
     transaction.on_commit(_dispatch)
+    return session
+
+
+@transaction.atomic
+def cancel_session(session: AttendanceSession, *, by_user, reason: str = "") -> AttendanceSession:
+    """Cancel a mistaken session; unmarked records stay unmarked."""
+    if session.status == AttendanceSession.Status.CANCELLED:
+        return session
+    if session.status not in (
+        AttendanceSession.Status.SCHEDULED,
+        AttendanceSession.Status.OPEN,
+    ):
+        raise ValidationError("لا يمكن إلغاء جلسة مغلقة.")
+    note = f"أُلغيت الجلسة بواسطة {by_user}."
+    if reason:
+        note = f"{note} السبب: {reason}"
+    session.notes = f"{session.notes}\n{note}".strip() if session.notes else note
+    session.status = AttendanceSession.Status.CANCELLED
+    session.closed_at = None
+    session.save(update_fields=["status", "closed_at", "notes", "updated_at"])
     return session
 
 

@@ -120,3 +120,22 @@ export function localizeNumbersInText(text: string | null | undefined): string {
     .replace(/\d/g, (d) => AR_DIGITS[Number(d)])
     .replace(/%/g, "٪");
 }
+
+/** Display digits Arabic-Indic inside an editable field («9» -> «٩»,
+ * «9.5» -> «٩٫٥») while state/API keep Western digits. */
+export function localizeDigits(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .replace(/(\d)\.(\d)/g, "$1٫$2")
+    .replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+}
+
+/** Parse a field that may contain Arabic-Indic digits back to the
+ * Western-digit string the API expects («٩٫٥» -> «9.5»). */
+export function toLatinDigits(value: string): string {
+  return value
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/٫/g, ".")
+    .replace(/٬/g, "");
+}

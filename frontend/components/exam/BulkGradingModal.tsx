@@ -1,5 +1,5 @@
 "use client";
-import { formatNumber } from "@/lib/utils/numbers";
+import { formatNumber, localizeDigits, toLatinDigits } from "@/lib/utils/numbers";
 
 import { useMutation, useQueries  } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -271,16 +271,14 @@ function EssayGradeRow({
       <div className="flex items-center gap-3">
         <div className="flex flex-col flex-1 gap-1">
           <label className="text-xs text-ink-400">
-            النقاط (من {maxPoints})
+            النقاط (من {formatNumber(maxPoints)})
           </label>
           <input
-            type="number"
-            min={0}
-            max={maxPoints}
-            step="0.5"
-            value={current.points}
-            onChange={(e) => onChange({ ...current, points: e.target.value })}
-            placeholder={`0 - ${maxPoints}`}
+            type="text"
+            inputMode="decimal"
+            value={localizeDigits(current.points)}
+            onChange={(e) => onChange({ ...current, points: toLatinDigits(e.target.value) })}
+            placeholder={`${localizeDigits(0)} - ${localizeDigits(maxPoints)}`}
             className="rounded-lg border border-line bg-paper-elevated px-2 py-1.5 text-sm text-ink outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
           />
         </div>

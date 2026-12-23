@@ -123,6 +123,14 @@ export function extractUnmarkedClose(err: unknown): UnmarkedCloseInfo | null {
   };
 }
 
+export async function cancelSession(id: string, reason?: string) {
+  const { data } = await apiClient.post<AttendanceSession>(
+    `/attendance/sessions/${id}/cancel/`,
+    reason ? { reason } : {}
+  );
+  return data;
+}
+
 export async function reopenSession(id: string) {
   const { data } = await apiClient.post<AttendanceSession>(
     `/attendance/sessions/${id}/reopen/`
@@ -236,14 +244,16 @@ export async function scanStudentCard(sessionId: string, studentCode: string) {
 // Display helpers
 // ---------------------------------------------------------------------------
 
-export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
+export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus | "UNMARKED", string> = {
   PRESENT: "حاضر",
   LATE: "متأخر",
   ABSENT: "غائب",
   EXCUSED: "بعذر",
+  UNMARKED: "غير مسجل",
 };
 
-export const ATTENDANCE_STATUS_STYLE: Record<AttendanceStatus, string> = {
+export const ATTENDANCE_STATUS_STYLE: Record<AttendanceStatus | "UNMARKED", string> = {
+  UNMARKED: "bg-ink-50 text-ink-500 border-line",
   PRESENT: "bg-success/10 text-success border-success/20",
   LATE: "bg-accent/10 text-accent-dark border-accent/20",
   ABSENT: "bg-danger/10 text-danger border-danger/20",

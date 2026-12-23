@@ -445,6 +445,30 @@ def student_dashboard(tenant, student, days=30):
         from apps.assessments.services import resolve_effective_window
 
         win = resolve_effective_window(a, student)
+        latest = (
+            my_attempts_all.filter(
+                assessment=a,
+                status__in=[
+                    ExamAttempt.Status.SUBMITTED,
+                    ExamAttempt.Status.GRADED,
+                    ExamAttempt.Status.EXPIRED,
+                ],
+            )
+            .order_by("-submitted_at", "-started_at")
+            .first()
+        )
+        latest_attempt = None
+        if latest is not None:
+            from apps.exam_engine.result_state import attempt_result
+
+            result = attempt_result(latest)
+            latest_attempt = {
+                "id": str(latest.id),
+                "status": latest.status,
+                "percentage": result["percentage"],
+                "is_passed": result["is_passed"],
+                "grading_state": result["grading_state"],
+            }
 
         upcoming.append(
             {
@@ -455,6 +479,8 @@ def student_dashboard(tenant, student, days=30):
                 "ends_at": a.ends_at,
                 "duration_minutes": a.duration_minutes,
                 "my_attempts_used": used,
+                "attempts_used": used,
+                "latest_attempt": latest_attempt,
                 "max_attempts": a.max_attempts,
                 "has_in_progress_attempt": a.id in in_progress_map,
                 "in_progress_attempt_id": in_progress_map.get(a.id),

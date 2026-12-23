@@ -13,6 +13,7 @@ export interface TenantUser {
   is_active: boolean;
   password_setup_pending?: boolean;
   invitation_url?: string | null;
+  guardian_link_status?: string | null;
   student_code?: string | null;
   parent_name?: string;
   parent_email?: string;
@@ -112,7 +113,8 @@ export async function updateUser(id: string, input: UserUpdateInput) {
 
 export interface DeleteUserResult {
   deleted?: boolean;
-  guardian_deactivated?: boolean;
+  guardian_deactivated?: number;
+  guardian_kept?: number;
   detail?: string;
 }
 export async function deleteUser(id: string): Promise<DeleteUserResult> {

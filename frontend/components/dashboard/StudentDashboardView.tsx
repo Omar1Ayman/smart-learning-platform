@@ -56,16 +56,34 @@ interface Priority {
  *
  * If none match, returns null and the dashboard renders without a hero.
  */
+function attemptsUsed(a: UpcomingAssessment): number {
+  return a.attempts_used ?? a.my_attempts_used ?? 0;
+}
+
+function isExhausted(a: UpcomingAssessment): boolean {
+  return (
+    !a.has_in_progress_attempt &&
+    a.max_attempts > 0 &&
+    attemptsUsed(a) >= a.max_attempts
+  );
+}
+
 function pickPriority(upcoming: UpcomingAssessment[]): Priority | null {
+  // Same availability logic as the assessments list: an exam whose
+  // attempts are used up is never "start now", and a submitted attempt
+  // is never "resume" — has_in_progress_attempt is only true for a
+  // genuinely IN_PROGRESS attempt.
   const inProgress = upcoming.find((a) => a.has_in_progress_attempt);
   if (inProgress) return { kind: "resume", exam: inProgress };
 
-  const openNow = upcoming.find((a) => a.window?.state === "OPEN");
+  const openNow = upcoming.find(
+    (a) => a.window?.state === "OPEN" && !isExhausted(a)
+  );
   if (openNow) return { kind: "open", exam: openNow };
 
   const soon = [...upcoming]
     .filter(
-      (a) => a.window?.state === "NOT_YET" && a.starts_at
+      (a) => a.window?.state === "NOT_YET" && a.starts_at && !isExhausted(a)
     )
     .sort(
       (a, b) =>
@@ -510,6 +528,7 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
 
   const isOpen = exam.window?.state === "OPEN";
   const isResume = exam.has_in_progress_attempt;
+  const exhausted = isExhausted(exam);
 
   // Live countdown for NOT_YET exams.
   useEffect(() => {
@@ -562,6 +581,22 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
           <Button variant="secondary" className="text-xs" onClick={handleResume}>
             استئناف
           </Button>
+        ) : exhausted ? (
+          exam.latest_attempt ? (
+            <ButtonLink
+              href={`/results/${exam.latest_attempt.id}`}
+              variant="secondary"
+              className="text-xs"
+            >
+              اطّلع على النتيجة
+              {exam.latest_attempt.percentage !== null &&
+                ` (${formatPercent(exam.latest_attempt.percentage)})`}
+            </ButtonLink>
+          ) : (
+            <Button variant="ghost" className="text-xs" disabled>
+              استخدمت كل محاولاتك
+            </Button>
+          )
         ) : isOpen ? (
           <Button
             variant="secondary"

@@ -694,6 +694,7 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
         # other children stay untouched. Count is reported to the caller
         # (see destroy) — never a silent orphan.
         orphan_guardian_ids = []
+        self._guardian_kept = 0
         if instance.role == User.Role.STUDENT:
             parent_ids = set(
                 ParentChild.objects.filter(
@@ -709,6 +710,10 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
                     .values_list("parent_id", flat=True)
                 )
                 orphan_guardian_ids = list(parent_ids - with_other_children)
+                # Guardians still linked to siblings stay active; the
+                # response/toast must say so instead of implying every
+                # guardian was deactivated (or none was affected).
+                self._guardian_kept = len(parent_ids & with_other_children)
         log_action(
             actor=self.request.user,
             tenant=self.request.tenant,
@@ -737,16 +742,28 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
         instance = self.get_object()
         self.perform_destroy(instance)
         guardian_deactivated = getattr(self, "_guardian_deactivated", 0)
+        guardian_kept = getattr(self, "_guardian_kept", 0)
         detail = "تم حذف الحساب."
-        if guardian_deactivated:
+        if guardian_deactivated and guardian_kept:
+            detail = (
+                "تم حذف الطالب، وأُوقف حساب ولي الأمر المرتبط به فقط، "
+                "وبقي حساب ولي الأمر المرتبط بإخوته مفعّلًا."
+            )
+        elif guardian_deactivated:
             detail = (
                 "تم حذف الطالب، وتم إيقاف حساب ولي الأمر المرتبط به فقط "
                 "حتى لا يبقى حساب ولي أمر بلا طالب."
+            )
+        elif guardian_kept:
+            detail = (
+                "تم حذف الطالب، وبقي حساب ولي الأمر مفعّلًا "
+                "لأنه ما زال مرتبطًا بطلاب آخرين."
             )
         return Response(
             {
                 "deleted": True,
                 "guardian_deactivated": guardian_deactivated,
+                "guardian_kept": guardian_kept,
                 "detail": detail,
             },
             status=status.HTTP_200_OK,

@@ -16,6 +16,22 @@ class StrictSerializer(serializers.Serializer):
         return super().to_internal_value(data)
 
 
+class GeneralPolicySerializer(StrictSerializer):
+    timezone = serializers.CharField(max_length=64, default="Africa/Cairo")
+
+    def validate_timezone(self, value):
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        value = (value or "").strip()
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise serializers.ValidationError(
+                "منطقة زمنية غير صالحة. اكتب اسمًا مثل Africa/Cairo أو Asia/Riyadh."
+            )
+        return value
+
+
 class ExamPolicySerializer(StrictSerializer):
     allow_retakes = serializers.BooleanField(default=True)
     max_attempts_default = serializers.IntegerField(min_value=1, max_value=20, default=2)
@@ -84,6 +100,7 @@ class FinancePolicySerializer(StrictSerializer):
 class TenantSettingsSerializer(StrictSerializer):
     """PATCH accepts any subset — missing keys keep their existing value."""
 
+    general_policy = GeneralPolicySerializer(required=False)
     exam_policy = ExamPolicySerializer(required=False)
     question_policy = QuestionPolicySerializer(required=False)
     content_policy = ContentPolicySerializer(required=False)

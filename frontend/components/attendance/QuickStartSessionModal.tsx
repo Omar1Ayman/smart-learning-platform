@@ -1,5 +1,5 @@
 "use client";
-import { formatDate } from "@/lib/utils/numbers";
+import { formatDate, formatTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -218,7 +218,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
                     </p>
                     {g.last_start_time ? (
                       <p className="mt-0.5 text-[10px] text-ink-400">
-                        آخر حصة: {g.last_start_time} ·{" "}
+                        آخر حصة: {formatTime(g.last_start_time)} ·{" "}
                         {relativeDateLabel(g.last_used_date)}
                       </p>
                     ) : (

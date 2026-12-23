@@ -8,6 +8,13 @@ from django.utils.text import slugify
 def default_tenant_settings() -> dict:
     """Default policy for a newly created tenant."""
     return {
+        "general_policy": {
+            # Wall-clock timezone for attendance times, timetables and
+            # "today" boundaries. One canonical zone per school so a
+            # session started at 14:43 school time never renders as
+            # 13:43 because the server/browser sits elsewhere.
+            "timezone": "Africa/Cairo",
+        },
         "exam_policy": {
             "allow_retakes": True,
             "max_attempts_default": 2,
@@ -155,6 +162,23 @@ class Tenant(models.Model):
 
     def get_policy(self, section: str) -> dict:
         return self.get_settings().get(section, {})
+
+    @property
+    def timezone_name(self) -> str:
+        name = (self.get_policy("general_policy") or {}).get("timezone") or "Africa/Cairo"
+        try:
+            from zoneinfo import ZoneInfo
+
+            ZoneInfo(name)
+        except Exception:
+            return "Africa/Cairo"
+        return name
+
+    @property
+    def tzinfo(self):
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo(self.timezone_name)
 
 
 class DemoRequest(models.Model):

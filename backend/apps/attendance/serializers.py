@@ -29,6 +29,8 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
     present_count = serializers.SerializerMethodField()
     late_count = serializers.SerializerMethodField()
     absent_count = serializers.SerializerMethodField()
+    unmarked_count = serializers.SerializerMethodField()
+    excused_count = serializers.SerializerMethodField()
 
     class Meta:
         model = AttendanceSession
@@ -58,6 +60,8 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
             "present_count",
             "late_count",
             "absent_count",
+            "unmarked_count",
+            "excused_count",
         ]
         read_only_fields = [
             "id",
@@ -75,6 +79,8 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
             "present_count",
             "late_count",
             "absent_count",
+            "unmarked_count",
+            "excused_count",
         ]
 
     def _counts(self, obj):
@@ -91,12 +97,23 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
         if getattr(user, "role", None) == User.Role.STUDENT:
             rows = rows.filter(student=user)
 
+        # Unmarked = pre-created ABSENT/AUTO nobody has touched. While
+        # the session is not CLOSED they are «غير مسجل», not absent;
+        # only a confirmed close converts them to real absences.
+        unmarked_q = Q(
+            status="ABSENT", check_in_method="AUTO", marked_by__isnull=True
+        )
         agg = rows.aggregate(
             total=Count("id"),
             present=Count("id", filter=Q(status="PRESENT")),
             late=Count("id", filter=Q(status="LATE")),
-            absent=Count("id", filter=Q(status="ABSENT")),
+            absent=Count("id", filter=Q(status="ABSENT") & ~unmarked_q),
+            unmarked=Count("id", filter=unmarked_q),
+            excused=Count("id", filter=Q(status="EXCUSED")),
         )
+        if obj.status == AttendanceSession.Status.CLOSED:
+            agg["absent"] = (agg["absent"] or 0) + (agg["unmarked"] or 0)
+            agg["unmarked"] = 0
         obj._attendance_counts = agg
         return agg
 
@@ -111,6 +128,12 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
 
     def get_absent_count(self, obj):
         return self._counts(obj)["absent"] or 0
+
+    def get_unmarked_count(self, obj):
+        return self._counts(obj)["unmarked"] or 0
+
+    def get_excused_count(self, obj):
+        return self._counts(obj)["excused"] or 0
 
     def validate(self, attrs):
         # Lesson (if set) must belong to the session's course (if set).
@@ -128,6 +151,8 @@ class AttendanceSessionSerializer(TenantScopedModelSerializer):
 class AttendanceRecordSerializer(serializers.ModelSerializer):
     student_email = serializers.EmailField(source="student.email", read_only=True)
     student_name = serializers.SerializerMethodField()
+    display_status = serializers.SerializerMethodField()
+    is_unmarked = serializers.SerializerMethodField()
 
     class Meta:
         model = AttendanceRecord
@@ -138,12 +163,25 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
             "student_email",
             "student_name",
             "status",
+            "display_status",
+            "is_unmarked",
             "check_in_method",
             "check_in_at",
             "marked_by",
             "notes",
         ]
         read_only_fields = fields
+
+    def get_is_unmarked(self, obj):
+        return (
+            obj.status == AttendanceRecord.Status.ABSENT
+            and obj.check_in_method == AttendanceRecord.Method.AUTO
+            and obj.marked_by_id is None
+            and obj.session.status != AttendanceSession.Status.CLOSED
+        )
+
+    def get_display_status(self, obj):
+        return "UNMARKED" if self.get_is_unmarked(obj) else obj.status
 
     def get_student_name(self, obj):
         full = f"{obj.student.first_name} {obj.student.last_name}".strip()
