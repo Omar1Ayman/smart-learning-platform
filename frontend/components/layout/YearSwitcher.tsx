@@ -103,7 +103,15 @@ export function YearSwitcher() {
   if (role === "STUDENT") return null;
 
   if (isLoading) {
-    return <div className="h-8 w-16 animate-pulse rounded-lg bg-ink-50 sm:w-32" />;
+    return (
+      <div
+        role="status"
+        aria-label="جارٍ تحميل السنة الدراسية"
+        className="flex h-8 items-center rounded-lg border border-line bg-paper-elevated px-2.5"
+      >
+        <span className="animate-pulse text-xs font-medium text-ink-400">السنة الدراسية…</span>
+      </div>
+    );
   }
 
   const years = (data?.results ?? []).filter((y) => y.status !== "DRAFT");

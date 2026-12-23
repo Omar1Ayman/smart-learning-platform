@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import {
   Bar,
   BarChart,
@@ -14,8 +13,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Button } from "@/components/ui/Button";
-import { ErrorState, Spinner } from "@/components/ui/States";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { ErrorState } from "@/components/ui/States";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { arabicPlural } from "@/lib/utils/arabicPlural";
+import { formatFraction, formatNumber, formatPercent } from "@/lib/utils/numbers";
 import {
   getAdminReports,
   type DashboardRange,
@@ -49,7 +51,7 @@ export default function ReportsPage() {
     refetchInterval: 60_000,
   });
 
-  if (isLoading) return <Spinner />;
+  if (isLoading) return <ReportsSkeleton />;
   if (isError || !data) return <ErrorState message="تعذّر تحميل التقارير." />;
 
   const { attendance, exams, teachers } = data;
@@ -75,14 +77,12 @@ export default function ReportsPage() {
                   : "bg-ink-50 text-ink-700 hover:bg-ink-100"
               }`}
             >
-              {r} يوم
+              {arabicPlural(r, { zero: "أيام", one: "يوم", two: "يومان", few: "أيام", many: "يومًا" })}
             </button>
           ))}
-          <Link href="/settings/data">
-            <Button variant="ghost" className="text-xs">
+          <ButtonLink href="/settings/data" variant="ghost" className="text-xs">
               تصدير البيانات الخام
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       </div>
 
@@ -92,10 +92,10 @@ export default function ReportsPage() {
           label="نسبة الحضور"
           value={
             attendance.overall_rate !== null
-              ? `${attendance.overall_rate}%`
+              ? formatPercent(attendance.overall_rate)
               : "—"
           }
-          hint={`${attendance.by_group.length} مجموعة`}
+          hint={arabicPlural(attendance.by_group.length, { zero: "لا مجموعات", one: "مجموعة واحدة", two: "مجموعتان", few: "مجموعات", many: "مجموعة" })}
           accent={
             attendance.overall_rate === null
               ? "default"
@@ -108,20 +108,20 @@ export default function ReportsPage() {
         />
         <MetricCard
           label="محاولات الامتحانات"
-          value={exams.total_attempts}
-          hint={`${exams.completed} مكتملة`}
+          value={formatNumber(exams.total_attempts)}
+          hint={`${formatNumber(exams.completed)} مكتملة`}
           accent="default"
         />
         <MetricCard
           label="بانتظار التصحيح"
-          value={exams.pending_grading}
+          value={formatNumber(exams.pending_grading)}
           hint={exams.pending_grading > 0 ? "تحتاج مراجعة" : "كل شيء نظيف"}
           accent={exams.pending_grading > 0 ? "warning" : "default"}
         />
         <MetricCard
           label="معلمون نشطون"
-          value={`${teachers.active} / ${teachers.total}`}
-          hint={`${teachers.inactive} خامل`}
+          value={formatFraction(teachers.active, teachers.total)}
+          hint={`${formatNumber(teachers.inactive)} خامل`}
           accent={teachers.inactive > 0 ? "warning" : "success"}
         />
       </div>
@@ -133,7 +133,7 @@ export default function ReportsPage() {
             الحضور والغياب
           </h2>
           <span className="text-xs text-ink-400">
-            {attendance.trend.length} يوم به جلسات
+            {arabicPlural(attendance.trend.length, { zero: "لا أيام بها جلسات", one: "يوم به جلسات", two: "يومان بهما جلسات", few: "أيام بها جلسات", many: "يومًا به جلسات" })}
           </span>
         </div>
 
@@ -146,20 +146,22 @@ export default function ReportsPage() {
             {/* Trend chart */}
             <div>
               <p className="mb-2 text-xs text-ink-400">اتجاه الحضور اليومي</p>
-              <div style={{ width: "100%", height: 220 }}>
+              <div dir="ltr" style={{ width: "100%", height: 220 }}>
                 <ResponsiveContainer>
                   <LineChart
                     data={attendance.trend}
-                    margin={{ top: 5, right: 5, left: 5, bottom: 5 }}
+                    margin={{ top: 5, right: 12, left: 0, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                     <XAxis
                       dataKey="date"
                       tick={{ fontSize: 10, fill: "#6B7280" }}
-                      tickFormatter={(v: string) => v.slice(5)}
+                      tickFormatter={(v: string) => new Date(`${v}T00:00:00`).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })}
                     />
                     <YAxis
                       tick={{ fontSize: 11, fill: "#6B7280" }}
+                      tickFormatter={(v: number) => formatPercent(v, 0)}
+                      width={52}
                       domain={[0, 100]}
                     />
                     <Tooltip
@@ -170,7 +172,7 @@ export default function ReportsPage() {
                         borderRadius: 8,
                       }}
                       formatter={(value: unknown) => [
-                        `${value ?? 0}%`,
+                        formatPercent(Number(value ?? 0)),
                         "نسبة الحضور",
                       ]}
                     />
@@ -192,20 +194,22 @@ export default function ReportsPage() {
               <p className="mb-2 text-xs text-ink-400">
                 نسبة الحضور لكل مجموعة
               </p>
-              <div style={{ width: "100%", height: 220 }}>
+              <div dir="ltr" style={{ width: "100%", height: 220 }}>
                 <ResponsiveContainer>
                   <BarChart
                     data={attendance.by_group.slice(0, 8)}
                     layout="vertical"
-                    margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
+                    margin={{ top: 5, right: 16, left: 8, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} />
+                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} tickFormatter={(v: number) => formatPercent(v, 0)} />
                     <YAxis
                       type="category"
                       dataKey="group_name"
                       tick={{ fontSize: 10, fill: "#6B7280" }}
-                      width={100}
+                      tickFormatter={(v: string) => (v.length > 14 ? `${v.slice(0, 13)}…` : v)}
+                      interval={0}
+                      width={104}
                     />
                     <Tooltip
                       contentStyle={{
@@ -215,7 +219,7 @@ export default function ReportsPage() {
                         borderRadius: 8,
                       }}
                       formatter={(value: unknown) => [
-                        `${value ?? 0}%`,
+                        formatPercent(Number(value ?? 0)),
                         "الحضور",
                       ]}
                     />
@@ -247,7 +251,7 @@ export default function ReportsPage() {
           </h2>
           <span className="text-xs text-ink-400">
             متوسط الدرجة:{" "}
-            {exams.avg_score_pct !== null ? `${exams.avg_score_pct}%` : "—"}
+            {exams.avg_score_pct !== null ? formatPercent(exams.avg_score_pct) : "—"}
           </span>
         </div>
 
@@ -262,25 +266,25 @@ export default function ReportsPage() {
               <div className="p-3 text-center border rounded-lg border-line">
                 <p className="text-[10px] text-ink-400">إجمالي</p>
                 <p className="mt-1 text-lg font-bold font-display text-ink">
-                  {exams.total_attempts}
+                  {formatNumber(exams.total_attempts)}
                 </p>
               </div>
               <div className="p-3 text-center border rounded-lg border-success/30 bg-success/5">
                 <p className="text-[10px] text-ink-400">مكتملة</p>
                 <p className="mt-1 text-lg font-bold font-display text-success">
-                  {exams.completed}
+                  {formatNumber(exams.completed)}
                 </p>
               </div>
               <div className="p-3 text-center border rounded-lg border-accent/30 bg-accent/5">
                 <p className="text-[10px] text-ink-400">بانتظار التصحيح</p>
                 <p className="mt-1 text-lg font-bold font-display text-accent-dark">
-                  {exams.pending_grading}
+                  {formatNumber(exams.pending_grading)}
                 </p>
               </div>
               <div className="p-3 text-center border rounded-lg border-info/30 bg-info/5">
                 <p className="text-[10px] text-ink-400">قيد التنفيذ</p>
                 <p className="mt-1 text-lg font-bold font-display text-info">
-                  {exams.in_progress}
+                  {formatNumber(exams.in_progress)}
                 </p>
               </div>
             </div>
@@ -322,10 +326,10 @@ export default function ReportsPage() {
                           >
                             <td className="px-3 py-2 text-ink">{a.title}</td>
                             <td className="px-3 py-2 text-center text-ink-700">
-                              {a.attempts}
+                              {formatNumber(a.attempts)}
                             </td>
                             <td className="px-3 py-2 text-center text-success">
-                              {a.completed}
+                              {formatNumber(a.completed)}
                             </td>
                             <td className="px-3 py-2 text-center">
                               <div className="flex items-center justify-center gap-2">
@@ -338,11 +342,11 @@ export default function ReportsPage() {
                                         ? "bg-accent"
                                         : "bg-danger"
                                     }`}
-                                    style={{ width: `${pct}%` }}
+                                    style={{ width: `${formatPercent(pct, 0)}` }}
                                   />
                                 </div>
                                 <span className="text-xs tabular-nums text-ink-400">
-                                  {pct}%
+                                  {formatPercent(pct, 0)}
                                 </span>
                               </div>
                             </td>
@@ -365,8 +369,8 @@ export default function ReportsPage() {
             نشاط المعلمين
           </h2>
           <span className="text-xs text-ink-400">
-            {teachers.total} معلم · {teachers.active} نشط ·{" "}
-            {teachers.inactive} خامل
+            {formatNumber(teachers.total)} معلم · {formatNumber(teachers.active)} نشط ·{" "}
+            {formatNumber(teachers.inactive)} خامل
           </span>
         </div>
 
@@ -404,6 +408,35 @@ export default function ReportsPage() {
 
 // ---------------------------------------------------------------------------
 
+function ReportsSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="جارٍ تحميل التقارير">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="mt-2 h-4 w-64" />
+        </div>
+        <Skeleton className="h-9 w-56" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card p-5">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="mt-3 h-8 w-16" />
+            <Skeleton className="mt-2 h-3 w-24" />
+          </div>
+        ))}
+      </div>
+      {[0, 1, 2].map((i) => (
+        <section key={i} className="card p-5">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="mt-4 h-52 w-full" />
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function MetricCard({
   label,
   value,
@@ -439,18 +472,18 @@ function TeacherRow({ teacher }: { teacher: TeacherActivityRow }) {
         <p dir="ltr" className="mt-0.5 text-start text-xs text-ink-400">{teacher.phone || teacher.email || "—"}</p>
       </td>
       <td className="px-3 py-2 text-center text-ink-700">
-        {teacher.assessments_created}
+        {formatNumber(teacher.assessments_created)}
       </td>
       <td className="px-3 py-2 text-center text-ink-700">
-        {teacher.content_uploaded}
+        {formatNumber(teacher.content_uploaded)}
       </td>
       <td className="px-3 py-2 text-center text-ink-700">
-        {teacher.sessions_taught}
+        {formatNumber(teacher.sessions_taught)}
       </td>
       <td className="px-3 py-2 text-center">
         {teacher.grading_pending > 0 ? (
           <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-dark">
-            {teacher.grading_pending}
+            {formatNumber(teacher.grading_pending)}
           </span>
         ) : (
           <span className="text-xs text-ink-300">—</span>

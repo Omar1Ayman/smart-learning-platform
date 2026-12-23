@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import Link from "next/link";
@@ -16,6 +17,8 @@ import {
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { AlarmClock, Bell, PlayCircle, RotateCcw } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
+import { arabicPlural } from "@/lib/utils/arabicPlural";
+import { formatNumber } from "@/lib/utils/numbers";
 import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
@@ -76,7 +79,7 @@ function pickPriority(upcoming: UpcomingAssessment[]): Priority | null {
 // Main
 // ---------------------------------------------------------------------------
 
-export function StudentDashboardView({ name, userId }: { name?: string; userId: string }) {
+export function StudentDashboardView({ name, userId, headerExtras }: { name?: string; userId: string; headerExtras?: ReactNode }) {
   const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
@@ -135,10 +138,10 @@ export function StudentDashboardView({ name, userId }: { name?: string; userId: 
           {data.unread_notifications_count > 0 && (
             <Link
               href="/notifications"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/5 px-3 py-1.5 text-xs font-medium text-accent-dark transition-colors hover:bg-accent/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/60 bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm transition-colors hover:bg-white/90"
             >
               <Bell size={14} aria-hidden="true" />
-              <span>{data.unread_notifications_count} إشعار جديد</span>
+              <span>{arabicPlural(data.unread_notifications_count, { zero: "لا إشعارات جديدة", one: "إشعار جديد", two: "إشعاران جديدان", few: "إشعارات جديدة", many: "إشعارًا جديدًا" })}</span>
             </Link>
           )}
           <div className="flex flex-col items-end gap-1">
@@ -148,6 +151,8 @@ export function StudentDashboardView({ name, userId }: { name?: string; userId: 
         </div>
       </div>
 
+      {headerExtras}
+
       {/* Priority hero — only when there's a top-urgency exam */}
       {priority && <PriorityHeroCard priority={priority} />}
 
@@ -155,7 +160,7 @@ export function StudentDashboardView({ name, userId }: { name?: string; userId: 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard label="امتحانات قادمة" value={data.metrics.upcoming_assessments} />
         <MetricCard
-          label={`محاولاتي خلال ${days} يومًا`}
+          label={`محاولاتي خلال ${formatNumber(days)} يومًا`}
           value={data.metrics.total_attempts}
         />
         <MetricCard
@@ -166,13 +171,13 @@ export function StudentDashboardView({ name, userId }: { name?: string; userId: 
               : "—"
           }
           accent="success"
-          hint={`للمحاولات خلال آخر ${days} يومًا`}
+          hint={`للمحاولات خلال آخر ${formatNumber(days)} يومًا`}
         />
         <MetricCard
           label="نسبة النجاح"
           value={data.metrics.pass_rate !== null ? `${data.metrics.pass_rate}%` : "—"}
           accent="warning"
-          hint={`للمحاولات خلال آخر ${days} يومًا`}
+          hint={`للمحاولات خلال آخر ${formatNumber(days)} يومًا`}
         />
       </div>
 

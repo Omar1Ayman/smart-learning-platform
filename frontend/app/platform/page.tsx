@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, BarChart3, Building2, CheckCircle2, ClipboardList, Inbox, Palette, PenLine, RefreshCw, Target, TrendingUp, Users, Wallet } from "lucide-react";
@@ -51,7 +51,7 @@ export default function PlatformDashboardPage() {
             {copy.platform_dashboard_subtitle}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2"><Link href="/platform/settings#white-label"><Button variant="secondary"><Palette size={16} aria-hidden="true" /> هوية المنصة والصفحة الرئيسية</Button></Link><Link href="/platform/tenants/new"><Button>+ إنشاء مؤسسة</Button></Link></div>
+        <div className="flex flex-wrap gap-2"><ButtonLink href="/platform/settings#white-label" variant="secondary"><Palette size={16} aria-hidden="true" /> هوية المنصة والصفحة الرئيسية</ButtonLink><ButtonLink href="/platform/tenants/new">+ إنشاء مؤسسة</ButtonLink></div>
       </div>
 
       {/* New demo leads — the owner's sales inbox, first thing on the page */}
@@ -197,11 +197,9 @@ export default function PlatformDashboardPage() {
           <h2 className="text-base font-bold font-display text-ink">
             {copy.platform_top_tenants_title}
           </h2>
-          <Link href="/platform/tenants">
-            <Button variant="ghost" className="text-xs">
+          <ButtonLink href="/platform/tenants" variant="ghost" className="text-xs">
               عرض الكل
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
         {!metrics.top_tenants || metrics.top_tenants.length === 0 ? (
           <p className="py-6 text-sm text-center text-ink-400">
@@ -269,11 +267,9 @@ export default function PlatformDashboardPage() {
             <h2 className="text-base font-bold font-display text-ink">
               {copy.platform_recent_tenants_title}
             </h2>
-            <Link href="/platform/tenants">
-              <Button variant="ghost" className="text-xs">
+            <ButtonLink href="/platform/tenants" variant="ghost" className="text-xs">
                 عرض الكل
-              </Button>
-            </Link>
+              </ButtonLink>
           </div>
           {!recentTenants || recentTenants.results.length === 0 ? (
             <p className="text-sm text-ink-400">لم تُنشأ أي مؤسسة بعد.</p>
@@ -311,11 +307,9 @@ export default function PlatformDashboardPage() {
                 </span>
               )}
             </h2>
-            <Link href="/platform/demo-requests">
-              <Button variant="ghost" className="text-xs">
+            <ButtonLink href="/platform/demo-requests" variant="ghost" className="text-xs">
                 عرض الكل
-              </Button>
-            </Link>
+              </ButtonLink>
           </div>
           {!recentLeads || recentLeads.results.length === 0 ? (
             <p className="text-sm text-ink-400">
@@ -333,11 +327,9 @@ export default function PlatformDashboardPage() {
                       {d.contact_name} · {d.phone}
                     </p>
                   </div>
-                  <Link href="/platform/demo-requests">
-                    <Button variant="ghost" className="text-xs">
+                  <ButtonLink href="/platform/demo-requests" variant="ghost" className="text-xs">
                       مراجعة
-                    </Button>
-                  </Link>
+                    </ButtonLink>
                 </li>
               ))}
             </ul>

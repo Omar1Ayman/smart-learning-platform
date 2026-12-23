@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { use, useState } from "react";
 import { CloseSessionDialog } from "@/components/attendance/CloseSessionDialog";
 import { MarkSheet } from "@/components/attendance/MarkSheet";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
@@ -154,29 +154,18 @@ export default function SessionDetailPage({
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/attendance/${sessionId}/live`}>
-                <Button variant="secondary" className="text-xs">
+              <ButtonLink href={`/attendance/${sessionId}/live`} variant="secondary" className="text-xs">
                   متابعة مباشرة
-                </Button>
-              </Link>
-              <Link href={`/attendance/${sessionId}/kiosk`} target="_blank">
-                <Button variant="secondary" className="text-xs">
+                </ButtonLink>
+              <ButtonLink href={`/attendance/${sessionId}/kiosk`} target="_blank" variant="secondary" className="text-xs">
                   وضع الكشك
-                </Button>
-              </Link>
-              <Link
-                href={`/attendance/${sessionId}/scan-with-camera`}
-                target="_blank"
-              >
-                <Button variant="secondary" className="text-xs">
+                </ButtonLink>
+              <ButtonLink href={`/attendance/${sessionId}/scan-with-camera`} target="_blank" variant="secondary" className="text-xs">
                   مسح بالكاميرا
-                </Button>
-              </Link>
-              <Link href={`/attendance/${sessionId}/qr`} target="_blank">
-                <Button variant="secondary" className="text-xs">
+                </ButtonLink>
+              <ButtonLink href={`/attendance/${sessionId}/qr`} target="_blank" variant="secondary" className="text-xs">
                   عرض QR
-                </Button>
-              </Link>
+                </ButtonLink>
               <Button
                 variant="danger"
                 onClick={() => setConfirmAction("close")}

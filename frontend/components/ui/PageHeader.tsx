@@ -27,13 +27,13 @@ export function PageHeader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold leading-[1.4] text-ink sm:text-3xl">
               <span className="title-marker">{title}</span>
             </h1>
             {badge}
           </div>
           {description && (
-            <p className="mt-1.5 text-sm text-ink-500">{description}</p>
+            <p className="mt-2 text-sm leading-6 text-ink-500">{description}</p>
           )}
         </div>
 

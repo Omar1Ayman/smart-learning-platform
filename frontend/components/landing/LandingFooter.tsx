@@ -18,9 +18,9 @@ export function LandingFooter() {
   const { branding } = usePlatformBranding();
   return (
     <footer className="bg-[#11184d] text-white dark:bg-[#050b1d]">
-      <div className="mx-auto grid max-w-7xl gap-10 px-3 sm:px-5 py-14 md:grid-cols-4 lg:gap-8">
+      <div className="mx-auto grid w-full max-w-[90rem] gap-10 px-3 py-14 sm:px-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] lg:px-8 lg:gap-12">
         {/* Brand */}
-        <div className="md:col-span-2">
+        <div className="min-w-0">
           <Link href="/" className="inline-flex items-center gap-3">
             <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={42} />
             <span className="font-display text-xl font-bold">{branding.platform_name}</span>
@@ -58,7 +58,7 @@ export function LandingFooter() {
         </div>
 
         {/* Platform links */}
-        <nav aria-label="روابط المنصة">
+        <nav aria-label="روابط المنصة" className="md:justify-self-center">
           <p className="mb-4 text-sm font-bold">{branding.copy_texts.footer_platform_heading}</p>
           <ul className="space-y-3 text-sm text-white/70">
             {PLATFORM_LINKS.map((l) => (
@@ -72,7 +72,9 @@ export function LandingFooter() {
         </nav>
 
         {/* Legal & support */}
-        <nav aria-label="روابط قانونية ودعم">
+        {/* justify-self-end = far left in RTL, so the short legal column
+            anchors the left edge instead of leaving that third empty */}
+        <nav aria-label="روابط قانونية ودعم" className="md:justify-self-end">
           <p className="mb-4 text-sm font-bold">{branding.copy_texts.footer_legal_heading}</p>
           <ul className="space-y-3 text-sm text-white/70">
             <li>
@@ -106,7 +108,7 @@ export function LandingFooter() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-3 sm:px-5 py-6 text-xs text-white/50 sm:flex-row">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-3 px-3 py-6 text-xs text-white/70 sm:flex-row sm:px-6 lg:px-8">
           <p>
             <bdi dir="ltr">© {new Date().getFullYear()}</bdi> {branding.platform_name}. جميع الحقوق محفوظة.
           </p>

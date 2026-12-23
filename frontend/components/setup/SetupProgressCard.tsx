@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useSetupStatus } from "@/lib/hooks/useSetupStatus";
 
 export function SetupProgressCard() {
@@ -18,11 +18,9 @@ export function SetupProgressCard() {
           تعذّر تحميل تقدم إعداد المؤسسة.
         </p>
         <div className="flex items-center gap-2">
-          <Link href="/setup">
-            <Button variant="ghost" className="text-sm">
+          <ButtonLink href="/setup" variant="ghost" className="text-sm">
               فتح صفحة الإعداد
-            </Button>
-          </Link>
+            </ButtonLink>
           <Button
             variant="secondary"
             className="text-sm"
@@ -56,11 +54,9 @@ export function SetupProgressCard() {
               أكملت {doneCount} من {totalCount} خطوة أساسية
             </p>
           </div>
-          <Link href="/setup">
-            <Button variant="secondary" className="shrink-0 text-sm">
+          <ButtonLink href="/setup" variant="secondary" className="shrink-0 text-sm">
               عرض الكل
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
 
         <div className="h-2 overflow-hidden rounded-full bg-ink-100">
@@ -77,9 +73,7 @@ export function SetupProgressCard() {
               <p className="mt-0.5 text-sm font-medium text-ink">{next.label}</p>
             </div>
             {next.action_url && (
-              <Link href={next.action_url}>
-                <Button className="shrink-0 text-sm">ابدأ ←</Button>
-              </Link>
+              <ButtonLink href={next.action_url} className="shrink-0 text-sm">ابدأ ←</ButtonLink>
             )}
           </div>
         )}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { use, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { Info } from "@/components/ui/icons";
 import { getAssessmentPreview } from "@/lib/api/assessments";
@@ -63,11 +63,9 @@ export default function AssessmentPreviewPage({
               وضع المعاينة — هذه الشاشة تعرض ما يراه الطالب، ولا تُحفظ أي إجابة.
             </span>
           </div>
-          <Link href={`/assessments/${id}/edit`} className="shrink-0">
-            <Button variant="secondary" className="text-xs">
+          <ButtonLink href={`/assessments/${id}/edit`} variant="secondary" className="shrink-0 text-xs">
               → عودة للتحرير
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       </div>
 

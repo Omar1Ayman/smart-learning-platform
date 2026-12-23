@@ -9,6 +9,7 @@ import { QuestionForm } from "@/components/questions/QuestionForm";
 import { QuestionTypePicker } from "@/components/questions/QuestionTypePicker";
 import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListPage } from "@/components/ui/ListPage";
 import { Upload } from "@/components/ui/icons";
@@ -428,15 +429,11 @@ export default function QuestionsPage() {
         description={branding.copy_texts.questions_subtitle}
         actions={
           <>
-            <Link href="/banks">
-              <Button variant="secondary">بنوك الأسئلة</Button>
-            </Link>
-            <Link href="/questions/import">
-              <Button variant="secondary">
+            <ButtonLink href="/banks" variant="secondary">بنوك الأسئلة</ButtonLink>
+            <ButtonLink href="/questions/import" variant="secondary">
                 <Upload size={14} />
                 استيراد
-              </Button>
-            </Link>
+              </ButtonLink>
             <Button
               onClick={() => {
                 setCreateOpen(true);

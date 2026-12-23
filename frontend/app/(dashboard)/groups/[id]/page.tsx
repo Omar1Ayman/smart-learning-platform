@@ -7,6 +7,7 @@ import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { EnrollmentForm } from "@/components/enrollments/EnrollmentForm";
 import { TeacherAssignmentForm } from "@/components/teacher-assignments/TeacherAssignmentForm";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailPage } from "@/components/ui/DetailPage";
 import { EmptyStateV3 } from "@/components/ui/EmptyStateV3";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -153,7 +154,7 @@ export default function GroupDetailPage({
     <div className="card overflow-hidden">
       <div className="bg-gradient-to-l from-accent/10 to-transparent px-6 py-5">
         <div className="flex flex-wrap items-start gap-4">
-          <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-ink text-2xl font-bold text-white">
+          <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-ink text-2xl font-bold text-paper">
             {data.group.name.charAt(0)}
           </span>
           <div className="min-w-0 flex-1">
@@ -241,7 +242,7 @@ export default function GroupDetailPage({
                     className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-paper">
                         {t.name.trim().charAt(0).toUpperCase() || "؟"}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -256,11 +257,9 @@ export default function GroupDetailPage({
                         </p>
                       </div>
                     </div>
-                    <Link href={`/team/${t.id}`} className="shrink-0">
-                      <Button variant="ghost" className="text-xs">
+                    <ButtonLink href={`/team/${t.id}`} variant="ghost" className="shrink-0 text-xs">
                         عرض
-                      </Button>
-                    </Link>
+                      </ButtonLink>
                   </li>
                 ))}
               </ul>
@@ -341,11 +340,9 @@ export default function GroupDetailPage({
                               {enrollmentStatusLabel(s.status)}
                             </StatusBadge>
                           )}
-                          <Link href={`/students/${s.id}`}>
-                            <Button variant="ghost" className="text-xs">
+                          <ButtonLink href={`/students/${s.id}`} variant="ghost" className="text-xs">
                               عرض
-                            </Button>
-                          </Link>
+                            </ButtonLink>
                         </div>
                       </li>
                     ))}

@@ -4,9 +4,9 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatMoney } from "@/lib/utils/currency";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import {
   demoStatusLabel,
@@ -213,9 +213,7 @@ export default function DemoRequestsPage() {
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {convertible && (
-                    <Link href={`/platform/tenants/new?demo=${d.id}`}>
-                      <Button>اعتماد وتحويل إلى مؤسسة</Button>
-                    </Link>
+                    <ButtonLink href={`/platform/tenants/new?demo=${d.id}`}>اعتماد وتحويل إلى مؤسسة</ButtonLink>
                   )}
                   {d.status === "NEW" && (
                     <Button
@@ -239,9 +237,7 @@ export default function DemoRequestsPage() {
                     </Button>
                   )}
                   {d.status === "CONVERTED" && d.converted_tenant_id && (
-                    <Link href={`/platform/tenants/${d.converted_tenant_id}`}>
-                      <Button variant="secondary">عرض المؤسسة</Button>
-                    </Link>
+                    <ButtonLink href={`/platform/tenants/${d.converted_tenant_id}`} variant="secondary">عرض المؤسسة</ButtonLink>
                   )}
                   <a
                     href={`mailto:${d.email}`}

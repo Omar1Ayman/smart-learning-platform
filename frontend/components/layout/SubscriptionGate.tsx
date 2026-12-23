@@ -41,6 +41,7 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
   const endDate = subscription.trial_ends_at ?? subscription.current_period_end;
 
   async function logout() {
+    useAuthStore.getState().markIntentionalLogout();
     try {
       await apiClient.post("/auth/logout/");
     } catch {

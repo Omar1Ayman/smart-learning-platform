@@ -67,7 +67,7 @@ export default function ParentChildDetailPage({
       <div className="card overflow-hidden">
         <div className="bg-gradient-to-l from-accent/10 to-transparent px-6 py-5">
           <div className="flex flex-wrap items-start gap-4">
-            <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-ink text-2xl font-bold text-white">
+            <span className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-ink text-2xl font-bold text-paper">
               {userInitial(child)}
             </span>
             <div className="min-w-0 flex-1">

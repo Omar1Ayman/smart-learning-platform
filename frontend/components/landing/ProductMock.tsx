@@ -35,7 +35,9 @@ export function ProductMock({
   ];
   return (
     <div
-      className="mx-auto w-full max-w-[26rem] rounded-[2rem] border border-line bg-paper-elevated p-4 text-ink shadow-card-hover sm:p-6"
+      className={`mx-auto w-full rounded-[2rem] border border-line bg-paper-elevated text-ink shadow-card-hover ${
+        compact ? "max-w-[20rem] p-4" : "max-w-[26rem] p-4 sm:p-6"
+      }`}
       role="img"
       aria-label="معاينة توضيحية للوحة تحكم المنصة ببيانات افتراضية"
     >
@@ -79,7 +81,9 @@ export function ProductMock({
         </div>
       </div>
 
-      {/* weekly rhythm chart + class faces (illustrative) */}
+      {/* Weekly rhythm chart + class faces (illustrative). Hidden in
+          compact (auth panels): the full card overflowed the viewport. */}
+      {!compact && (
       <div className="mt-4 grid grid-cols-[1fr_auto] items-end gap-4 rounded-2xl bg-paper-muted p-3.5" aria-hidden="true">
         <div>
           <p className="mb-2 text-[11px] font-bold text-ink-500">إيقاع الأسبوع · الحضور والامتحانات</p>
@@ -117,10 +121,11 @@ export function ProductMock({
           <p className="mt-1.5 text-center text-[10px] font-bold text-ink-500">فصلك اليوم</p>
         </div>
       </div>
+      )}
 
-      <div className="mt-4 space-y-3">
+      <div className={compact ? "mt-3 space-y-2" : "mt-4 space-y-3"}>
         {rows.map((r) => (
-          <div key={r.t} className="flex items-center gap-3 rounded-2xl border border-line p-3.5">
+          <div key={r.t} className={`flex items-center gap-3 rounded-2xl border border-line ${compact ? "p-3" : "p-3.5"}`}>
             <span
               className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
               style={{ background: primaryColor }}
@@ -136,6 +141,7 @@ export function ProductMock({
         ))}
       </div>
 
+      {!compact && (
       <div
         className="mt-5 grid grid-cols-5 gap-1 rounded-2xl bg-paper-muted p-2 text-center text-[10px] font-bold text-ink-500"
         aria-hidden="true"
@@ -150,6 +156,7 @@ export function ProductMock({
           </span>
         ))}
       </div>
+      )}
     </div>
   );
 }

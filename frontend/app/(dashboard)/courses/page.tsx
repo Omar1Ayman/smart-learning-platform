@@ -9,7 +9,7 @@ import { ResourcePage } from "@/components/common/ResourcePage";
 import type { FilterDef } from "@/components/ui/DataTable";
 import { CourseForm } from "@/components/courses/CourseForm";
 import { Upload } from "@/components/ui/icons";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useYearScopedQuery } from "@/lib/hooks/useYearScopedQuery";
 import {
   createCourse,
@@ -178,12 +178,10 @@ export default function CoursesPage() {
         queryEnabled={yearEnabled}
         extraHeaderActions={
           canWrite ? (
-            <Link href="/courses/import">
-              <Button variant="secondary">
+            <ButtonLink href="/courses/import" variant="secondary">
                 <Upload size={14} />
                 استيراد المنهج
-              </Button>
-            </Link>
+              </ButtonLink>
           ) : null
         }
         columns={[

@@ -2,9 +2,8 @@
 
 import { BrowserMultiFormatReader, IScannerControls } from "@zxing/browser";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { getAttendanceSession } from "@/lib/api/attendance";
 import { apiClient } from "@/lib/api/client";
@@ -167,11 +166,9 @@ export default function CameraScanPage({
             <p className="text-base font-bold font-display">{session.group_name}</p>
             <p className="text-xs text-white/60">مسح البطاقات بالكاميرا</p>
           </div>
-          <Link href={`/attendance/${sessionId}`}>
-            <Button variant="ghost" className="text-xs text-white hover:bg-white/10">
+          <ButtonLink href={`/attendance/${sessionId}`} variant="ghost" className="text-xs text-white hover:bg-white/10">
               → رجوع
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       </header>
 

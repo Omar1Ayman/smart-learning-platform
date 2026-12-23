@@ -23,6 +23,8 @@ export default function ApplyPage() {
   const params = useParams();
   const slug = String(params?.slug ?? "");
   const [school, setSchool] = useState<PublicSchool | null>(null);
+  const [schoolState, setSchoolState] = useState<"loading" | "ready" | "error">("loading");
+  const [schoolAttempt, setSchoolAttempt] = useState(0);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ code: string; student: string } | null>(null);
   const [f, setF] = useState({
@@ -35,13 +37,24 @@ export default function ApplyPage() {
 
   useEffect(() => {
     let live = true;
-    fetchPublicSchool(slug).then((s) => live && setSchool(s)).catch(() => {});
+    setSchoolState("loading");
+    fetchPublicSchool(slug)
+      .then((s) => {
+        if (!live) return;
+        // null = page unavailable (404/disabled); never fall back to a
+        // generic «المدرسة» heading that hides which tenant this is.
+        setSchool(s);
+        setSchoolState(s ? "ready" : "error");
+      })
+      .catch(() => live && setSchoolState("error"));
     return () => { live = false; };
-  }, [slug]);
+  }, [slug, schoolAttempt]);
 
   const brand = school && HEX.test(school.primary_color) ? school.primary_color : "#2563eb";
   const { branding } = usePlatformBranding();
-  const schoolName = school?.name || "المدرسة";
+  const schoolName =
+    school?.name ||
+    (schoolState === "loading" ? "جارٍ تحميل بيانات المؤسسة…" : "المؤسسة");
 
   const apply = useMutation({
     mutationFn: () => applyAdmission(slug, {
@@ -111,7 +124,7 @@ export default function ApplyPage() {
           <div className="rounded-3xl p-7 text-white lg:sticky lg:top-24" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${brand} 60%, #7c3aed 140%)` }}>
             <GraduationCap size={36} aria-hidden="true" />
             <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
-              الالتحاق بـ{schoolName}
+              {school ? `الالتحاق بـ${school.name}` : schoolName}
             </h2>
             {school?.tagline && <p className="mt-2 leading-7 text-white/80">{school.tagline}</p>}
             <ul className="mt-7 space-y-5">
@@ -145,11 +158,26 @@ export default function ApplyPage() {
         </aside>
 
         <section className="order-1 lg:order-2">
-          <h1 className="font-display text-3xl font-extrabold">{branding.copy_texts.apply_title}</h1>
+          <h1 className="font-display text-3xl font-extrabold">
+            {branding.copy_texts.apply_title}
+            {school ? ` — ${school.name}` : ""}
+          </h1>
           <p className="mt-2 leading-7 text-ink-500">
-            {branding.copy_texts.apply_subtitle}
+            {branding.copy_texts.apply_subtitle}{" "}
             الحقول المعلّمة بـ <span className="font-bold text-danger">*</span> إلزامية.
           </p>
+          {schoolState === "error" && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-7 text-danger" role="alert">
+              <span>تعذّر تحميل بيانات المؤسسة، فلا يظهر اسمها هنا بعد. تحقق من الرابط أو أعد المحاولة قبل إرسال الطلب.</span>
+              <button
+                type="button"
+                onClick={() => setSchoolAttempt((n) => n + 1)}
+                className="rounded-lg border border-danger/40 bg-paper-elevated px-3 py-1.5 font-bold text-danger"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
+          )}
 
           {err && (
             <div className="mt-4 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-7 text-danger" role="alert">

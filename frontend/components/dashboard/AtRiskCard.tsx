@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { getAtRiskStudents, getParentDraft, type ParentDraft } from "@/lib/api/dashboard";
+import { formatNumber } from "@/lib/utils/numbers";
 
 /**
  * Early-warning list: students whose attendance and exam results suggest they
@@ -42,7 +43,7 @@ export function AtRiskCard() {
           طلاب يحتاجون متابعة
         </h2>
         <span className="text-xs text-ink-400">
-          آخر 30 يومًا · من أصل {data.total_students} طالب
+          آخر {formatNumber(30)} يومًا · من أصل {formatNumber(data.total_students)} طالب
         </span>
       </div>
 

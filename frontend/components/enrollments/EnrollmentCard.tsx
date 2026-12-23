@@ -69,7 +69,7 @@ export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
       {/* Header: student name + email + status + actions */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-paper">
             {(enrollment.student_name || enrollment.student_email || "؟")
               .trim()
               .charAt(0)

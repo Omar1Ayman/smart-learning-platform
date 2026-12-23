@@ -1,9 +1,8 @@
 "use client";
 import { assessmentTypeLabel } from "@/lib/utils/enumLabels";
 
-import Link from "next/link";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { statusBadgeClass, statusLabel } from "@/lib/api/assessments";
 import type { StaffAssessment } from "@/types";
 
@@ -168,20 +167,13 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
 
       {/* CTAs */}
       <div className="flex gap-2 border-t border-line pt-3">
-        <Link href={`/assessments/${assessment.id}/edit`} className="flex-1">
-          <Button variant="secondary" className="w-full">
+        <ButtonLink href={`/assessments/${assessment.id}/edit`} variant="secondary" className="flex-1 w-full">
             {isDraft ? "متابعة التحرير" : "عرض"}
-          </Button>
-        </Link>
+          </ButtonLink>
         {assessment.status === "PUBLISHED" && (
-          <Link
-            href={`/assessments/${assessment.id}/results`}
-            className="flex-1"
-          >
-            <Button variant="ghost" className="w-full">
+          <ButtonLink href={`/assessments/${assessment.id}/results`} variant="ghost" className="flex-1 w-full">
               النتائج
-            </Button>
-          </Link>
+            </ButtonLink>
         )}
       </div>
     </div>

@@ -48,9 +48,13 @@ function RequestDemoForm() {
   const preselectedCycle =
     searchParams.get("cycle") === "yearly" ? "YEARLY" : "MONTHLY";
 
+  // Same key/options as homepage PricingSection so arriving from pricing
+  // reuses its cached catalog instead of refetching (cold backend made
+  // this selector look like it had no plans at all).
   const plansQuery = useQuery({
-    queryKey: ["public-plans"],
+    queryKey: ["billing", "public-plans"],
     queryFn: listPublicPlans,
+    staleTime: 30 * 60 * 1000, gcTime: 60 * 60 * 1000, retry: 1,
   });
   const plans = useMemo(
     () => (plansQuery.data ?? []).filter((p) => p.key !== "free"),
@@ -188,7 +192,7 @@ function RequestDemoForm() {
         </div>
 
         <div className="relative z-10">
-          <div className="mx-auto mb-6 w-full max-w-[24rem] px-2 xl:max-w-[26rem]"><ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} /></div>
+          <div className="mx-auto mb-6 w-full max-w-[20rem] px-2"><ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} /></div>
           <CampusSkyline primaryColor={branding.primary_color} className="mx-auto block h-28 w-full max-w-md" />
           <p className="mt-3 text-sm text-white/70">منصة عربية لإدارة المؤسسة التعليمية: الطلاب والمعلمون والحضور والامتحانات والرسوم.</p>
         </div>
@@ -293,10 +297,16 @@ function RequestDemoForm() {
               </label>
               <select
                 id="plan_key"
-                className="w-full rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand-violet focus:ring-1 focus:ring-brand-violet"
+                disabled={plansQuery.isPending}
+                aria-describedby="plan_key-status"
+                className="w-full rounded-xl border border-line bg-paper-elevated px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand-violet focus:ring-1 focus:ring-brand-violet disabled:opacity-60"
                 {...register("plan_key")}
               >
-                <option value="">لم أحدد بعد — أرغب في مناقشة الباقة المناسبة</option>
+                <option value="">
+                  {plansQuery.isPending
+                    ? "جارٍ تحميل الباقات…"
+                    : "لم أحدد بعد — أرغب في مناقشة الباقة المناسبة"}
+                </option>
                 {plans.map((p) => {
                   const price =
                     billingCycle === "YEARLY" ? p.price_yearly : p.price_monthly;
@@ -304,23 +314,41 @@ function RequestDemoForm() {
                     <option key={p.id} value={p.key}>
                       {p.name}
                       {` — ${formatMoney(price, p.currency)} ${billingCycle === "YEARLY" ? "سنويًا" : "شهريًا"}`}
-                      {p.limits.max_students
+                      {p.limits?.max_students
                         ? ` · حتى ${p.limits.max_students.toLocaleString("ar-EG")} طالب`
                         : ""}
                     </option>
                   );
                 })}
               </select>
-              {selectedPlan && (
-                <p className="text-xs text-ink-500">
-                  اخترت باقة {selectedPlan.name}، وسيصل اختيارك مع الطلب لمراجعته معك.
-                </p>
-              )}
-              {plansQuery.isError && (
-                <p className="text-xs text-ink-500">
-                  تعذّر تحميل الباقات حاليًا؛ يمكنك إرسال الطلب ومناقشة الباقة المناسبة بعد المراجعة.
-                </p>
-              )}
+              <div id="plan_key-status" aria-live="polite">
+                {plansQuery.isPending && (
+                  <p className="text-xs text-ink-500">جارٍ تحميل الباقات وأسعارها…</p>
+                )}
+                {selectedPlan && (
+                  <p className="text-xs text-ink-500">
+                    اخترت باقة {selectedPlan.name}، وسيصل اختيارك مع الطلب لمراجعته معك.
+                  </p>
+                )}
+                {plansQuery.isSuccess && plans.length === 0 && (
+                  <p className="text-xs text-ink-500">
+                    لا توجد باقات منشورة حاليًا؛ أرسل الطلب وسنناقش خيارات الاشتراك المتاحة بعد المراجعة.
+                  </p>
+                )}
+                {plansQuery.isError && (
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-danger" role="alert">
+                    <span>تعذّر تحميل الباقات حاليًا؛ يمكنك إعادة المحاولة، أو إرسال الطلب ومناقشة الباقة المناسبة بعد المراجعة.</span>
+                    <button
+                      type="button"
+                      onClick={() => void plansQuery.refetch()}
+                      disabled={plansQuery.isFetching}
+                      className="rounded-lg border border-line bg-paper-elevated px-2.5 py-1 font-bold text-ink disabled:opacity-60"
+                    >
+                      {plansQuery.isFetching ? "جارٍ إعادة المحاولة…" : "إعادة المحاولة"}
+                    </button>
+                  </p>
+                )}
+              </div>
             </div>
 
             <fieldset className="flex flex-col gap-1.5">

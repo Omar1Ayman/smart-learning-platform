@@ -8,6 +8,7 @@ import { ContentForm } from "@/components/content/ContentForm";
 import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import {
@@ -135,20 +136,16 @@ async function handleCreate(
       {/* Prev/Next nav */}
       <div className="flex items-center justify-between gap-3">
         {data.nav.prev ? (
-          <Link href={`/lessons/${data.nav.prev.id}`}>
-            <Button variant="ghost" className="text-xs">
+          <ButtonLink href={`/lessons/${data.nav.prev.id}`} variant="ghost" className="text-xs">
               → {data.nav.prev.name}
-            </Button>
-          </Link>
+            </ButtonLink>
         ) : (
           <div />
         )}
         {data.nav.next ? (
-          <Link href={`/lessons/${data.nav.next.id}`}>
-            <Button variant="ghost" className="text-xs">
+          <ButtonLink href={`/lessons/${data.nav.next.id}`} variant="ghost" className="text-xs">
               {data.nav.next.name} ←
-            </Button>
-          </Link>
+            </ButtonLink>
         ) : (
           <div />
         )}

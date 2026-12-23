@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { getAssessmentAnalytics } from "@/lib/api/assessments";
 import type { QuestionAnalytics } from "@/types";
@@ -68,9 +68,7 @@ export default function AssessmentAnalyticsPage({
             التحليلات تظهر عندما يُكمل الطلاب الامتحان. سلّم واحد على الأقل
             مطلوب لبدء الرؤية.
           </p>
-          <Link href={`/assessments/${id}/edit`} className="inline-block mt-4">
-            <Button variant="secondary">→ عودة للامتحان</Button>
-          </Link>
+          <ButtonLink href={`/assessments/${id}/edit`} variant="secondary" className="inline-block mt-4">→ عودة للامتحان</ButtonLink>
         </div>
       ) : (
         <>

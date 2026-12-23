@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { FormHint } from "@/components/ui/FormHint";
+import { formatNumber } from "@/lib/utils/numbers";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
   createAssessment,
@@ -315,8 +316,10 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
     if (n === 1) return !!assessment?.title;
     if (n === 2) return (links?.results.length ?? 0) > 0;
     if (n === 3) return (targets?.results.length ?? 0) > 0;
-    if (n === 4) return true;
-    if (n === 5) return true;
+    // Optional steps: no data proves completion, so a checkmark only
+    // appears after the user has actually passed through the step.
+    if (n === 4) return step > 4;
+    if (n === 5) return step > 5;
     if (n === 6) return canPublish;
     return false;
   };
@@ -383,7 +386,7 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
                         : "bg-ink-50 text-ink-400"
                     }`}
                   >
-                    {isComplete && !isActive ? "✓" : s.n}
+                    {isComplete && !isActive ? "✓" : formatNumber(s.n)}
                   </span>
                   <span
                     className={`hidden text-xs sm:block ${

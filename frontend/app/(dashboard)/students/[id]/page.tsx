@@ -9,7 +9,7 @@ import { ProgressSummaryCard } from "@/components/students/ProgressSummaryCard";
 import { StudentTimelineSection } from "@/components/students/StudentTimelineSection";
 import { ParentLinksSection } from "@/components/students/ParentLinksSection";
 import { ActionMenu } from "@/components/ui/ActionMenu";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DetailPage } from "@/components/ui/DetailPage";
 import { EmptyStateV3 } from "@/components/ui/EmptyStateV3";
@@ -115,7 +115,7 @@ export default function StudentDetailPage({
       <div className="-mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-end">
         <span
           aria-hidden
-          className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-ink font-display text-2xl font-bold text-white ring-4 ring-white"
+          className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-ink font-display text-2xl font-bold text-paper ring-4 ring-paper-elevated"
         >
           {name?.[0]?.toUpperCase() ?? "؟"}
         </span>
@@ -242,11 +242,9 @@ export default function StudentDetailPage({
                         </span>
                       </p>
                     </div>
-                    <Link href={`/results/${a.attempt_id}`}>
-                      <Button variant="ghost" className="text-xs">
+                    <ButtonLink href={`/results/${a.attempt_id}`} variant="ghost" className="text-xs">
                         تفاصيل
-                      </Button>
-                    </Link>
+                      </ButtonLink>
                   </li>
                 ))}
               </ul>
@@ -267,9 +265,7 @@ export default function StudentDetailPage({
         actions={
           <>
             {canWrite && data && (
-              <Link href={`/students/${id}/card`}>
-                <Button variant="secondary">البطاقة</Button>
-              </Link>
+              <ButtonLink href={`/students/${id}/card`} variant="secondary">البطاقة</ButtonLink>
             )}
             {canWrite && data && (
               <ActionMenu

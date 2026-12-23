@@ -85,6 +85,16 @@ export default function HomeworkPage() {
     document.getElementById("homework-title")?.focus({ preventScroll: true });
   };
   const noGroups = isStaff && !groups.isLoading && (groups.data?.results ?? []).length === 0;
+  const publishMissing = [
+    !f.title.trim() && "عنوان الواجب",
+    !f.group_id && "المجموعة",
+    !f.due_at && "الموعد النهائي",
+  ].filter(Boolean) as string[];
+  const publishBlockedReason = create.isPending
+    ? "جارٍ نشر الواجب…"
+    : publishMissing.length > 0
+      ? `لإتاحة النشر أكمل: ${publishMissing.join("، ")}.`
+      : "";
 
   return (
     <PageShell
@@ -106,13 +116,13 @@ export default function HomeworkPage() {
               {" "}ثم ارجع هنا لإنشاء الواجب.
             </p>
           )}
-          <Input id="homework-title" label="عنوان الواجب" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <Input id="homework-title" label="عنوان الواجب" required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Select label="المجموعة" required placeholder={groups.isLoading ? "جارٍ تحميل المجموعات..." : "اختر المجموعة"} value={f.group_id}
             onChange={(e) => setF({ ...f, group_id: e.target.value })}
             options={(groups.data?.results ?? []).map((g) => ({ value: g.id, label: g.name }))} />
-          <Input label="الموعد النهائي" type="datetime-local" value={f.due_at}
+          <Input label="الموعد النهائي" required type="datetime-local" value={f.due_at}
             onChange={(e) => setF({ ...f, due_at: e.target.value })} />
-          <Input label="الدرجة الكاملة" type="number" min="0.01" step="0.01" value={f.max_score}
+          <Input label="الدرجة الكاملة" required type="number" min="0.01" step="0.01" value={f.max_score}
             onChange={(e) => setF({ ...f, max_score: e.target.value })} />
           <Input label="التعليمات" value={f.description}
             onChange={(e) => setF({ ...f, description: e.target.value })} />
@@ -122,10 +132,19 @@ export default function HomeworkPage() {
                 onChange={(e) => setF({ ...f, allow_late: e.target.checked })} />
               قبول التسليم المتأخر
             </label>
-            <Button type="submit" disabled={create.isPending || !f.title.trim() || !f.group_id || !f.due_at}>
+            <Button
+              type="submit"
+              disabled={create.isPending || !f.title.trim() || !f.group_id || !f.due_at}
+              title={publishBlockedReason || undefined}
+            >
               + نشر الواجب
             </Button>
           </div>
+          {publishBlockedReason && (
+            <p className="text-xs text-ink-400 sm:col-span-2 lg:col-span-3" role="status">
+              {publishBlockedReason}
+            </p>
+          )}
         </form>
       )}
 

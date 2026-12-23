@@ -19,7 +19,7 @@ export function RoleRouteGuard({ children }: { children: React.ReactNode }) {
       </p>
       <Link
         href="/dashboard"
-        className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white"
+        className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper"
       >
         العودة إلى لوحة التحكم
       </Link>

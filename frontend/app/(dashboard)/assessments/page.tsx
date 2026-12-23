@@ -8,6 +8,7 @@ import { AssessmentCard } from "@/components/assessments/AssessmentCard";
 import { StudentAssessmentCard } from "@/components/assessments/StudentAssessmentCard";
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListPage } from "@/components/ui/ListPage";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -26,6 +27,8 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { formatNumber } from "@/lib/utils/numbers";
+import { arabicPlural } from "@/lib/utils/arabicPlural";
 import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel } from "@/lib/utils/enumLabels";
 import type {
   AssessmentStatus,
@@ -176,13 +179,13 @@ function buildConfirmMessage(a: StudentAssessment): string {
   const w = a.window;
   if (w?.max_duration_if_started_now) {
     const mins = Math.floor(w.max_duration_if_started_now / 60);
-    parts.push(`المدة المتاحة عند البدء الآن: ${mins} دقيقة.`);
+    parts.push(`المدة المتاحة عند البدء الآن: ${arabicPlural(mins, { zero: "دقائق", one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" })}.`);
   } else if (a.duration_minutes) {
-    parts.push(`المدة: ${a.duration_minutes} دقيقة.`);
+    parts.push(`المدة: ${arabicPlural(a.duration_minutes, { zero: "دقائق", one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" })}.`);
   }
   if (a.max_attempts > 0) {
     parts.push(
-      `ستُحتسب محاولة رقم ${a.my_attempts_used + 1} من ${a.max_attempts}.`,
+      `ستُحتسب محاولة رقم ${formatNumber(a.my_attempts_used + 1)} من ${formatNumber(a.max_attempts)}.`,
     );
   }
   if (w?.latest_entry_at) {
@@ -421,9 +424,7 @@ function StaffAssessments() {
                 ☰
               </button>
             </div>
-            <Link href="/assessments/new" className="shrink-0">
-              <Button>+ إنشاء امتحان</Button>
-            </Link>
+            <ButtonLink href="/assessments/new" className="shrink-0">+ إنشاء امتحان</ButtonLink>
           </>
         }
         tabs={STATUS_TABS.map((t) => ({ key: t.key, label: t.label }))}
@@ -478,9 +479,7 @@ function StaffAssessments() {
               مسح الفلاتر
             </Button>
           ) : (
-            <Link href="/assessments/new">
-              <Button>+ إنشاء امتحان</Button>
-            </Link>
+            <ButtonLink href="/assessments/new">+ إنشاء امتحان</ButtonLink>
           )
         }
         pagination={
@@ -545,7 +544,7 @@ function StaffAssessments() {
                     </td>
                     <td className="px-4 py-3 text-ink-400">
                       {a.duration_minutes
-                        ? `${a.duration_minutes} دقيقة`
+                        ? arabicPlural(a.duration_minutes, { zero: "دقائق", one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" })
                         : "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-400">

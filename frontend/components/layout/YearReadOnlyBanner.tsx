@@ -32,7 +32,7 @@ export function YearReadOnlyBanner() {
         </div>
         <Link
           href="/academic-years"
-          className="shrink-0 rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink/80"
+          className="shrink-0 rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-paper transition-colors hover:bg-ink/80"
         >
           السنوات الدراسية
         </Link>

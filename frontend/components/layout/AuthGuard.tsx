@@ -11,16 +11,35 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const status = useAuthStore((s) => s.status);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isPlatformAdmin = useAuthStore((s) => s.user?.is_platform_admin ?? false);
+  const intentionalLogout = useAuthStore((s) => s.intentionalLogout);
   const firstName = useAuthStore((s) => s.user?.first_name ?? null);
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     if (status === "anonymous") {
+      // Explicit logout: plain /login, no returnTo for the next account
+      // to inherit. Only an unauthenticated arrival (deep link, expired
+      // session) earns a returnTo.
+      if (intentionalLogout) {
+        router.replace("/login");
+        return;
+      }
       const returnTo =
         window.location.pathname + window.location.search + window.location.hash;
       router.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
     }
-  }, [status, router]);
+  }, [status, intentionalLogout, router]);
+
+  // Leaving the shell (logout landed on /login) consumes the flag, so a
+  // later unauthenticated deep link in this tab still gets its returnTo.
+  useEffect(
+    () => () => {
+      if (useAuthStore.getState().intentionalLogout) {
+        useAuthStore.setState({ intentionalLogout: false });
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (status === "authenticated" && isPlatformAdmin) {

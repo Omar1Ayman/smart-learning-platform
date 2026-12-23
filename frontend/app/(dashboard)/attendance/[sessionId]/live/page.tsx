@@ -6,6 +6,7 @@ import { use, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CloseSessionDialog } from "@/components/attendance/CloseSessionDialog";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
   closeSession,
@@ -259,11 +260,9 @@ export default function LiveAttendancePage({
           <p className="text-sm text-ink-400">
             هذه الجلسة مغلقة. يمكنك مراجعة السجلات من صفحة الجلسة.
           </p>
-          <Link href={`/attendance/${sessionId}`} className="mt-2 inline-block">
-            <Button variant="secondary" className="text-xs">
+          <ButtonLink href={`/attendance/${sessionId}`} variant="secondary" className="mt-2 inline-block text-xs">
               عرض صفحة الجلسة
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       )}
 

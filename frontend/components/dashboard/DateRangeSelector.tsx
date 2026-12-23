@@ -3,10 +3,10 @@
 import type { DashboardRange } from "@/lib/api/dashboard";
 
 const RANGES: Array<{ value: DashboardRange; label: string }> = [
-  { value: 7, label: "7 أيام" },
-  { value: 14, label: "14 يوماً" },
-  { value: 30, label: "30 يوماً" },
-  { value: 90, label: "90 يوماً" },
+  { value: 7, label: "٧ أيام" },
+  { value: 14, label: "١٤ يومًا" },
+  { value: 30, label: "٣٠ يومًا" },
+  { value: 90, label: "٩٠ يومًا" },
 ];
 
 interface DateRangeSelectorProps {

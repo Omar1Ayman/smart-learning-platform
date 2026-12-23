@@ -3,9 +3,9 @@
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import {
   listPlatformTenants,
@@ -47,9 +47,7 @@ export default function PlatformTenantsPage() {
             {branding.copy_texts.platform_tenants_page_subtitle} · {data?.count ?? 0} مؤسسة مسجّلة
           </p>
         </div>
-        <Link href="/platform/tenants/new">
-          <Button>+ إنشاء مؤسسة</Button>
-        </Link>
+        <ButtonLink href="/platform/tenants/new">+ إنشاء مؤسسة</ButtonLink>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -120,11 +118,9 @@ export default function PlatformTenantsPage() {
                     {new Date(t.created_at).toLocaleDateString("ar-EG")}
                   </td>
                   <td className="px-4 py-3 text-end">
-                    <Link href={`/platform/tenants/${t.id}`}>
-                      <Button variant="ghost" className="text-xs">
+                    <ButtonLink href={`/platform/tenants/${t.id}`} variant="ghost" className="text-xs">
                         إدارة
-                      </Button>
-                    </Link>
+                      </ButtonLink>
                   </td>
                 </tr>
               ))}

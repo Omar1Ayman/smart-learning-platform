@@ -46,22 +46,24 @@ export default function DashboardPage() {
 
   const name = user.first_name || undefined;
 
+  // Welcome heading first: onboarding/today cards render after each
+  // role view's greeting hero (headerExtras), never above it.
+  const headerExtras = (
+    <>
+      <RoleOnboarding />
+      {user.role !== "STUDENT" && <TodaySessionsWidget />}
+    </>
+  );
   const view =
     user.role === "OWNER" || user.role === "ADMIN" ? (
-      <AdminDashboardView name={name} userId={user.id} />
+      <AdminDashboardView name={name} userId={user.id} headerExtras={headerExtras} />
     ) : user.role === "TEACHER" ? (
-      <TeacherDashboardView name={name} userId={user.id} />
+      <TeacherDashboardView name={name} userId={user.id} headerExtras={headerExtras} />
     ) : user.role === "STUDENT" ? (
-      <StudentDashboardView name={name} userId={user.id} />
+      <StudentDashboardView name={name} userId={user.id} headerExtras={headerExtras} />
     ) : (
       <ErrorState message="لا توجد لوحة مخصصة لهذا الدور. تواصل مع إدارة المؤسسة." />
     );
 
-  return (
-    <div className="flex flex-col gap-6">
-      <RoleOnboarding />
-      {user.role !== "STUDENT" && <TodaySessionsWidget />}
-      {view}
-    </div>
-  );
+  return <div className="flex flex-col gap-6">{view}</div>;
 }

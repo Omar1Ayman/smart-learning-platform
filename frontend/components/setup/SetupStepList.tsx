@@ -2,7 +2,7 @@
 
 import { Glyph } from "@/components/ui/Glyph";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { useSetupStatus } from "@/lib/hooks/useSetupStatus";
 import type { SetupStep } from "@/types";
@@ -60,11 +60,9 @@ export function SetupStepList() {
           </div>
           <div className="shrink-0">
             {data.next_action && data.next_action.action_url && (
-              <Link href={data.next_action.action_url}>
-                <Button className="w-full sm:w-auto sm:min-w-[180px]">
+              <ButtonLink href={data.next_action.action_url} className="w-full sm:w-auto sm:min-w-[180px]">
                   ابدأ بـ{data.next_action.label} ←
-                </Button>
-              </Link>
+                </ButtonLink>
             )}
           </div>
         </div>
@@ -157,11 +155,9 @@ function StepRow({ step, index }: { step: SetupStep; index?: number }) {
       </div>
 
       {!step.done && !isBlocked && step.action_url && (
-        <Link href={step.action_url}>
-          <Button variant="secondary" className="text-xs shrink-0">
+        <ButtonLink href={step.action_url} variant="secondary" className="text-xs shrink-0">
             ابدأ ←
-          </Button>
-        </Link>
+          </ButtonLink>
       )}
     </div>
   );

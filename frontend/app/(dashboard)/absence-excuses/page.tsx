@@ -60,6 +60,16 @@ export default function AbsenceExcusesPage() {
     onError: (e) => setErr(apiMessage(e, "تعذّرت المراجعة")),
   });
 
+  const excuseMissing = [
+    !form.student_id && "اختيار الابن/الابنة",
+    !form.reason.trim() && "سبب الغياب",
+  ].filter(Boolean) as string[];
+  const excuseBlockedReason = submit.isPending
+    ? "جارٍ إرسال العذر…"
+    : excuseMissing.length > 0
+      ? `لإتاحة الإرسال أكمل: ${excuseMissing.join("، ")}.`
+      : "";
+
   return (
     <PageShell
       title="أعذار الغياب"
@@ -89,14 +99,21 @@ export default function AbsenceExcusesPage() {
             onChange={(e) => setForm({ ...form, date_from: e.target.value, date_to: form.date_to < e.target.value ? e.target.value : form.date_to })} />
           <Input label="إلى تاريخ" type="date" required min={form.date_from} value={form.date_to}
             onChange={(e) => setForm({ ...form, date_to: e.target.value })} />
-          <div className="flex items-end">
-            <Button type="submit" disabled={submit.isPending || !form.student_id || !form.reason.trim()}>
-              {submit.isPending ? "جارٍ الإرسال..." : "إرسال العذر"}
-            </Button>
-          </div>
           <div className="sm:col-span-2 lg:col-span-4">
             <Textarea label="سبب الغياب" required maxLength={1000} value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
+            <Button
+              type="submit"
+              disabled={submit.isPending || !form.student_id || !form.reason.trim()}
+              title={excuseBlockedReason || undefined}
+            >
+              {submit.isPending ? "جارٍ الإرسال..." : "إرسال العذر"}
+            </Button>
+            {excuseBlockedReason && (
+              <p className="text-xs text-ink-400" role="status">{excuseBlockedReason}</p>
+            )}
           </div>
           {children.data?.length === 0 && (
             <p className="text-sm text-ink-500 sm:col-span-2 lg:col-span-4">

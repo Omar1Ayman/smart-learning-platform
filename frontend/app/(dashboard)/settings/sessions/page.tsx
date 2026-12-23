@@ -48,7 +48,7 @@ export default function SessionsPage() {
       queryClient.invalidateQueries({ queryKey: ["auth", "sessions"] });
       toastSuccess("تم إنهاء الجلسة");
       setRevokingId(null);
-      if (id === currentSessionId) { clearAuth(); window.location.href = "/login"; }
+      if (id === currentSessionId) { useAuthStore.getState().markIntentionalLogout(); clearAuth(); window.location.href = "/login"; }
     },
     onError: (err) => { toastError(err, "تعذّر إنهاء الجلسة."); setRevokingId(null); },
   });

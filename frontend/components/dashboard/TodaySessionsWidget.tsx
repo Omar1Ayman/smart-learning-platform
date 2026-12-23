@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   listTodaySessions,
@@ -84,11 +85,9 @@ export function TodaySessionsWidget() {
               {canStartNow > 0 ? ` · ${canStartNow} بانتظار البدء الآن` : ""}
             </p>
           </div>
-          <Link href="/attendance">
-            <Button variant="ghost" className="text-xs">
+          <ButtonLink href="/attendance" variant="ghost" className="text-xs">
               الكل
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
 
         {actionable.length === 0 ? (
@@ -138,23 +137,17 @@ export function TodaySessionsWidget() {
 
                   <div className="shrink-0">
                     {isOpen ? (
-                      <Link href={`/attendance/${s.session_id}`}>
-                        <Button variant="secondary" className="text-xs">
+                      <ButtonLink href={`/attendance/${s.session_id}`} variant="secondary" className="text-xs">
                           مفتوحة ←
-                        </Button>
-                      </Link>
+                        </ButtonLink>
                     ) : isClosed ? (
-                      <Link href={`/attendance/${s.session_id}`}>
-                        <Button variant="ghost" className="text-xs">
+                      <ButtonLink href={`/attendance/${s.session_id}`} variant="ghost" className="text-xs">
                           مغلقة
-                        </Button>
-                      </Link>
+                        </ButtonLink>
                     ) : !s.can_start ? (
-                      <Link href={`/attendance/${s.session_id}`}>
-                        <Button variant="ghost" className="text-xs">
+                      <ButtonLink href={`/attendance/${s.session_id}`} variant="ghost" className="text-xs">
                           فتح
-                        </Button>
-                      </Link>
+                        </ButtonLink>
                     ) : s.state === "ready" ? (
                       <Button
                         onClick={() => handleStartClick(s)}

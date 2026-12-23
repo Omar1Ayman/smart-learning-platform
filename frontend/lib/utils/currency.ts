@@ -42,16 +42,16 @@ export function formatMoney(
 ): string {
   const amount = Number(value) || 0;
   const code = normalizeCurrency(currency);
-  if (!code) return amount.toLocaleString("ar");
+  if (!code) return amount.toLocaleString("ar-EG");
   try {
-    return new Intl.NumberFormat(options.latinDigits ? "ar-u-nu-latn" : "ar", {
+    return `\u2066${new Intl.NumberFormat(options.latinDigits ? "ar-EG-u-nu-latn" : "ar-EG", {
       style: "currency",
       currency: code,
       minimumFractionDigits: options.decimals ?? 0,
       maximumFractionDigits: options.decimals ?? 2,
-    }).format(amount);
+    }).format(amount)}\u2069`;
   } catch {
-    return `${amount.toLocaleString("ar")} ${code}`;
+    return `${amount.toLocaleString("ar-EG")} ${code}`;
   }
 }
 

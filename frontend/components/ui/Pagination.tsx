@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "./icons";
+import { formatNumber } from "@/lib/utils/numbers";
 
 interface PaginationProps {
   page: number;
@@ -43,9 +44,9 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-paper-elevated px-4 py-3">
       <p className="text-xs text-ink-400">
-        عرض <span className="font-medium text-ink">{start}</span>–
-        <span className="font-medium text-ink">{end}</span> من{" "}
-        <span className="font-medium text-ink">{totalItems}</span>
+        عرض <span className="font-medium text-ink">{formatNumber(start)}</span>–
+        <span className="font-medium text-ink">{formatNumber(end)}</span> من{" "}
+        <span className="font-medium text-ink">{formatNumber(totalItems)}</span>
       </p>
 
       <div className="flex items-center gap-1">
@@ -78,7 +79,7 @@ export function Pagination({
               }`}
               aria-current={p === page ? "page" : undefined}
             >
-              {p}
+              {formatNumber(p)}
             </button>
           )
         )}

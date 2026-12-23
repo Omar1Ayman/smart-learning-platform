@@ -1,14 +1,15 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { startAssessment } from "@/lib/api/assessments";
 import { getAttemptResult } from "@/lib/api/attempts";
 import { toastError } from "@/lib/utils/toast";
+import { formatFraction, formatNumber, formatPercent } from "@/lib/utils/numbers";
 import type { AttemptResultAnswer } from "@/types";
 
 export default function ResultPage({ params }: { params: Promise<{ attemptId: string }> }) {
@@ -45,11 +46,12 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
       {/* ============ Score card ============ */}
       <div className="p-6 text-center card">
         <h1 className="text-xl font-bold font-display text-ink">{data.assessment_title}</h1>
-        <p className="mt-1 text-sm text-ink-400">محاولة #{data.attempt_number}</p>
+        <p className="mt-1 text-sm text-ink-400">محاولة {formatNumber(data.attempt_number)}</p>
 
-        <p className="mt-6 text-5xl font-bold font-display text-ink">{data.percentage}%</p>
+        <p className="mt-6 text-sm text-ink-400">نتيجتك</p>
+        <p className="mt-1 text-5xl font-bold font-display text-ink">{formatPercent(data.percentage)}</p>
         <p className="mt-2 text-sm text-ink-400">
-          {data.score} / {data.max_score} نقطة
+          {formatFraction(data.score ?? 0, data.max_score)} نقطة
         </p>
         <p className={`mt-4 inline-block rounded-full px-3 py-1 text-sm font-medium ${badgeClass}`}>
           {passingLabel}
@@ -108,17 +110,13 @@ export default function ResultPage({ params }: { params: Promise<{ attemptId: st
             </div>
           )}
 
-          <Link href="/assessments" className="block">
-            <Button variant="secondary" className="justify-center w-full">
+          <ButtonLink href="/assessments" variant="secondary" className="block justify-center w-full">
               العودة لقائمة الامتحانات
-            </Button>
-          </Link>
+            </ButtonLink>
 
-          <Link href="/content" className="block">
-            <Button variant="ghost" className="justify-center w-full text-sm">
+          <ButtonLink href="/content" variant="ghost" className="block justify-center w-full text-sm">
               راجع محتوى المادة
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       </div>
     </div>
@@ -142,7 +140,7 @@ function AnswerCard({ answer, index }: { answer: AttemptResultAnswer; index: num
         <span className={`shrink-0 font-mono text-lg ${color}`}>{badge}</span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-ink">
-            <span className="text-ink-400">{index}. </span>
+            <span className="text-ink-400">{formatNumber(index)}. </span>
             {answer.question_text}
           </p>
           <div className="mt-2 rounded-lg bg-ink-50 p-2.5">
@@ -160,7 +158,7 @@ function AnswerCard({ answer, index }: { answer: AttemptResultAnswer; index: num
             </div>
           )}
           {answer.awarded_points !== null && (
-            <p className="mt-2 text-xs text-ink-400">{answer.awarded_points} نقطة</p>
+            <p className="mt-2 text-xs text-ink-400">{formatNumber(answer.awarded_points)} نقطة</p>
           )}
           {answer.is_correct === null && (
             <p className="mt-1 text-xs text-ink-400">بانتظار التصحيح اليدوي</p>

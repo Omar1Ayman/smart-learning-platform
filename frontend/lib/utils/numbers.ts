@@ -1,0 +1,43 @@
+/** Shared Arabic number formatting (Arabic-Indic digits, ar-EG) so every
+ * screen shows one numeral system. Percent/fraction strings are wrapped
+ * in Unicode bidi isolates (LRI…PDI) so RTL paragraphs cannot visually
+ * reverse them («8/2» for 2/8, «%45» for 45%). */
+
+const LRI = "\u2066";
+const PDI = "\u2069";
+
+export function isolateBidi(text: string): string {
+  return `${LRI}${text}${PDI}`;
+}
+
+export function formatNumber(
+  value: number | string | null | undefined,
+  options: Intl.NumberFormatOptions = {},
+): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return new Intl.NumberFormat("ar-EG", options).format(n);
+}
+
+/** 50 -> «٥٠٪», 33.333 -> «٣٣٫٣٪» (never «50.00%»). */
+export function formatPercent(
+  value: number | string | null | undefined,
+  maximumFractionDigits = 1,
+): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  const text = new Intl.NumberFormat("ar-EG", {
+    style: "percent",
+    minimumFractionDigits: 0,
+    maximumFractionDigits,
+  }).format(n / 100);
+  return isolateBidi(text);
+}
+
+/** 2, 8 -> «٢/٨» in that visual order even inside RTL text. */
+export function formatFraction(
+  numerator: number | string,
+  denominator: number | string,
+): string {
+  return isolateBidi(`${formatNumber(numerator)}/${formatNumber(denominator)}`);
+}

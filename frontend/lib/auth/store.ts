@@ -25,10 +25,21 @@ interface AuthState {
    *  2FA / refresh responses. Used by the sessions list to mark the
    *  current device. */
   sessionId: string | null;
+  /** True only between an explicit logout click and landing on /login.
+   *  AuthGuard reads it to skip the returnTo redirect: without it,
+   *  clearAuth() flips status to "anonymous" while still on the last
+   *  page, AuthGuard races the logout navigation and wins with
+   *  /login?returnTo=<last page>, so the NEXT account inherits that
+   *  page. Session expiry (401 interceptor) never sets it, so a
+   *  legitimate unauthenticated redirect still returns after login. */
+  intentionalLogout: boolean;
 
   setUser: (user: CurrentUser) => void;
   setStatus: (status: AuthState["status"]) => void;
   setPending2faToken: (token: string | null) => void;
+  /** Call BEFORE the logout request: a 401 from it would otherwise let
+   *  the API interceptor clearAuth() first and leak returnTo. */
+  markIntentionalLogout: () => void;
   clearAuth: () => void;
   setAuth: (token: string, user: CurrentUser | null, sessionId?: string | null) => void;
 }
@@ -55,6 +66,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   status: "idle",
   pending2faToken: null,
   sessionId: null,
+  intentionalLogout: false,
 
   setAuth: (token, user, sessionId = null) => {
     saveSnapshot(user);
@@ -64,12 +76,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       sessionId,
       status: "authenticated",
       pending2faToken: null,
+      intentionalLogout: false,
     });
   },
 
   setUser: (user) => { saveSnapshot(user); set({ user }); },
   setStatus: (status) => set({ status }),
   setPending2faToken: (pending2faToken) => set({ pending2faToken }),
+  markIntentionalLogout: () => set({ intentionalLogout: true }),
 
   clearAuth: () => {
     saveSnapshot(null);

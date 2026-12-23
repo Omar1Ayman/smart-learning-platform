@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ClipboardCheck, GraduationCap, TrendingUp, Users } from "lucide-react";
 import { ErrorState } from "@/components/ui/States";
 import {
@@ -15,6 +16,7 @@ import {
 import { toastError } from "@/lib/utils/toast";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
+import { formatNumber } from "@/lib/utils/numbers";
 import type { AdminReports } from "@/types";
 import { ParentGapsCard } from "./ParentGapsCard";
 import { SchoolHealthCard } from "./SchoolHealthCard";
@@ -49,7 +51,7 @@ function parseRange(raw: string, fallback: DashboardRange = 7): DashboardRange {
   return (ALLOWED_RANGES as number[]).includes(n) ? (n as DashboardRange) : fallback;
 }
 
-export function AdminDashboardView({ name, userId }: { name?: string; userId: string }) {
+export function AdminDashboardView({ name, userId, headerExtras }: { name?: string; userId: string; headerExtras?: ReactNode }) {
   const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "7");
   const days = parseRange(rangeRaw, 7);
@@ -80,8 +82,6 @@ export function AdminDashboardView({ name, userId }: { name?: string; userId: st
 
   return (
     <div className="flex flex-col gap-6">
-      <SetupProgressCard />
-
       <div className="school-hero flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">
@@ -108,14 +108,13 @@ export function AdminDashboardView({ name, userId }: { name?: string; userId: st
               </button>
             </div>
           </details>
-          <Link href="/assessments/new">
-            <Button>+ امتحان جديد</Button>
-          </Link>
-          <Link href="/enrollments">
-            <Button variant="secondary">+ تسجيل طالب</Button>
-          </Link>
+          <ButtonLink href="/assessments/new">+ امتحان جديد</ButtonLink>
+          <ButtonLink href="/enrollments" variant="secondary">+ تسجيل طالب</ButtonLink>
         </div>
       </div>
+
+      {headerExtras}
+      <SetupProgressCard />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard label="إجمالي الطلاب" value={data.metrics.total_students} icon={Users} accent="violet" />
@@ -164,17 +163,15 @@ export function AdminDashboardView({ name, userId }: { name?: string; userId: st
                       {a.title}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-400">
-                      {a.attempts_count} محاولة ·{" "}
+                      {formatNumber(a.attempts_count)} محاولة ·{" "}
                       {a.avg_percentage !== null
                         ? `${a.avg_percentage}%`
                         : "بدون تصحيح"}
                     </p>
                   </div>
-                  <Link href={`/assessments/${a.id}/results`}>
-                    <Button variant="ghost" className="text-xs">
+                  <ButtonLink href={`/assessments/${a.id}/results`} variant="ghost" className="text-xs">
                       النتائج
-                    </Button>
-                  </Link>
+                    </ButtonLink>
                 </li>
               ))}
             </ul>

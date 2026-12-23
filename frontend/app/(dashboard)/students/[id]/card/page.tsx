@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { use } from "react";
 import Barcode from "react-barcode";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageShell } from "@/components/ui/PageShell";
 import { getStudentDetail } from "@/lib/api/profiles";
 import { useAuthStore } from "@/lib/auth/store";
@@ -58,9 +58,7 @@ export default function StudentCardPage({
       onRetry={isNotFound || missingCode ? undefined : () => q.refetch()}
       actions={
         <>
-          <Link href={`/students/${id}`}>
-            <Button variant="secondary">→ بيانات الطالب</Button>
-          </Link>
+          <ButtonLink href={`/students/${id}`} variant="secondary">→ بيانات الطالب</ButtonLink>
           {data?.student_code && (
             <Button onClick={() => window.print()}>طباعة</Button>
           )}

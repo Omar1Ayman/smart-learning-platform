@@ -45,7 +45,7 @@ export function ThemeToggle() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="rounded-lg p-2 text-ink-400 transition-colors hover:bg-paper-muted hover:text-ink"
+        className="grid h-10 w-10 place-items-center rounded-lg text-ink-600 transition-colors hover:bg-paper-muted hover:text-ink"
         aria-label="تغيير المظهر"
         aria-haspopup="menu"
         aria-expanded={open}

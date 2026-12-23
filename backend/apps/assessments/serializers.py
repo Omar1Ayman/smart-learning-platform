@@ -184,6 +184,7 @@ class AssessmentForStudentSerializer(serializers.ModelSerializer):
 
     my_attempts_used = serializers.SerializerMethodField()
     has_in_progress_attempt = serializers.SerializerMethodField()
+    latest_attempt = serializers.SerializerMethodField()
     force_fullscreen = serializers.SerializerMethodField()
     window = serializers.SerializerMethodField()
 
@@ -203,6 +204,7 @@ class AssessmentForStudentSerializer(serializers.ModelSerializer):
             "passing_score",
             "my_attempts_used",
             "has_in_progress_attempt",
+            "latest_attempt",
             "force_fullscreen",
             "window",
         ]
@@ -238,6 +240,27 @@ class AssessmentForStudentSerializer(serializers.ModelSerializer):
         if qs is None:
             return 0
         return qs.filter(status__in=["SUBMITTED", "GRADED", "EXPIRED"]).count()
+
+    def get_latest_attempt(self, obj):
+        """Latest finished attempt so the student card can link straight
+        to its result (score viewable once finished; correct-answer
+        reveal stays gated by exam_policy in the result serializer).
+        Null when the student has not finished any attempt yet."""
+        qs = self._attempts(obj)
+        if qs is None:
+            return None
+        attempt = (
+            qs.filter(status__in=["SUBMITTED", "GRADED", "EXPIRED"])
+            .order_by("-submitted_at", "-started_at")
+            .first()
+        )
+        if attempt is None:
+            return None
+        return {
+            "id": str(attempt.id),
+            "status": attempt.status,
+            "percentage": round(attempt.percentage, 2),
+        }
 
     def get_has_in_progress_attempt(self, obj) -> bool:
         qs = self._attempts(obj)

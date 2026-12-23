@@ -45,7 +45,7 @@ export function TwoFactorEnforcementBanner({ href }: { href: string }) {
       </div>
       <Link
         href={href}
-        className="shrink-0 rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink/80"
+        className="shrink-0 rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-paper transition-colors hover:bg-ink/80"
       >
         تفعيل الآن
       </Link>

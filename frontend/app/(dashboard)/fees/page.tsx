@@ -29,10 +29,9 @@ const LABEL: Record<string, [string, string]> = {
 };
 
 // Every amount carries the institution currency from the API
-// (owner/admin change it in institution settings). Latin digits keep
-// amounts scannable next to dates.
-const money = (v: string | number, currency: string) =>
-  formatMoney(v, currency, { decimals: 2, latinDigits: true });
+// (owner/admin change it in institution settings). Arabic-Indic digits
+// + bidi isolation in formatMoney keep «٤٬٥٠٠ ج.م.» from reversing.
+const money = (v: string | number, currency: string) => formatMoney(v, currency);
 const METHOD_LABEL: Record<string, string> = {
   CASH: "نقدًا", BANK: "تحويل بنكي", OTHER: "أخرى",
 };

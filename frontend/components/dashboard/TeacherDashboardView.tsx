@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -9,6 +10,7 @@ import { ErrorState } from "@/components/ui/States";
 import { getTeacherDashboard, type DashboardRange } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
+import { formatNumber } from "@/lib/utils/numbers";
 import type { PendingGradingItem } from "@/types";
 import { ClassPulseCard } from "./ClassPulseCard";
 import { AtRiskCard } from "./AtRiskCard";
@@ -45,14 +47,14 @@ function relativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diffMs / 60_000);
   if (m < 1) return "الآن";
-  if (m < 60) return `منذ ${m} دقيقة`;
+  if (m < 60) return `منذ ${formatNumber(m)} دقيقة`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `منذ ${h} ساعة`;
+  if (h < 24) return `منذ ${formatNumber(h)} ساعة`;
   const d = Math.floor(h / 24);
-  return `منذ ${d} يوم`;
+  return `منذ ${formatNumber(d)} يوم`;
 }
 
-export function TeacherDashboardView({ name, userId }: { name?: string; userId: string }) {
+export function TeacherDashboardView({ name, userId, headerExtras }: { name?: string; userId: string; headerExtras?: ReactNode }) {
   const { branding } = usePlatformBranding();
   const [rangeRaw, setRangeRaw] = useUrlState("range", "30");
   const days = parseRange(rangeRaw, 30);
@@ -100,6 +102,8 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
         </div>
       </div>
 
+      {headerExtras}
+
       {/* ============ Priority hero: pending grading ============ */}
       {hasPending && (
         <div className="p-5 border-2 card border-accent/40 bg-accent/5">
@@ -107,7 +111,7 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
             <div className="flex-1 min-w-0">
               <PenLine size={32} className="text-accent-dark" aria-hidden="true" />
               <h2 className="mt-2 text-xl font-bold font-display text-ink">
-                لديك {data.metrics.pending_grading} محاولة بانتظار التصحيح
+                لديك {formatNumber(data.metrics.pending_grading)} محاولة بانتظار التصحيح
               </h2>
               <p className="mt-1 text-sm text-ink-700">
                 الطلاب بانتظار نتيجتهم — ابدأ التصحيح لتحرير النتائج.
@@ -206,7 +210,7 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
               </p>
             </div>
             <span className="rounded-full bg-success/10 px-2.5 py-1 text-sm font-bold text-success">
-              {data.attendance.open_sessions_count}
+              {formatNumber(data.attendance.open_sessions_count)}
             </span>
           </div>
           {data.attendance.open_sessions.length > 0 ? (
@@ -243,7 +247,7 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
               </p>
             </div>
             <span className="rounded-full bg-danger/10 px-2.5 py-1 text-sm font-bold text-danger">
-              {data.attendance.absent_students_count}
+              {formatNumber(data.attendance.absent_students_count)}
             </span>
           </div>
           {data.attendance.recent_absences.length > 0 ? (
@@ -281,14 +285,14 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold font-display text-ink">
-              {branding.copy_texts.dashboard_teacher_followup_title}
+              طلاب لديهم غياب متكرر
             </h2>
             <p className="mt-1 text-xs text-ink-400">
-              غيابان أو أكثر في حصص مغلقة خلال آخر {days} يومًا.
+              غيابان أو أكثر في حصص مغلقة خلال آخر {formatNumber(days)} يومًا.
             </p>
           </div>
           <span className="rounded-full bg-accent/10 px-2.5 py-1 text-sm font-bold text-accent-dark">
-            {data.attendance.repeated_absences.length}
+            {formatNumber(data.attendance.repeated_absences.length)}
           </span>
         </div>
         {data.attendance.repeated_absences.length > 0 ? (
@@ -308,7 +312,7 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger">
-                    {student.absence_count} غياب
+                    {formatNumber(student.absence_count)} غياب
                   </span>
                 </Link>
               </li>
@@ -362,7 +366,7 @@ export function TeacherDashboardView({ name, userId }: { name?: string; userId: 
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate text-ink">{a.title}</p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {a.attempts_count} محاولة · {statusLabelAr(a.status)}
+                    {formatNumber(a.attempts_count)} محاولة · {statusLabelAr(a.status)}
                   </p>
                 </div>
                 <div className="flex gap-2">

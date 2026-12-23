@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
@@ -452,9 +453,7 @@ export default function PromotionPage() {
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button onClick={resetFlow}>بدء ترقية جديدة</Button>
-            <Link href="/enrollments">
-              <Button variant="ghost">صفحة التسجيلات ←</Button>
-            </Link>
+            <ButtonLink href="/enrollments" variant="ghost">صفحة التسجيلات ←</ButtonLink>
           </div>
         </div>
       </div>

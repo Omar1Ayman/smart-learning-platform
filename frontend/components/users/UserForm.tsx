@@ -90,7 +90,7 @@ export function UserForm({
   useUnsavedChangesWarning(!created && Object.keys(dirtyFields).length > 0);
 
   const groups = useQuery({
-    queryKey: ["groups", "user-form"],
+    queryKey: ["groups"],
     queryFn: () => listGroups({ page_size: 200 }),
     enabled: isStudent && showGroupSelect,
   });
@@ -202,9 +202,21 @@ export function UserForm({
           {showGroupSelect && (
             <Select
               label="المجموعة / الفصل (اختياري)"
-              hint="سيُسجَّل الطالب في هذه المجموعة مباشرة بعد إنشائه"
+              disabled={groups.isLoading || groups.isError}
+              hint={
+                groups.isLoading
+                  ? "جارٍ تحميل المجموعات…"
+                  : groups.isError
+                    ? "تعذّر تحميل المجموعات — يمكنك إنشاء الطالب وتسجيله في مجموعة لاحقًا"
+                    : "سيُسجَّل الطالب في هذه المجموعة مباشرة بعد إنشائه"
+              }
               options={[
-                { value: "", label: "بدون مجموعة — يُسجَّل لاحقًا" },
+                {
+                  value: "",
+                  label: groups.isLoading
+                    ? "جارٍ تحميل المجموعات…"
+                    : "بدون مجموعة — يُسجَّل لاحقًا",
+                },
                 ...(groups.data?.results ?? []).map((g) => ({
                   value: g.id,
                   label: g.name,

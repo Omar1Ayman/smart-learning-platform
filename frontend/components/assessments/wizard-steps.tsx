@@ -2,9 +2,9 @@
 import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel, questionTypeLabel } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Input } from "@/components/ui/Input";
 import { CappedOptionsHint } from "@/components/ui/Select";
 import {
@@ -62,14 +62,17 @@ export function Step1BasicInfo({ form }: { form: UseFormReturn<WizardBasicInfo> 
 
       <Input
         label="العنوان"
+        required
         placeholder="مثال: امتحان نصف العام — الأحياء"
         error={errors.title?.message}
         {...register("title")}
       />
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-ink-700">نوع الامتحان</label>
+        <label className="text-sm font-medium text-ink-700">نوع الامتحان<span className="text-danger"> *</span></label>
         <select
+          required
+          aria-required="true"
           className="px-3 py-2 text-sm bg-paper-elevated border rounded-lg outline-none border-line focus:border-ink"
           {...register("assessment_type")}
         >
@@ -165,9 +168,7 @@ export function Step2Questions({ assessmentId }: { assessmentId: string }) {
           </p>
           {approvedTotal === 0 && (
             <div className="mt-3">
-              <Link href="/questions">
-                <Button variant="secondary">الذهاب لصفحة الأسئلة ←</Button>
-              </Link>
+              <ButtonLink href="/questions" variant="secondary">الذهاب لصفحة الأسئلة ←</ButtonLink>
             </div>
           )}
         </div>
@@ -485,6 +486,8 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
           <label className="text-sm font-medium text-ink-700">وقت البدء</label>
           <input
             type="datetime-local"
+            lang="ar-EG"
+            dir="rtl"
             className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
             {...register("starts_at")}
           />
@@ -493,6 +496,8 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
           <label className="text-sm font-medium text-ink-700">وقت الانتهاء</label>
           <input
             type="datetime-local"
+            lang="ar-EG"
+            dir="rtl"
             className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
             {...register("ends_at")}
           />
@@ -588,7 +593,7 @@ export function Step5Settings({ form }: { form: UseFormReturn<WizardSettings> })
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-ink-700">عدد المحاولات</label>
+          <label className="text-sm font-medium text-ink-700">عدد المحاولات<span className="text-danger"> *</span></label>
           <input
             type="number"
             min={1}

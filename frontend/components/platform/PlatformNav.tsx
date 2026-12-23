@@ -47,6 +47,7 @@ export function PlatformNav() {
   );
 
   async function handleLogout() {
+    useAuthStore.getState().markIntentionalLogout();
     try {
       await apiClient.post("/auth/logout/");
     } finally {
@@ -65,8 +66,8 @@ export function PlatformNav() {
 
   return (
     <div className="w-full shrink-0 md:w-64">
-      <aside className="sticky top-0 hidden h-screen flex-col border-e border-line bg-paper-elevated md:flex">
-        <div className="border-b border-line px-5 py-5">
+      <aside className="sticky top-0 hidden h-dvh min-h-0 flex-col overflow-hidden border-e border-line bg-paper-elevated md:flex">
+        <div className="shrink-0 border-b border-line px-5 py-5">
           <div className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink text-sm font-bold text-paper">
               م
@@ -78,7 +79,7 @@ export function PlatformNav() {
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2 py-3">
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3 pb-10">
           <p className="mb-1 px-3 text-[10px] font-medium uppercase tracking-wider text-ink-400">
             الإدارة
           </p>

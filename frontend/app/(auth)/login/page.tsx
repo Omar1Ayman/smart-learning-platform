@@ -118,7 +118,9 @@ export default function LoginPage() {
     <main id="main-content" tabIndex={-1} className="flex min-h-screen bg-paper">
 
       {/* ============ LEFT SIDE: Branding Panel (Desktop Only) ============ */}
-      <div className="relative hidden max-h-screen w-1/2 flex-col justify-between gap-6 overflow-y-auto p-8 text-white lg:flex xl:p-12" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${branding.primary_color} 55%, #7c3aed 135%)` }}>
+      {/* No max-h/overflow clipping: panel grows with the page so the
+          preview card is never cut off at the viewport bottom. */}
+      <div className="relative hidden w-1/2 flex-col justify-between gap-5 p-8 text-white lg:flex xl:p-10" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${branding.primary_color} 55%, #7c3aed 135%)` }}>
         {/* Abstract Background Glow */}
         <div className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-white/10 blur-[120px]" />
 
@@ -137,14 +139,15 @@ export default function LoginPage() {
           <h2 className="mb-4 font-display text-3xl font-bold leading-snug xl:text-4xl">
             {branding.copy_texts.auth_login_panel_title}
           </h2>
-          <p className="text-white/80 text-lg leading-relaxed mb-8">
+          <p className="mb-5 text-base leading-relaxed text-white/85 xl:text-lg">
             {branding.copy_texts.auth_login_panel_subtitle}
           </p>
-          <div className="mx-auto mb-6 w-full max-w-[24rem] px-2 xl:max-w-[26rem]">
+          {/* Narrower white card, centred with balanced margins */}
+          <div className="mx-auto mb-5 w-full max-w-[20rem] px-2">
             <ProductMock compact platformName={branding.platform_name} logoUrl={branding.logo_url} primaryColor={branding.primary_color} />
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3 text-sm xl:text-base">
             {[
               "بيانات كل مؤسسة معزولة عن غيرها",
               "دخول الطالب بكود، والمعلم وولي الأمر برقم الجوال",
@@ -158,9 +161,9 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mx-auto mt-4 hidden h-24 w-full max-w-md xl:block" />
+        <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mx-auto mt-2 hidden h-16 w-full max-w-md xl:block" />
         {/* Footer */}
-        <div className="relative z-10 flex items-center gap-2 text-sm text-white/70">
+        <div className="relative z-10 flex items-center gap-2 text-sm text-white/85">
           <ShieldCheck size={16} />
           <span>اتصال عبر HTTPS وصلاحيات بحسب الدور</span>
         </div>

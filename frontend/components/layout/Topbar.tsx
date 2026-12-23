@@ -30,6 +30,7 @@ export function Topbar() {
   const openPalette = useCommandPalette((s) => s.openPalette);
 
   async function handleLogout() {
+    useAuthStore.getState().markIntentionalLogout();
     try {
       await apiClient.post("/auth/logout/");
     } finally {

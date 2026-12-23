@@ -1,3 +1,5 @@
+import { initialsFromName } from "./initials";
+
 /**
  * Identity helpers for the email-optional world.
  *
@@ -50,7 +52,7 @@ export function userInitial(
     user?.phone?.trim() ||
     user?.student_code?.trim() ||
     "";
-  return (source[0] ?? "؟").toUpperCase();
+  return initialsFromName(source).replace("\u200C", "")[0] ?? "؟";
 }
 
 /**

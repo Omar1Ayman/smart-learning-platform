@@ -34,6 +34,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const inputId = id ?? props.name ?? generatedId;
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === "password";
+    const isDateTime =
+      type === "date" || type === "time" || type === "datetime-local" ||
+      type === "month" || type === "week";
     const shouldToggle = showPasswordToggle ?? isPassword;
     const actualType = shouldToggle && showPassword ? "text" : type;
 
@@ -64,6 +67,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                 : undefined
             }
             {...props}
+            {...(isDateTime
+              ? { lang: props.lang ?? "ar-EG", dir: props.dir ?? "rtl" }
+              : {})}
           />
           {shouldToggle && (
             <button

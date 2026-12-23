@@ -2,9 +2,8 @@
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { getAttendanceSession, type ScanCardResponse } from "@/lib/api/attendance";
 import { scanStudentCard } from "@/lib/api/attendance";
@@ -244,9 +243,7 @@ export default function AttendanceKioskPage({
           <p className="mt-2 text-sm text-ink-400">
             افتح الجلسة أولًا قبل تشغيل وضع المسح.
           </p>
-          <Link href={`/attendance/${sessionId}`} className="mt-6 block">
-            <Button>العودة للجلسة</Button>
-          </Link>
+          <ButtonLink href={`/attendance/${sessionId}`} className="mt-6 block">العودة للجلسة</ButtonLink>
         </div>
       </div>
     );

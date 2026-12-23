@@ -2,9 +2,9 @@
 import { roleLabel, statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Input } from "@/components/ui/Input";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { getProfile, updateProfile } from "@/lib/api/profile";
@@ -209,7 +209,7 @@ function StudentContext({ userId }: { userId: string }) {
                 <div className="flex items-center gap-2">
                   {a.is_passed === true && <span className="text-xs font-medium text-success">✓ ناجح</span>}
                   {a.is_passed === false && <span className="text-xs font-medium text-danger">✗ راسب</span>}
-                  <Link href={`/results/${a.attempt_id}`}><Button variant="ghost" className="text-xs">تفاصيل</Button></Link>
+                  <ButtonLink href={`/results/${a.attempt_id}`} variant="ghost" className="text-xs">تفاصيل</ButtonLink>
                 </div>
               </li>
             ))}
@@ -266,7 +266,7 @@ function TeacherContext({ userId }: { userId: string }) {
                   <p className="text-sm font-medium truncate text-ink">{a.title}</p>
                   <p className="mt-0.5 text-xs text-ink-400">{statusLabelAr(a.status)}</p>
                 </div>
-                <Link href={`/assessments/${a.id}/results`}><Button variant="ghost" className="text-xs">النتائج</Button></Link>
+                <ButtonLink href={`/assessments/${a.id}/results`} variant="ghost" className="text-xs">النتائج</ButtonLink>
               </li>
             ))}
           </ul>

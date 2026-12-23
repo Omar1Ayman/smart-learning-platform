@@ -5,6 +5,7 @@ import { Search, X } from "./icons";
 import { PageShell } from "./PageShell";
 import { EmptyStateV3 } from "./EmptyStateV3";
 import { CappedOptionsHint } from "./Select";
+import { formatNumber } from "@/lib/utils/numbers";
 
 // ============================================================================
 // Types
@@ -26,6 +27,8 @@ export interface ListPageFilter {
    *  always have a value (e.g. sort order) so no bogus "كل الترتيب"
    *  option is rendered next to the real choices. */
   allLabel?: string | null;
+  /** e.g. while its options are still loading. */
+  disabled?: boolean;
 }
 
 export interface ListPagePagination {
@@ -202,7 +205,7 @@ const showClearButton =
                           : "bg-paper-elevated text-ink"
                       }`}
                     >
-                      {tab.count > 99 ? "99+" : tab.count}
+                      {tab.count > 99 ? `${formatNumber(99)}+` : formatNumber(tab.count)}
                     </span>
                   )}
                 </button>
@@ -244,9 +247,10 @@ const showClearButton =
               filters.map((filter) => (
                 <span key={filter.key} className="flex min-w-0 flex-1 basis-[calc(50%-0.25rem)] flex-col gap-1 sm:flex-none sm:basis-auto">
                 <select
+                  disabled={filter.disabled}
                   value={filter.value}
                   onChange={(e) => filter.onChange(e.target.value)}
-                  className="w-full min-w-0 max-w-full truncate rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-ink sm:w-auto sm:max-w-[220px]"
+                  className="w-full min-w-0 max-w-full truncate rounded-lg border border-line bg-paper-elevated px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-ink disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:max-w-[220px]"
                   aria-label={filter.label}
                 >
                   {filter.allLabel !== null && (
@@ -266,7 +270,7 @@ const showClearButton =
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="text-xs text-ink-400 transition-colors hover:text-ink"
+                className="shrink-0 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-500 underline-offset-2 transition-colors hover:text-ink hover:underline"
               >
                 مسح الكل
               </button>

@@ -21,10 +21,16 @@ export function StudentPhoto({ heroImageUrl }: { heroImageUrl?: string }) {
 
 /** Dashboard preview alone — full-width section, readable, no clipping. */
 export function DashboardPreview() {
+  // Illustrative preview values only (labelled «معاينة توضيحية» above) —
+  // no customer claims; real numbers come from each school's own data.
   const kpis = [
-    { icon: Users, label: "الطلاب والمعلمون", tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300", bars: [35, 55, 45, 75, 65, 90] },
-    { icon: CalendarCheck2, label: "الحضور والغياب", tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", bars: [50, 70, 60, 85, 75, 95] },
-    { icon: ClipboardCheck, label: "الامتحانات والنتائج", tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-cyan-300", bars: [40, 60, 80, 65, 90, 100] },
+    { icon: Users, label: "الطلاب والمعلمون", tone: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300", value: "١٬٢٤٠ طالبًا", detail: "٨٦ معلمًا في ٤٢ فصلًا" },
+    { icon: CalendarCheck2, label: "الحضور والغياب", tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", value: "٩٤٪ حاضر اليوم", detail: "تسجيل الحضور بـ QR" },
+    { icon: ClipboardCheck, label: "الامتحانات والنتائج", tone: "bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-cyan-300", value: "١٢ امتحانًا هذا الأسبوع", detail: "تصحيح تلقائي ونتيجة فورية" },
+  ];
+  const attendance = [
+    { day: "السبت", pct: 88 }, { day: "الأحد", pct: 94 }, { day: "الاثنين", pct: 92 },
+    { day: "الثلاثاء", pct: 96 }, { day: "الأربعاء", pct: 93 }, { day: "الخميس", pct: 90 },
   ];
   return (
     <div className="relative w-full" role="img" aria-label="معاينة واضحة للوحة تحكم المدرسة">
@@ -44,16 +50,23 @@ export function DashboardPreview() {
               <b className="truncate text-sm text-ink sm:text-lg">مرحبًا بك في لوحة التحكم</b>
               <span className="hidden shrink-0 rounded-full bg-paper-muted px-3 py-1.5 text-xs font-bold text-ink-500 sm:block">بحث في المنصة…</span>
             </div>
+            <p className="mb-2 text-[11px] font-bold text-ink-500 sm:text-sm">نسبة حضور الطلاب اليومية · بيانات توضيحية</p>
             <div className="flex h-24 items-end gap-1.5 sm:h-36 sm:gap-3" aria-hidden="true">
-              {[42, 68, 55, 82, 64, 95, 76, 88, 60, 100].map((h, i) => <span key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: i % 2 ? "#7c3aed" : "#2563eb", opacity: .55 + (i % 5) * .1 }} />)}
+              {attendance.map((d, i) => (
+                <span key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                  <span className="text-[10px] font-extrabold text-ink-600 sm:text-xs">{d.pct.toLocaleString("ar-EG")}٪</span>
+                  <span className="flex w-full flex-1 items-end"><span className="w-full rounded-t-md" style={{ height: `${d.pct}%`, background: i % 2 ? "#7c3aed" : "#2563eb" }} /></span>
+                  <span className="text-[10px] font-bold text-ink-500 sm:text-xs">{d.day}</span>
+                </span>
+              ))}
             </div>
-            <p className="mt-3 text-[11px] font-bold text-ink-500 sm:text-sm">أداء الطلاب · الحضور · الامتحانات</p>
             <div className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-4">
               {kpis.map((c) => (
                 <div key={c.label} className="min-w-0 rounded-2xl border border-line bg-paper-elevated p-3 shadow-sm sm:p-4">
                   <span className={`grid h-9 w-9 place-items-center rounded-xl ${c.tone}`}><c.icon size={18} /></span>
-                  <p className="mt-2 min-h-8 text-[11px] font-extrabold leading-4 text-ink-700 sm:text-sm">{c.label}</p>
-                  <span className="mt-1 flex h-7 items-end gap-1" aria-hidden="true">{c.bars.map((h, i) => <i key={i} className="flex-1 rounded-t bg-current opacity-30" style={{ height: `${h}%` }} />)}</span>
+                  <p className="mt-2 text-[11px] font-extrabold leading-4 text-ink-700 sm:text-sm">{c.label}</p>
+                  <p className="mt-1.5 font-display text-sm font-extrabold leading-5 text-ink sm:text-lg">{c.value}</p>
+                  <p className="mt-0.5 text-[11px] leading-4 text-ink-500 sm:text-xs">{c.detail}</p>
                 </div>
               ))}
             </div>

@@ -2,10 +2,9 @@
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useMutation } from "@tanstack/react-query";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import { markAttendanceWithQr } from "@/lib/api/attendance";
 import type { AttendanceRecord } from "@/types";
@@ -68,9 +67,7 @@ function ScanContent() {
         <p className="mt-3 text-xs text-ink-400">
           جرّب مسح الرمز مرة أخرى، أو اطلب من المعلم تسجيلك يدويًا.
         </p>
-        <Link href="/dashboard" className="mt-6 block">
-          <Button className="w-full">العودة للوحة التحكم</Button>
-        </Link>
+        <ButtonLink href="/dashboard" className="mt-6 block w-full">العودة للوحة التحكم</ButtonLink>
       </div>
     );
   }
@@ -89,9 +86,7 @@ function ScanContent() {
         <div className="mt-6 rounded-lg bg-success/5 px-4 py-3 text-sm text-success">
           يمكنك إغلاق هذه الصفحة والعودة للفصل.
         </div>
-        <Link href="/dashboard" className="mt-6 block">
-          <Button className="w-full">تم</Button>
-        </Link>
+        <ButtonLink href="/dashboard" className="mt-6 block w-full">تم</ButtonLink>
       </div>
     );
   }

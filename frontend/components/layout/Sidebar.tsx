@@ -195,8 +195,8 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col overflow-hidden text-[rgb(var(--c-side-text))]" style={{background:"linear-gradient(180deg,#11184d 0%,#172554 55%,#2e1065 100%)"}}>
-      <div className="px-5 py-5 border-b border-white/10">
+    <aside className="sticky top-0 flex h-full max-h-dvh min-h-0 w-64 shrink-0 flex-col overflow-hidden text-[rgb(var(--c-side-text))]" style={{background:"linear-gradient(180deg,#11184d 0%,#172554 55%,#2e1065 100%)"}}>
+      <div className="shrink-0 px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-3">
           {tenant?.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -219,7 +219,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-8 [scrollbar-gutter:stable]">
+      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-10 [scrollbar-gutter:stable]">
         {groups.map((group, gi) => (
           <div key={gi} className={gi > 0 ? "mt-5" : ""}>
             {group.label && (

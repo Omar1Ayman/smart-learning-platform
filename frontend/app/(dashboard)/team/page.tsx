@@ -10,13 +10,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListPage } from "@/components/ui/ListPage";
 import { SortableTh } from "@/components/ui/SortableTh";
@@ -167,7 +167,7 @@ function MemberAvatar({
   return (
     <div
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-xl bg-gradient-to-br from-ink to-ink-600 font-bold text-white shadow-sm ${dimensions}`}
+      className={`grid shrink-0 place-items-center rounded-xl bg-gradient-to-br from-ink to-ink-600 font-bold text-paper shadow-sm ${dimensions}`}
     >
       {name.trim().charAt(0).toUpperCase() || "؟"}
     </div>
@@ -676,11 +676,9 @@ export default function TeamPage() {
         actions={
           canWrite ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <Link href="/students" className="flex-1 sm:flex-none">
-                <Button variant="secondary" block>
+              <ButtonLink href="/students" variant="secondary" className="flex-1 sm:flex-none">
                   الطلاب ←
-                </Button>
-              </Link>
+                </ButtonLink>
 
               <Button
                 onClick={() => setCreateOpen(true)}

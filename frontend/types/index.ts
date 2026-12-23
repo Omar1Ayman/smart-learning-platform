@@ -193,6 +193,12 @@ export interface AttemptResult {
   passing_score: string | null;
   my_attempts_used: number;
   has_in_progress_attempt: boolean;
+  /** Latest finished attempt (result link + score), null if none. */
+  latest_attempt: {
+    id: string;
+    status: string;
+    percentage: number;
+  } | null;
   force_fullscreen: boolean;
   window: AssessmentWindow;   
 }

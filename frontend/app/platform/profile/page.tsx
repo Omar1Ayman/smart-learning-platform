@@ -77,7 +77,7 @@ export default function PlatformProfilePage() {
 
       <div className="grid gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
         <section className="card flex flex-col items-center p-6 text-center">
-          <div className="mb-4 grid h-20 w-20 place-items-center rounded-full bg-ink text-2xl font-bold text-white">
+          <div className="mb-4 grid h-20 w-20 place-items-center rounded-full bg-ink text-2xl font-bold text-paper">
             {initials.toUpperCase()}
           </div>
           <h2 className="font-bold text-ink">

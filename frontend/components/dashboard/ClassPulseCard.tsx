@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
 import Link from "next/link";
 import { getClassPulse } from "@/lib/api/dashboard";
+import { formatNumber, formatPercent } from "@/lib/utils/numbers";
 
-const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
+const pct = (v: number | null) => (v === null ? "—" : formatPercent(Math.round(v), 0));
 
 /** One row per group the teacher teaches: attendance, exam average, students to watch. */
 export function ClassPulseCard() {
@@ -18,7 +19,7 @@ export function ClassPulseCard() {
       <h2 id="pulse-title" className="font-display text-base font-bold text-ink">
         نبض فصولي
       </h2>
-      <p className="mt-1 text-xs text-ink-400">آخر {data.days} يومًا</p>
+      <p className="mt-1 text-xs text-ink-400">آخر {formatNumber(data.days)} يومًا</p>
       <ul className="mt-3 divide-y divide-line">
         {data.groups.map((g) => (
           <li key={g.group_id} className="py-3">
@@ -28,7 +29,7 @@ export function ClassPulseCard() {
               </Link>
               {g.flagged > 0 && (
                 <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-bold text-warning">
-                  {g.flagged} يحتاج متابعة
+                  {formatNumber(g.flagged)} يحتاج متابعة
                 </span>
               )}
             </div>

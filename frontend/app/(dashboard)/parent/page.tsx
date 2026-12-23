@@ -12,6 +12,7 @@ import { AlertTriangle, Bell, Users } from "lucide-react";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Notification, ParentChildSummary } from "@/types";
 import { userDisplayName, userInitial } from "@/lib/utils/identity";
+import { arabicPlural } from "@/lib/utils/arabicPlural";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 export default function ParentHomePage() {
@@ -34,12 +35,11 @@ export default function ParentHomePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <RoleOnboarding />
       <PageShell
         title={`${branding.copy_texts.dashboard_greeting}${parentName ? `، ${parentName}` : ""}`}
         description={
           children.length > 0
-            ? `${children.length} ${children.length === 1 ? "ابن/ابنة" : "أبناء"} · المؤشرات إجمالية من السجلات المتاحة`
+            ? `${arabicPlural(children.length, { zero: "لا أبناء", one: "ابن/ابنة", two: "ابنان/ابنتان", few: "أبناء", many: "ابنًا/ابنةً" })} · المؤشرات إجمالية من السجلات المتاحة`
             : branding.copy_texts.dashboard_parent_subtitle
         }
         isLoading={childrenQ.isLoading}
@@ -59,6 +59,7 @@ export default function ParentHomePage() {
         </div>
       </PageShell>
 
+      <RoleOnboarding />
       <WeeklyDigestCard />
 
       {/* Recent notifications */}
@@ -104,7 +105,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
       className="card flex min-w-0 flex-col gap-4 p-5 transition-shadow hover:shadow-card-hover sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-white">
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-paper">
           {userInitial(child)}
         </span>
         <div className="min-w-0 flex-1">

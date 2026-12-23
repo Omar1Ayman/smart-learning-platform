@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { QuickStartSessionModal } from "@/components/attendance/QuickStartSessionModal";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageShell } from "@/components/ui/PageShell";
 import {
   SESSION_STATUS_LABEL,
@@ -134,19 +135,15 @@ export default function AttendancePage() {
         actions={
           canWrite ? (
             <>
-              <Link href="/attendance/scanner-setup">
-                <Button variant="ghost" className="text-xs">
+              <ButtonLink href="/attendance/scanner-setup" variant="ghost" className="text-xs">
                   اختبار الماسح
-                </Button>
-              </Link>
+                </ButtonLink>
               <Button
                 onClick={() => setQuickStartOpen(true)}
               >
                 بدء حصة الآن
               </Button>
-              <Link href="/attendance/new">
-                <Button variant="secondary">+ جلسة مجدولة</Button>
-              </Link>
+              <ButtonLink href="/attendance/new" variant="secondary">+ جلسة مجدولة</ButtonLink>
             </>
           ) : undefined
         }

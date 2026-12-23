@@ -7,19 +7,21 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { QuickCreateModal } from "@/components/common/QuickCreateModal";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListPage } from "@/components/ui/ListPage";
 import { SortableTh } from "@/components/ui/SortableTh";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ViewToggle } from "@/components/ui/ViewToggle";
-import { Upload } from "@/components/ui/icons";
+import { Upload, User } from "@/components/ui/icons";
+import { initialsFromName } from "@/lib/utils/initials";
+import { arabicPlural } from "@/lib/utils/arabicPlural";
 import { InvitationLinkModal } from "@/components/users/InvitationPanel";
 import { UserEditForm } from "@/components/users/UserEditForm";
 import { UserForm } from "@/components/users/UserForm";
@@ -109,12 +111,13 @@ function MetricCard({ label, value, description, icon, accent }: MetricCardProps
 
 function MemberAvatar({ name, size = "normal" }: { name: string; size?: "normal" | "large" }) {
   const dimensions = size === "large" ? "h-12 w-12 text-base" : "h-10 w-10 text-sm";
+  const initials = initialsFromName(name);
   return (
     <div
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-xl bg-gradient-to-br from-ink to-ink-600 font-bold text-white shadow-sm ${dimensions}`}
+      className={`grid shrink-0 place-items-center rounded-xl bg-gradient-to-br from-ink to-ink-600 font-bold text-paper shadow-sm ${dimensions}`}
     >
-      {name.trim().charAt(0).toUpperCase() || "؟"}
+      {initials || <User className="h-5 w-5" />}
     </div>
   );
 }
@@ -214,7 +217,7 @@ export default function StudentsPage() {
 
   // --- Grades & Groups ---
   const { data: grades } = useQuery({ queryKey: ["grades"], queryFn: () => listGrades({ page_size: 200 }), enabled: canViewRoster });
-  const { data: groups } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: canViewRoster });
+  const { data: groups, isLoading: groupsLoading, isError: groupsError } = useQuery({ queryKey: ["groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: canViewRoster });
 
   const filteredGroups = useMemo(() => {
     if (!groups?.results) return [];
@@ -402,8 +405,8 @@ export default function StudentsPage() {
     ? "جارٍ تحميل بيانات الطلاب..."
     : totalCount > 0
       ? hasActiveFilter
-        ? `${formatNumber(totalCount)} نتيجة مطابقة`
-        : `${formatNumber(totalCount)} طالب مسجل`
+        ? `${arabicPlural(totalCount, { zero: "لا نتائج", one: "نتيجة مطابقة", two: "نتيجتان مطابقتان", few: "نتائج مطابقة", many: "نتيجة مطابقة" })}`
+        : `${arabicPlural(totalCount, { zero: "لا طلاب", one: "طالب مسجل", two: "طالبان مسجلان", few: "طلاب مسجلون", many: "طالبًا مسجلًا" })}`
       : "إدارة الطلاب وبياناتهم الأكاديمية وأولياء أمورهم";
 
   if (!canViewRoster) {
@@ -439,11 +442,9 @@ export default function StudentsPage() {
         actions={
           canWrite ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <Link href="/settings/data" className="flex-1 sm:flex-none">
-                <Button variant="secondary" block>
+              <ButtonLink href="/settings/data" variant="secondary" className="flex-1 sm:flex-none">
                   <Upload size={14} className="me-1.5" /> استيراد
-                </Button>
-              </Link>
+                </ButtonLink>
               <Button onClick={() => setCreateOpen(true)} block className="flex-1 sm:flex-none">
                 <span className="me-1.5 text-lg leading-none">+</span> إضافة طالب
               </Button>
@@ -466,6 +467,13 @@ export default function StudentsPage() {
             key: "group",
             label: "المجموعة",
             value: groupFilter,
+            // Never present a still-loading/failed fetch as "no groups".
+            disabled: groupsLoading || groupsError,
+            allLabel: groupsLoading
+              ? "جارٍ تحميل المجموعات…"
+              : groupsError
+                ? "تعذّر تحميل المجموعات"
+                : undefined,
             options: filteredGroups.map((g) => ({ value: g.id, label: g.name })),
             onChange: (v) => { setGroupFilter(v); setPage("1"); },
           },
@@ -529,7 +537,7 @@ export default function StudentsPage() {
               </span>
             )}
             <span className="rounded-lg bg-ink-50 px-3 py-1.5 text-xs font-semibold text-ink-600 dark:bg-white/5 dark:text-ink-300">
-              {formatNumber(totalCount)} طالب
+              {arabicPlural(totalCount, { zero: "لا طلاب", one: "طالب", two: "طالبان", few: "طلاب", many: "طالبًا" })}
             </span>
             <ViewToggle value={viewMode} onChange={setViewMode} />
           </div>

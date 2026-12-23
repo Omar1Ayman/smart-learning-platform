@@ -2,11 +2,11 @@
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { use, useState } from "react";
 import { BulkGradingModal } from "@/components/exam/BulkGradingModal";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Download, Search } from "@/components/ui/icons";
 import { ErrorState, Spinner } from "@/components/ui/States";
@@ -151,11 +151,9 @@ export default function AssessmentResultsPage({
             <Download size={14} />
             {exportMutation.isPending ? "..." : "تصدير Excel"}
           </Button>
-          <Link href="/assessments">
-            <Button variant="ghost" className="text-sm">
+          <ButtonLink href="/assessments" variant="ghost" className="text-sm">
               → رجوع
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
       </div>
 
