@@ -5,7 +5,6 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { ArrowLeft, CreditCard, GraduationCap, Users } from "lucide-react";
 import { WhiteLabelEditor } from "@/components/platform/WhiteLabelEditor";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
-import { HashScroll } from "@/components/layout/HashScroll";
 
 const PLATFORM_CONTROLS = [
   {
@@ -33,7 +32,6 @@ export default function PlatformSettingsPage() {
   const { branding } = usePlatformBranding();
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8">
-      <HashScroll />
       <header>
         <h1 className="font-display text-2xl font-bold text-ink">
           {branding.copy_texts.platform_settings_title}

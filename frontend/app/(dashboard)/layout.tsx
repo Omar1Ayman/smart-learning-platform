@@ -7,6 +7,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { YearReadOnlyBanner } from "@/components/layout/YearReadOnlyBanner";
 import { TwoFactorEnforcementBanner } from "@/components/layout/TwoFactorEnforcementBanner";
 import { SubscriptionGate } from "@/components/layout/SubscriptionGate";
+import { HashScroll } from "@/components/layout/HashScroll";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
@@ -20,7 +21,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <MobileSidebarToggle />
             <Topbar />
             <main id="main-content" tabIndex={-1} className="school-ruled min-w-0 flex-1 overflow-x-clip p-4 pb-24 sm:p-6 md:pb-6">
-              <TwoFactorEnforcementBanner href="/settings/security#security" />
+              <HashScroll />
+              <TwoFactorEnforcementBanner href="/settings/security" />
               <YearReadOnlyBanner />
               {children}
             </main>
