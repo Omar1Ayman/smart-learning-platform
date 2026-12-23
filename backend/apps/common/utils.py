@@ -91,3 +91,32 @@ def arabic_datetime(value) -> str:
         f"{str(local.year).translate(_ARABIC_DIGITS)}، {arabic_number(hour12)}:"
         f"{f'{local.minute:02d}'.translate(_ARABIC_DIGITS)} {period}"
     )
+
+_CURRENCY_LABELS = {
+    "EGP": "ج.م.", "SAR": "ر.س.", "USD": "دولار", "EUR": "يورو",
+    "GBP": "جنيه إسترليني", "AED": "د.إ.", "KWD": "د.ك.", "QAR": "ر.ق.",
+    "BHD": "د.ب.", "OMR": "ر.ع.", "JOD": "د.أ.",
+}
+
+
+def arabic_money(value, currency) -> str:
+    """Decimal('4500') + 'EGP' -> «٤٬٥٠٠ ج.م.» (bidi-isolated).
+
+    Backend-generated text (notifications, reminders, validation errors)
+    must read like the frontend's formatMoney: Arabic-Indic digits and an
+    Arabic currency label, never «4500.00 EGP». Unknown codes fall back
+    to the code itself.
+    """
+    code = str(currency or "").strip().upper()
+    label = _CURRENCY_LABELS.get(code, code)
+    text = f"{arabic_number(value)} {label}".strip()
+    return f"\u2066{text}\u2069"
+
+def arabic_date(value) -> str:
+    """date -> «٢٤ ديسمبر ٢٠٢٦» (no fake midnight time)."""
+    if value is None:
+        return ""
+    return (
+        f"{arabic_number(value.day)} {_ARABIC_MONTHS[value.month - 1]} "
+        f"{str(value.year).translate(_ARABIC_DIGITS)}"
+    )

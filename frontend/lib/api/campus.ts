@@ -88,7 +88,9 @@ export interface FeeRow {
   paid: string;
   remaining: string;
   due_date: string;
-  status: "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE";
+  status: "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE" | "CANCELLED";
+  cancelled_at?: string | null;
+  cancel_reason?: string;
   currency: string;
 }
 export interface FeeSummary {
@@ -98,6 +100,8 @@ export interface FeeSummary {
   collected: string;
   outstanding: string;
   collection_rate: number | null;
+  cancelled_count?: number;
+  cancelled_amount?: string;
   by_status: Record<string, number>;
   top_overdue: FeeRow[];
   currency: string;
@@ -125,6 +129,11 @@ export const createCharge = async (i: {
 }) => (await apiClient.post("/fees/charges/", i)).data;
 export const recordPayment = async (id: string, amount: string, method: string) =>
   (await apiClient.post(`/fees/charges/${id}/payments/`, { amount, method })).data;
+export const cancelCharge = async (
+  id: string, reason: string, confirmPaidVoid = false,
+) => (await apiClient.post<FeeRow>(`/fees/charges/${id}/cancel/`, {
+  reason, confirm_paid_void: confirmPaidVoid,
+})).data;
 
 export interface ReminderDrafts {
   drafts: { parent_id: string; parent: string; total: string; currency?: string; message: string }[];

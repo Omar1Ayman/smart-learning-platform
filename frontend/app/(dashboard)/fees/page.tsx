@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PageShell } from "@/components/ui/PageShell";
 import {
-  apiMessage, createCharge, feeSummary, listCharges, myFees, recordPayment, reminderDrafts, type FeeRow,
+  apiMessage, cancelCharge, createCharge, feeSummary, listCharges, myFees, recordPayment, reminderDrafts, type FeeRow,
 } from "@/lib/api/campus";
 import { listGroups } from "@/lib/api/groups";
 import { createInstallments, getInvoice } from "@/lib/api/phase2";
@@ -27,6 +27,7 @@ const LABEL: Record<string, [string, string]> = {
   PARTIAL: ["مدفوع جزئيًا", "bg-info/10 text-info"],
   UNPAID: ["غير مدفوع", "bg-ink-50 text-ink-700"],
   OVERDUE: ["متأخر", "bg-danger/10 text-danger"],
+  CANCELLED: ["ملغاة", "bg-ink-100 text-ink-500 line-through"],
 };
 
 // Every amount carries the institution currency from the API
@@ -108,6 +109,41 @@ export default function FeesPage() {
     onSuccess: () => { setErr(""); toastSuccess("سُجّلت الدفعة"); setPay({}); refresh(); },
     onError: (e) => { setErr(apiMessage(e, "تعذّر تسجيل الدفعة")); toastError(e, "تعذّر تسجيل الدفعة"); },
   });
+  const [cancelTarget, setCancelTarget] = useState<FeeRow | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [confirmPaidVoid, setConfirmPaidVoid] = useState(false);
+  const cancelM = useMutation({
+    mutationFn: () => cancelCharge(cancelTarget!.id, cancelReason.trim(), confirmPaidVoid),
+    onSuccess: () => {
+      setErr(""); toastSuccess("أُلغيت الفاتورة");
+      setCancelTarget(null); setCancelReason(""); setConfirmPaidVoid(false);
+      refresh(); qc.invalidateQueries({ queryKey: ["invoice"] });
+    },
+    onError: (e) => { setErr(apiMessage(e, "تعذّر إلغاء الفاتورة")); toastError(e, "تعذّر إلغاء الفاتورة"); },
+  });
+  // App-level Arabic validation: native browser messages (Latin digits,
+  // browser language) must never be the first feedback on money fields.
+  const validateCharge = (): string => {
+    const amount = Number(f.amount);
+    if (!f.amount || Number.isNaN(amount) || amount <= 0)
+      return `المبلغ يجب أن يكون أكبر من ${formatNumber(0)}.`;
+    const discount = f.discount_amount ? Number(f.discount_amount) : 0;
+    if (Number.isNaN(discount) || discount < 0)
+      return `الخصم لا يمكن أن يكون أقل من ${formatNumber(0)}.`;
+    if (discount > amount) return "الخصم أكبر من مبلغ الرسوم.";
+    if (discount > 0 && !f.discount_reason.trim()) return "اذكر سبب الخصم.";
+    return "";
+  };
+  const submitPayment = (r: FeeRow) => {
+    const amount = Number(pay[r.id]);
+    if (!pay[r.id] || Number.isNaN(amount) || amount <= 0) {
+      setErr(`مبلغ الدفعة يجب أن يكون أكبر من ${formatNumber(0)}.`); return;
+    }
+    if (amount > Number(r.remaining)) {
+      setErr(`المبلغ أكبر من المتبقي (${money(r.remaining, r.currency)}).`); return;
+    }
+    setErr(""); payM.mutate(r);
+  };
 
   const pageRows = useMemo(() => rows.data?.results ?? [], [rows.data]);
   const totalRows = rows.data?.count ?? 0;
@@ -142,10 +178,22 @@ export default function FeesPage() {
           ))}
         </div>
       )}
+      {sum.data && (sum.data.cancelled_count ?? 0) > 0 && (
+        <p className="mb-3 text-xs text-ink-500">
+          فواتير ملغاة (لا تدخل في الإجماليات): {formatNumber(sum.data.cancelled_count ?? 0)}
+          {" · "}{money(sum.data.cancelled_amount ?? "0", sum.data.currency)}
+        </p>
+      )}
       {!readOnly && (
         <form
+          noValidate
           className="mb-4 grid gap-3 rounded-xl border border-line bg-paper-elevated p-4 sm:grid-cols-2 lg:grid-cols-6"
-          onSubmit={(e) => { e.preventDefault(); add.mutate(); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const problem = validateCharge();
+            if (problem) { setErr(problem); return; }
+            setErr(""); add.mutate();
+          }}
         >
             <FormHint className="sm:col-span-full">{branding.copy_texts.fees_create_hint}</FormHint>
           <Input label="البند" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
@@ -199,7 +247,8 @@ export default function FeesPage() {
       {err && <p className="mb-2 text-sm text-danger" role="alert">{err}</p>}
       {(
         <div className="mb-2 flex flex-wrap gap-2">
-          {[["", "الكل"], ["OVERDUE", "متأخر"], ["PARTIAL", "جزئي"], ["UNPAID", "غير مدفوع"], ["PAID", "مدفوع"]].map(([v, l]) => (
+          {[["", "الكل"], ["OVERDUE", "متأخر"], ["PARTIAL", "جزئي"], ["UNPAID", "غير مدفوع"], ["PAID", "مدفوع"],
+            ...(!readOnly ? [["CANCELLED", "ملغاة"]] : [])].map(([v, l]) => (
             <Button key={v} size="sm" variant={filter === v ? "primary" : "secondary"} onClick={() => { setFilter(v); setPage(1); }}>{l}</Button>
           ))}
         </div>
@@ -241,8 +290,17 @@ export default function FeesPage() {
                   onChange={(e) => setPayMethod({ ...payMethod, [r.id]: e.target.value })}>
                   {Object.entries(METHOD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
-                <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => payM.mutate(r)}>تسجيل الدفعة</Button>
+                <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => submitPayment(r)}>تسجيل الدفعة</Button>
               </div>
+            )}
+            {!readOnly && r.status !== "CANCELLED" && (
+              <Button size="sm" variant="ghost" className="mt-2 text-danger"
+                onClick={() => { setCancelTarget(r); setCancelReason(""); setConfirmPaidVoid(false); }}>
+                إلغاء الفاتورة
+              </Button>
+            )}
+            {r.status === "CANCELLED" && r.cancel_reason && (
+              <p className="mt-2 text-xs text-ink-500">سبب الإلغاء: {r.cancel_reason}</p>
             )}
           </li>
         ))}
@@ -276,7 +334,15 @@ export default function FeesPage() {
                 <td className="p-2">{formatDate(r.due_date)}</td><td className="p-2"><Badge s={r.status} /></td>
                 {!readOnly && (
                   <td className="p-2">
-                    {r.status !== "PAID" && (
+                    {r.status === "CANCELLED" ? (
+                      <span className="text-xs text-ink-500">{r.cancel_reason || "ملغاة"}</span>
+                    ) : (
+                      <Button size="sm" variant="ghost" className="text-danger"
+                        onClick={() => { setCancelTarget(r); setCancelReason(""); setConfirmPaidVoid(false); }}>
+                        إلغاء
+                      </Button>
+                    )}
+                    {r.status !== "PAID" && r.status !== "CANCELLED" && (
                       <div className="flex flex-wrap gap-1">
                         <input aria-label="مبلغ الدفعة" placeholder="المبلغ" className="w-24 rounded border border-line bg-transparent p-1" type="number" min="0.01" step="0.01"
                           value={pay[r.id] ?? ""} onChange={(e) => setPay({ ...pay, [r.id]: e.target.value })} />
@@ -285,7 +351,7 @@ export default function FeesPage() {
                           onChange={(e) => setPayMethod({ ...payMethod, [r.id]: e.target.value })}>
                           {Object.entries(METHOD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                         </select>
-                        <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => payM.mutate(r)}>تسجيل</Button>
+                        <Button size="sm" disabled={!pay[r.id] || payM.isPending} onClick={() => submitPayment(r)}>تسجيل</Button>
                       </div>
                     )}
                   </td>
@@ -367,13 +433,22 @@ export default function FeesPage() {
                     </div>
                   ))}
                 </dl>
+                {invoice.data.status === "CANCELLED" && (
+                  <p className="mt-3 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm">
+                    هذه الفاتورة ملغاة ولا تستحق السداد.
+                    {invoice.data.cancel_reason ? ` سبب الإلغاء: ${invoice.data.cancel_reason}` : ""}
+                    {invoice.data.payments.length > 0
+                      ? " الدفعات المسجلة عليها محفوظة في السجل لترتيب الرد أو احتسابها رصيدًا."
+                      : ""}
+                  </p>
+                )}
                 {invoice.data.discount_reason && (
                   <p className="mt-2 text-sm">سبب الخصم: {invoice.data.discount_reason}</p>
                 )}
                 {invoice.data.note && <p className="mt-2 text-sm">ملحوظة: {invoice.data.note}</p>}
 
                 {readOnly && (
-                  Number(invoice.data.remaining) > 0 ? (
+                  invoice.data.status === "CANCELLED" ? null : Number(invoice.data.remaining) > 0 ? (
                     <div className="invoice-no-print mt-4 rounded-xl border border-accent/50 bg-accent/10 p-3 text-sm">
                       <b>طريقة السداد:</b> {branding.copy_texts.fees_payment_hint}
                       <span className="mt-1 block">المبلغ المتبقي: <b>{money(invoice.data.remaining, invoice.data.currency)}</b> · رقم الفاتورة: <b dir="ltr">{invoice.data.invoice_number}</b></span>
@@ -426,7 +501,7 @@ export default function FeesPage() {
                     </ul>
                   </div>
                 ) : null}
-                {!readOnly && Number(invoice.data.paid) === 0 && (
+                {!readOnly && invoice.data.status !== "CANCELLED" && Number(invoice.data.paid) === 0 && (
                   <div className="invoice-no-print mt-4 flex flex-wrap items-end gap-2">
                     <Input label="عدد الأقساط" type="number" min="2" max="24" value={inst.count}
                       onChange={(e) => setInst({ ...inst, count: e.target.value })} />
@@ -442,6 +517,48 @@ export default function FeesPage() {
                 )}
               </>
             )}
+          </section>
+        </div>
+      )}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="إلغاء فاتورة">
+          <button aria-label="إغلاق" className="absolute inset-0 h-full w-full bg-ink/50"
+            onClick={() => setCancelTarget(null)} />
+          <section className="relative w-full max-w-md rounded-2xl bg-paper-elevated p-5 shadow-xl">
+            <h2 className="font-bold">إلغاء فاتورة {cancelTarget.invoice_number}</h2>
+            <p className="mt-2 text-sm leading-7 text-ink-600">
+              {cancelTarget.student} · {cancelTarget.title} · المستحق{" "}
+              {money(cancelTarget.net_amount ?? cancelTarget.amount, cancelTarget.currency)}
+              {" · "}المدفوع {money(cancelTarget.paid, cancelTarget.currency)}.
+              الإلغاء لا يحذف الفاتورة ولا دفعاتها من السجل، لكنها تخرج من
+              المبالغ المستحقة ولا تظهر لولي الأمر.
+            </p>
+            {Number(cancelTarget.paid) > 0 && (
+              <label className="mt-3 flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm leading-7">
+                <input type="checkbox" className="mt-1.5" checked={confirmPaidVoid}
+                  onChange={(e) => setConfirmPaidVoid(e.target.checked)} />
+                <span>
+                  تنبيه: على هذه الفاتورة دفعات مسجلة بمبلغ{" "}
+                  {money(cancelTarget.paid, cancelTarget.currency)}. إلغاؤها يعني
+                  ردّ المبلغ لولي الأمر أو احتسابه رصيدًا للطالب خارج النظام،
+                  وأؤكد أنني سأرتب ذلك.
+                </span>
+              </label>
+            )}
+            <div className="mt-3">
+              <Input label="سبب الإلغاء" required value={cancelReason}
+                placeholder="مثال: أُنشئت بالخطأ / بند مكرر"
+                onChange={(e) => setCancelReason(e.target.value)} />
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button variant="danger" disabled={
+                cancelM.isPending || cancelReason.trim().length < 3
+                || (Number(cancelTarget.paid) > 0 && !confirmPaidVoid)
+              } onClick={() => cancelM.mutate()}>
+                تأكيد إلغاء الفاتورة
+              </Button>
+              <Button variant="secondary" onClick={() => setCancelTarget(null)}>تراجع</Button>
+            </div>
           </section>
         </div>
       )}

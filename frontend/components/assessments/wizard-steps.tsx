@@ -523,6 +523,9 @@ export function Step4Schedule({ form }: { form: UseFormReturn<WizardSchedule> })
             className="px-3 py-2 text-sm border rounded-lg outline-none border-line focus:border-ink"
             {...register("starts_at")}
           />
+          {errors.starts_at && (
+            <p className="text-xs text-danger">{errors.starts_at.message}</p>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium text-ink-700">وقت الانتهاء</label>

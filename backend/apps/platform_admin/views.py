@@ -641,7 +641,32 @@ class PlatformDemoRequestViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
     queryset = DemoRequest.objects.all()
     serializer_class = DemoRequestAdminSerializer
-    http_method_names = ["get", "post"]
+    http_method_names = ["get", "post", "delete"]
+
+    def destroy(self, request, pk=None):
+        """Archive a DECLINED lead: hidden from lists, row kept for audit.
+        Open/converted leads can never be archived away."""
+        demo = self.get_object()
+        if demo.status == DemoRequest.Status.ARCHIVED:
+            return Response(
+                {"error": {"status": 400, "detail": "هذا الطلب مؤرشف بالفعل."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if demo.status != DemoRequest.Status.DECLINED:
+            return Response(
+                {"error": {"status": 400,
+                           "detail": "لا يمكن أرشفة إلا طلب مرفوض ومغلق."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        demo.status = DemoRequest.Status.ARCHIVED
+        demo.reviewed_by = request.user
+        demo.reviewed_at = timezone.now()
+        demo.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+        log_action(
+            actor=request.user, action="platform.demo_request_archived",
+            obj=demo, metadata={"from": "DECLINED", "school_name": demo.school_name},
+        )
+        return Response(DemoRequestAdminSerializer(demo).data)
 
     def get_queryset(self):
         qs = (
@@ -652,6 +677,8 @@ class PlatformDemoRequestViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
         status_filter = self.request.query_params.get("status")
         if status_filter:
             qs = qs.filter(status=status_filter)
+        elif self.action == "list":
+            qs = qs.exclude(status=DemoRequest.Status.ARCHIVED)
         search = self.request.query_params.get("search")
         if search:
             qs = qs.filter(
@@ -782,6 +809,16 @@ class PublicDemoRequestView(APIView):
 class PlatformBrandingView(APIView):
     """GET public / PATCH platform-owner-only white-label settings."""
 
+    def get_authenticators(self):
+        # Public GET must never fail because a visitor's browser still
+        # holds an expired token: with default JWT auth, DRF rejects an
+        # invalid Authorization header with 401 before AllowAny runs,
+        # and the homepage silently fell back to default texts — saved
+        # white-label changes then never appeared publicly.
+        if self.request.method in ("GET", "HEAD", "OPTIONS"):
+            return []
+        return super().get_authenticators()
+
     def get_permissions(self):
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
             return [AllowAny()]
@@ -794,7 +831,11 @@ class PlatformBrandingView(APIView):
         data = {f: getattr(b, f) for f in fields}
         from .copy_texts import DEFAULT_COPY_TEXTS
         data["copy_texts"] = {**DEFAULT_COPY_TEXTS, **(b.copy_texts or {})}
-        return Response(data)
+        response = Response(data)
+        # White-label edits must reflect on the public homepage at once;
+        # no browser/CDN copy of this payload may outlive a save.
+        response["Cache-Control"] = "no-store"
+        return response
 
     def patch(self, request):
         from .models import PlatformBranding
@@ -934,16 +975,25 @@ class PlatformEmailSettingsView(APIView):
                 "نجح إعداد بريد المنصة. هذه رسالة اختبار من لوحة تحكم صاحب المنصة.",
                 [recipient],
             )
-        except Exception:
-            return Response(
-                {
-                    "detail": (
-                        "فشل الإرسال. راجع خادم SMTP وكلمة مرور التطبيق "
-                        "وإعدادات الأمان."
-                    )
-                },
-                status=502,
-            )
+        except Exception as exc:
+            import smtplib
+
+            if isinstance(exc, smtplib.SMTPAuthenticationError):
+                detail = (
+                    "رفض خادم البريد تسجيل الدخول: راجع اسم مستخدم SMTP "
+                    "وكلمة مرور التطبيق (App Password) ثم احفظ وحاول مجددًا."
+                )
+            elif isinstance(exc, (smtplib.SMTPException, OSError)):
+                detail = (
+                    "تعذّر الاتصال بخادم SMTP: راجع اسم الخادم والمنفذ "
+                    "وإعداد TLS ثم احفظ وحاول مجددًا."
+                )
+            else:
+                detail = (
+                    "فشل الإرسال. راجع خادم SMTP وكلمة مرور التطبيق "
+                    "وإعدادات الأمان."
+                )
+            return Response({"detail": detail}, status=502)
         if sent != 1:
             return Response({"detail": "لم يتم إرسال رسالة الاختبار."}, status=502)
         log_action(

@@ -31,7 +31,7 @@ const PLATFORM_CONTROLS = [
 export default function PlatformSettingsPage() {
   const { branding } = usePlatformBranding();
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8">
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8">
       <header>
         <h1 className="font-display text-2xl font-bold text-ink">
           {branding.copy_texts.platform_settings_title}
@@ -41,7 +41,7 @@ export default function PlatformSettingsPage() {
         </p>
       </header>
 
-      <section className="grid gap-3 md:grid-cols-3">
+      <section className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
         {PLATFORM_CONTROLS.map((control) => (
           <Link
             key={control.href}

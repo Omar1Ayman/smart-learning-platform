@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { PageShell } from "@/components/ui/PageShell";
 import { apiMessage } from "@/lib/api/campus";
 import {
+  archiveAdmission,
   convertAdmission,
   listAdmissions,
   updateAdmission,
@@ -27,23 +28,54 @@ const STATUS: Record<string, string> = {
   ACCEPTED: "مقبول",
   REJECTED: "مرفوض",
   WAITLIST: "قائمة انتظار",
+  ARCHIVED: "مؤرشف",
 };
 const PAGE_SIZE = 20;
 
 function AdmissionCard({
   admission,
-  onStatus,
   onConvert,
   busy,
 }: {
   admission: AdmissionRow;
-  onStatus: (status: string) => void;
   onConvert: () => void;
   busy: boolean;
 }) {
   const qc = useQueryClient();
   const [notes, setNotes] = useState(admission.admin_notes ?? "");
   const [error, setError] = useState("");
+  // Optimistic status: the select shows the chosen value immediately and
+  // stays disabled while saving, so a slow response can never bounce it
+  // back to the old status and invite a second, wrong selection.
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const statusM = useMutation({
+    mutationFn: (status: string) => updateAdmission(admission.id, { status }),
+    onSuccess: () => {
+      setError("");
+      toastSuccess("حُدّثت حالة الطلب");
+      qc.invalidateQueries({ queryKey: ["admissions"] });
+    },
+    onError: (e) => {
+      setPendingStatus(null);
+      setError(apiMessage(e, "تعذّر تحديث الحالة."));
+      toastError(e, "تعذّر تحديث الحالة.");
+    },
+    onSettled: () => {
+      // Keep the optimistic value until the refetch lands with the
+      // server value; clearing here would flash the old status.
+      setTimeout(() => setPendingStatus(null), 600);
+    },
+  });
+  const archiveM = useMutation({
+    mutationFn: () => archiveAdmission(admission.id),
+    onSuccess: () => {
+      setError("");
+      toastSuccess("أُرشف الطلب");
+      qc.invalidateQueries({ queryKey: ["admissions"] });
+    },
+    onError: (e) => { setError(apiMessage(e, "تعذّر أرشفة الطلب.")); toastError(e, "تعذّر أرشفة الطلب."); },
+  });
+  const shownStatus = pendingStatus ?? admission.status;
   const saveNotes = useMutation({
     mutationFn: () => updateAdmission(admission.id, { admin_notes: notes }),
     onSuccess: () => {
@@ -81,18 +113,41 @@ function AdmissionCard({
             </p>
           )}
           <p className="mt-2">
-            الحالة: <b>{statusLabelAr(admission.status)}</b>
+            الحالة: <b>{statusLabelAr(shownStatus)}</b>
             {converted ? " · حُوّل إلى سجل طالب" : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <Select
             label="حالة الطلب"
-            value={admission.status}
-            disabled={busy || converted}
-            onChange={(e) => onStatus(e.target.value)}
-            options={Object.entries(STATUS).map(([value, label]) => ({ value, label }))}
+            value={shownStatus}
+            disabled={busy || converted || statusM.isPending || admission.status === "ARCHIVED"}
+            onChange={(e) => {
+              setPendingStatus(e.target.value);
+              statusM.mutate(e.target.value);
+            }}
+            options={Object.entries(STATUS)
+              .filter(([value]) => value !== "ARCHIVED")
+              .map(([value, label]) => ({ value, label }))}
           />
+          {statusM.isPending && (
+            <span className="pb-2 text-xs text-ink-500">جارٍ حفظ الحالة…</span>
+          )}
+          {admission.status === "REJECTED" && !converted && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-danger"
+              disabled={busy || archiveM.isPending}
+              onClick={() => {
+                if (window.confirm(
+                  `أرشفة طلب ${admission.student_name} المرفوض؟ سيختفي من القائمة ومن متابعة ولي الأمر، ويبقى محفوظًا في السجل.`,
+                )) archiveM.mutate();
+              }}
+            >
+              أرشفة الطلب
+            </Button>
+          )}
           {admission.status === "ACCEPTED" && !converted && (
             <Button
               size="sm"
@@ -155,12 +210,6 @@ export default function AdmissionsPage() {
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["admissions"] });
   const onErr = (e: unknown) => { setErr(apiMessage(e, "حدث خطأ.")); toastError(e, "حدث خطأ."); };
-  const setStatus = useMutation({
-    mutationFn: (v: { id: string; status: string }) =>
-      updateAdmission(v.id, { status: v.status }),
-    onSuccess: () => { setErr(""); refresh(); },
-    onError: onErr,
-  });
   const convert = useMutation({
     mutationFn: (id: string) => convertAdmission(id),
     onSuccess: (d) => {
@@ -251,8 +300,7 @@ export default function AdmissionsPage() {
           <AdmissionCard
             key={`${a.id}:${a.admin_notes ?? ""}`}
             admission={a}
-            busy={setStatus.isPending || convert.isPending}
-            onStatus={(status) => setStatus.mutate({ id: a.id, status })}
+            busy={convert.isPending}
             onConvert={() => convert.mutate(a.id)}
           />
         ))}

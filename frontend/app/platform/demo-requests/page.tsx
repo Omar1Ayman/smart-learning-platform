@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import {
+  archiveDemoRequest,
   demoStatusLabel,
   listDemoRequests,
   updateDemoRequestStatus,
@@ -23,6 +24,7 @@ const FILTERS: { key: "ALL" | DemoRequestStatus; label: string }[] = [
   { key: "CONTACTED", label: "تم التواصل" },
   { key: "CONVERTED", label: "تم التحويل" },
   { key: "DECLINED", label: "مرفوضة" },
+  { key: "ARCHIVED", label: "مؤرشفة" },
   { key: "ALL", label: "الكل" },
 ];
 
@@ -77,6 +79,16 @@ export default function DemoRequestsPage() {
       toastSuccess("تم تحديث حالة الطلب");
     },
     onError: (err) => toastError(err, "تعذّر تحديث الطلب."),
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: (id: string) => archiveDemoRequest(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["platform-demo-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["platform-metrics"] });
+      toastSuccess("أُرشف الطلب");
+    },
+    onError: (err) => toastError(err, "تعذّر أرشفة الطلب."),
   });
 
   return (
@@ -235,6 +247,20 @@ export default function DemoRequestsPage() {
                       }}
                     >
                       رفض
+                    </Button>
+                  )}
+                  {d.status === "DECLINED" && (
+                    <Button
+                      variant="ghost"
+                      className="text-danger"
+                      disabled={archiveMutation.isPending}
+                      onClick={() => {
+                        if (window.confirm(
+                          `أرشفة طلب ${d.school_name} المرفوض؟ سيختفي من القائمة ويبقى محفوظًا في السجل.`,
+                        )) archiveMutation.mutate(d.id);
+                      }}
+                    >
+                      أرشفة الطلب
                     </Button>
                   )}
                   {d.status === "CONVERTED" && d.converted_tenant_id && (

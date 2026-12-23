@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -51,19 +51,39 @@ const basicSchema = z.object({
   description: z.string(),
 });
 
-const scheduleSchema = z
-  .object({
-    starts_at: z.string(),
-    ends_at: z.string(),
-    duration_minutes: z.string(),
-    // S-05: entry-window policy fields.
-    late_entry_minutes: z.string(),
-    entry_cutoff_minutes: z.string(),
-  })
-  .refine(
-    (d) => !d.starts_at || !d.ends_at || new Date(d.ends_at) > new Date(d.starts_at),
-    { message: "وقت الانتهاء يجب أن يكون بعد وقت البدء", path: ["ends_at"] }
-  );
+// Past-start guard mirrors the backend: a newly chosen start in the
+// past is rejected at the scheduling step, while an existing exam's
+// unchanged (already-started) schedule stays editable. 15-minute grace
+// covers "start now" saved a minute later.
+function makeScheduleSchema(originalStarts: string, originalEnds: string) {
+  return z
+    .object({
+      starts_at: z.string(),
+      ends_at: z.string(),
+      duration_minutes: z.string(),
+      // S-05: entry-window policy fields.
+      late_entry_minutes: z.string(),
+      entry_cutoff_minutes: z.string(),
+    })
+    .refine(
+      (d) => !d.starts_at || !d.ends_at || new Date(d.ends_at) > new Date(d.starts_at),
+      { message: "وقت الانتهاء يجب أن يكون بعد وقت البدء", path: ["ends_at"] }
+    )
+    .refine(
+      (d) =>
+        !d.starts_at
+        || d.starts_at === originalStarts
+        || new Date(d.starts_at).getTime() >= Date.now() - 15 * 60_000,
+      { message: "وقت بدء الامتحان في الماضي. اختر وقت بدء قادمًا.", path: ["starts_at"] }
+    )
+    .refine(
+      (d) =>
+        !d.ends_at
+        || d.ends_at === originalEnds
+        || new Date(d.ends_at).getTime() > Date.now(),
+      { message: "وقت انتهاء الامتحان في الماضي. اختر وقت انتهاء قادمًا.", path: ["ends_at"] }
+    );
+}
 
 const settingsSchema = z.object({
   max_attempts: z.string(),
@@ -129,6 +149,13 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
     resolver: zodResolver(basicSchema),
     defaultValues: { title: "", assessment_type: "", description: "" },
   });
+  const scheduleSchema = useMemo(
+    () => makeScheduleSchema(
+      toDateTimeLocal(assessment?.starts_at ?? null),
+      toDateTimeLocal(assessment?.ends_at ?? null),
+    ),
+    [assessment?.starts_at, assessment?.ends_at],
+  );
   const scheduleForm = useForm<WizardSchedule>({
   resolver: zodResolver(scheduleSchema),
   defaultValues: {

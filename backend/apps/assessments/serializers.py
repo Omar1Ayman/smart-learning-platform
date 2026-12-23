@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.academics.models import Grade, Group, Stage
@@ -89,6 +92,24 @@ class AssessmentSerializer(TenantScopedModelSerializer):
             raise serializers.ValidationError(
                 {"ends_at": "وقت انتهاء الامتحان يجب أن يكون بعد وقت البدء."}
             )
+        # A newly set start in the past is a scheduling mistake (the
+        # wizard accepted 2026-12-01 weeks later). An unchanged start on
+        # an already-running/published exam stays editable, and a short
+        # grace covers "start now" saved a minute later.
+        if "starts_at" in attrs and starts:
+            unchanged = (
+                self.instance is not None and self.instance.starts_at == starts
+            )
+            if not unchanged and starts < timezone.now() - timedelta(minutes=15):
+                raise serializers.ValidationError(
+                    {"starts_at": "وقت بدء الامتحان في الماضي. اختر وقت بدء قادمًا."}
+                )
+        if "ends_at" in attrs and ends:
+            unchanged = self.instance is not None and self.instance.ends_at == ends
+            if not unchanged and ends <= timezone.now():
+                raise serializers.ValidationError(
+                    {"ends_at": "وقت انتهاء الامتحان في الماضي. اختر وقت انتهاء قادمًا."}
+                )
         return attrs
 
     def validate_passing_score(self, value):
@@ -364,4 +385,10 @@ class AssessmentTargetSerializer(TenantScopedModelSerializer):
             raise serializers.ValidationError(
                 {"closes_at": "وقت إغلاق الدخول يجب أن يكون بعد وقت الفتح."}
             )
+        if "opens_at" in attrs and opens:
+            unchanged = self.instance is not None and self.instance.opens_at == opens
+            if not unchanged and opens < timezone.now() - timedelta(minutes=15):
+                raise serializers.ValidationError(
+                    {"opens_at": "وقت فتح الدخول في الماضي. اختر وقتًا قادمًا."}
+                )
         return attrs

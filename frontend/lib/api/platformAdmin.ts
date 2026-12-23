@@ -243,6 +243,11 @@ export async function listDemoRequests(params?: {
   return data;
 }
 
+export async function archiveDemoRequest(id: string) {
+  const { data } = await apiClient.delete<DemoRequest>(`/platform/demo-requests/${id}/`);
+  return data;
+}
+
 export async function getDemoRequest(id: string) {
   const { data } = await apiClient.get<DemoRequest>(`/platform/demo-requests/${id}/`);
   return data;
@@ -311,5 +316,6 @@ export function demoStatusLabel(s: DemoRequestStatus): string {
     CONTACTED: "تم التواصل",
     CONVERTED: "تم التحويل",
     DECLINED: "مرفوض",
+    ARCHIVED: "مؤرشف",
   }[s];
 }

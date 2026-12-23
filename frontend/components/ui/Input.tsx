@@ -41,18 +41,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const actualType = shouldToggle && showPassword ? "text" : type;
 
     return (
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-sm font-medium text-ink">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label htmlFor={inputId} className="break-words text-sm font-medium text-ink">
           {label}
           {required && <span className="text-danger"> *</span>}
         </label>
-        <div className="relative">
+        <div className="relative min-w-0">
           <input
             ref={ref}
             id={inputId}
             type={actualType}
             required={required}
-            className={`min-h-11 w-full rounded-xl border bg-paper-elevated px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 ${
+            className={`min-h-11 w-full min-w-0 rounded-xl border bg-paper-elevated px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10 ${
               error
                 ? "border-danger focus:border-danger focus:ring-danger/10"
                 : "border-line"

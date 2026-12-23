@@ -531,7 +531,10 @@ class AdmissionPublicView(APIView):
         # application at this school -> 409, no second row and no tracking
         # code leaked (the public phone number is unverified).
         live = AdmissionApplication.objects.for_tenant(tenant).exclude(
-            status=AdmissionApplication.Status.REJECTED
+            status__in=[
+                AdmissionApplication.Status.REJECTED,
+                AdmissionApplication.Status.ARCHIVED,
+            ]
         )
         phone_key = _norm_phone(d["guardian_phone"])
         for existing in live.only("student_name", "guardian_phone").iterator():
@@ -588,7 +591,12 @@ class AdmissionStatusView(APIView):
             .select_related("tenant")
             .first()
         )
-        if app is None or not phone_key or _norm_phone(app.guardian_phone) != phone_key:
+        if (
+            app is None
+            or app.status == AdmissionApplication.Status.ARCHIVED
+            or not phone_key
+            or _norm_phone(app.guardian_phone) != phone_key
+        ):
             return Response({"detail": "لم يُعثر على طلب بهذه البيانات."}, status=404)
         return Response({
             "school": app.tenant.name, "student_name": app.student_name,
@@ -620,6 +628,8 @@ class AdmissionAdminView(TenantContextMixin, APIView):
         qs = AdmissionApplication.objects.for_tenant(request.tenant).select_related(
             "desired_grade", "desired_group"
         )
+        if request.query_params.get("status") != AdmissionApplication.Status.ARCHIVED:
+            qs = qs.exclude(status=AdmissionApplication.Status.ARCHIVED)
         if st := request.query_params.get("status"):
             if st not in AdmissionApplication.Status.values:
                 return Response({"detail": "حالة طلب التحاق غير صالحة."}, status=400)
@@ -698,6 +708,34 @@ class AdmissionPatchSerializer(serializers.Serializer):
 
 class AdmissionDetailView(TenantContextMixin, APIView):
     permission_classes = ADMIN
+
+    @transaction.atomic
+    def delete(self, request, pk):
+        """Archive a REJECTED (closed) application: hidden from the admin
+        list and public tracking, row retained for audit. Open or
+        converted applications can never be archived away."""
+        a = get_object_or_404(
+            AdmissionApplication.objects.for_tenant(request.tenant).select_for_update(),
+            pk=pk,
+        )
+        if a.status == AdmissionApplication.Status.ARCHIVED:
+            return Response({"detail": "هذا الطلب مؤرشف بالفعل."}, status=400)
+        if a.converted_student_id or a.status != AdmissionApplication.Status.REJECTED:
+            return Response(
+                {"detail": "لا يمكن أرشفة إلا طلب مرفوض ومغلق. "
+                           "ارفض الطلب أولًا إن كان ما يزال مفتوحًا."},
+                status=400,
+            )
+        a.status = AdmissionApplication.Status.ARCHIVED
+        a.reviewed_by = request.user
+        a.reviewed_at = timezone.now()
+        a.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
+        log_action(
+            actor=request.user, tenant=request.tenant,
+            action="admission.archived", obj=a,
+            metadata={"tracking_code": a.tracking_code, "from": "REJECTED"},
+        )
+        return Response(_adm_row(a))
 
     @transaction.atomic
     def patch(self, request, pk):

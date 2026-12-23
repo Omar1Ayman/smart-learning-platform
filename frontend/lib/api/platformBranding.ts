@@ -594,7 +594,15 @@ export async function updatePlatformBranding(partial: Partial<PlatformBranding>)
   return safeBranding(data);
 }
 export function usePlatformBranding() {
-  const q = useQuery({ queryKey: ["platform-branding"], queryFn: getPlatformBranding, staleTime: 60_000 });
+  // White-label texts must reflect on the public homepage immediately
+  // after the owner saves: never serve a minute-old cached copy.
+  const q = useQuery({
+    queryKey: ["platform-branding"],
+    queryFn: getPlatformBranding,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
   return { ...q, branding: q.data ?? DEFAULT_BRANDING };
 }
 

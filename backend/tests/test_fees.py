@@ -212,7 +212,7 @@ def test_reminder_drafts_only_overdue_sorted_and_nothing_sent(mailoutbox):
     c.post(f"{C}{cid}/payments/", {"amount": "400"}, format="json")
     r = c.get("/api/v1/fees/reminders/").json()
     assert [d["total"] for d in r["drafts"]] == ["600.00", "300.00"]  # sorted by balance
-    assert "600.00" in r["drafts"][0]["message"] and all(d["sent"] is False for d in r["drafts"])
+    assert "٦٠٠ ج.م." in r["drafts"][0]["message"] and all(d["sent"] is False for d in r["drafts"])
     assert r["students_without_parent"] == 1  # kids[2]'s overdue item has no linked parent
     assert mailoutbox == []
     assert _client(p1).get("/api/v1/fees/reminders/").status_code == 403

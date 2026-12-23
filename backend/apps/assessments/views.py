@@ -215,6 +215,21 @@ class AssessmentViewSet(YearAwareViewSet):
                 errors["questions"] = "بعض الأسئلة لم تعد معتمدة، راجع أسئلة الامتحان قبل النشر."
         if not assessment.targets.exists():
             errors["targets"] = "يجب تحديد فئة مستهدفة واحدة على الأقل قبل النشر."
+        # Publish / send-for-review re-checks the window: a draft saved
+        # earlier (or before this validation existed) must not go live
+        # with a start long past or an already-closed window. The same
+        # 15-minute grace as the serializer covers "start now".
+        from datetime import timedelta
+
+        now = timezone.now()
+        if assessment.ends_at and assessment.ends_at <= now:
+            errors["ends_at"] = (
+                "وقت انتهاء الامتحان في الماضي. حدّث الجدولة قبل النشر."
+            )
+        elif assessment.starts_at and assessment.starts_at < now - timedelta(minutes=15):
+            errors["starts_at"] = (
+                "وقت بدء الامتحان في الماضي. حدّث وقت البدء قبل النشر."
+            )
         return errors
 
     def _validation_error_response(self, errors):

@@ -21,13 +21,13 @@ export function WhiteLabelEditor() {
   useEffect(() => { if (!form && !isLoading) setForm(branding); }, [branding, form, isLoading]);
   const save = useMutation({
     mutationFn: () => updatePlatformBranding(form!),
-    onSuccess: async (data) => { setForm(data); await qc.invalidateQueries({ queryKey: ["platform-branding"] }); toastSuccess("تم حفظ الهوية وتطبيقها على المنصة"); },
+    onSuccess: async (data) => { setForm(data); qc.setQueryData(["platform-branding"], data); await qc.invalidateQueries({ queryKey: ["platform-branding"] }); toastSuccess("تم حفظ الهوية وتطبيقها على المنصة"); },
     onError: (e) => toastError(e, "تعذّر حفظ الهوية."),
   });
   if (!form) return <section className="card p-6 text-sm text-ink-500">جارٍ تحميل إعدادات الهوية…</section>;
   const set = (patch: Partial<PlatformBranding>) => setForm({ ...form, ...patch });
   return (
-    <section className="card overflow-hidden" aria-labelledby="white-label">
+    <section className="card min-w-0 overflow-hidden" aria-labelledby="white-label">
       <div className="flex items-start gap-3 border-b border-line p-5 sm:p-6">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: form.primary_color }}><Palette size={21} /></span>
         <div>
@@ -35,22 +35,22 @@ export function WhiteLabelEditor() {
           <p className="mt-1 text-sm leading-6 text-ink-500">هوية ونصوص المنصة لصاحب المنصة فقط: الاسم والشعار والألوان والصور ونصوص الصفحة العامة والدخول وطلب العرض والالتحاق ولوحات التحكم و«عن المنصة» والأسعار والفوتر. تظهر التغييرات بعد الحفظ، والنصوص القانونية وتعليمات الأمان ثابتة.</p>
         </div>
       </div>
-      <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 p-4 sm:p-6 lg:grid-cols-2">
         <Input label="اسم المنصة" value={form.platform_name} onChange={(e) => set({ platform_name: e.target.value })} />
         <Input label="رابط الشعار https (اختياري)" dir="ltr" value={form.logo_url} onChange={(e) => set({ logo_url: e.target.value })} placeholder="https://example.com/logo.png" />
         {(["primary_color", "accent_color", "secondary_color"] as const).map((key) => (
-          <label key={key} className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">
+          <label key={key} className="flex min-w-0 flex-col gap-1.5 break-words text-sm font-medium text-ink-700">
             {key === "primary_color" ? "اللون الأساسي (أزرق)" : key === "accent_color" ? "لون التمييز (بنفسجي)" : "اللون الثانوي"}
             <span className="flex items-center gap-2">
               <input type="color" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-paper-elevated p-1" />
-              <input dir="ltr" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 flex-1 rounded-lg border border-line bg-paper-elevated px-3 text-left" />
+              <input dir="ltr" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper-elevated px-3 text-left" />
             </span>
           </label>
         ))}
         <Input label="النص الصغير فوق العنوان" value={form.hero_eyebrow} onChange={(e) => set({ hero_eyebrow: e.target.value })} />
         <Input label="عنوان الواجهة الرئيسي" value={form.hero_title} onChange={(e) => set({ hero_title: e.target.value })} />
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700 lg:col-span-2">وصف الواجهة
-          <textarea value={form.hero_subtitle} onChange={(e) => set({ hero_subtitle: e.target.value })} rows={3} className="rounded-lg border border-line bg-paper-elevated px-3 py-2" />
+        <label className="flex min-w-0 flex-col gap-1.5 break-words text-sm font-medium text-ink-700 lg:col-span-2">وصف الواجهة
+          <textarea value={form.hero_subtitle} onChange={(e) => set({ hero_subtitle: e.target.value })} rows={3} className="w-full min-w-0 rounded-lg border border-line bg-paper-elevated px-3 py-2" />
         </label>
         
         <Input label="رابط صورة الواجهة https (اختياري — يخفي الرسم الافتراضي)" dir="ltr" value={form.hero_image_url} onChange={(e) => set({ hero_image_url: e.target.value })} placeholder="https://example.com/hero.jpg" />
@@ -66,25 +66,25 @@ export function WhiteLabelEditor() {
         <Input label="عنوان الأسعار" value={form.pricing_title} onChange={(e) => set({ pricing_title: e.target.value })} />
         <Input label="وصف الأسعار" value={form.pricing_subtitle} onChange={(e) => set({ pricing_subtitle: e.target.value })} />
         <Input label="ملحوظة الأسعار (اختياري)" value={form.pricing_note} onChange={(e) => set({ pricing_note: e.target.value })} />
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700 lg:col-span-2">نص الفوتر
-          <textarea value={form.footer_text} onChange={(e) => set({ footer_text: e.target.value })} rows={2} className="rounded-lg border border-line bg-paper-elevated px-3 py-2" />
+        <label className="flex min-w-0 flex-col gap-1.5 break-words text-sm font-medium text-ink-700 lg:col-span-2">نص الفوتر
+          <textarea value={form.footer_text} onChange={(e) => set({ footer_text: e.target.value })} rows={2} className="w-full min-w-0 rounded-lg border border-line bg-paper-elevated px-3 py-2" />
         </label>
         <Input label="بريد التواصل" dir="ltr" value={form.contact_email} onChange={(e) => set({ contact_email: e.target.value })} />
         <Input label="هاتف التواصل (اختياري)" dir="ltr" value={form.contact_phone} onChange={(e) => set({ contact_phone: e.target.value })} />
       </div>
 
-      <div className="border-t border-line p-5 sm:p-6">
+      <div className="min-w-0 border-t border-line p-4 sm:p-6">
         <h3 className="flex items-center gap-2 font-bold text-ink"><Mail size={17} /> بريد التواصل والإرسال SMTP</h3>
         <p className="mt-1 text-xs leading-5 text-ink-500">هذا البريد يظهر للزوار ويُستخدم لإرسال التفعيل واستعادة كلمة المرور. ل Gmail استخدم كلمة مرور تطبيق من حساب Google، وليست كلمة مرور حسابك العادية. كلمة المرور تُحفظ مشفرة ولا تظهر مرة أخرى؛ اتركها فارغة للإبقاء على المحفوظة.</p>
-        {email ? <div className="mt-4 grid gap-5 lg:grid-cols-2">
+        {email ? <div className="mt-4 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
           <Input label="بريد التواصل الظاهر" dir="ltr" value={email.contact_email} onChange={(e)=>setEmail({...email,contact_email:e.target.value})} />
           <Input label="بريد الإرسال From" dir="ltr" value={email.smtp_from_email} onChange={(e)=>setEmail({...email,smtp_from_email:e.target.value})} />
           <Input label="خادم SMTP" dir="ltr" value={email.smtp_host} onChange={(e)=>setEmail({...email,smtp_host:e.target.value})} placeholder="smtp.gmail.com" />
           <Input label="المنفذ" dir="ltr" type="number" value={String(email.smtp_port)} onChange={(e)=>setEmail({...email,smtp_port:Number(e.target.value)||587})} />
           <Input label="اسم مستخدم SMTP" dir="ltr" value={email.smtp_username} onChange={(e)=>setEmail({...email,smtp_username:e.target.value})} />
           <Input label={email.smtp_password_set ? "كلمة مرور التطبيق (محفوظة — اتركها فارغة للإبقاء عليها)" : "كلمة مرور التطبيق"} dir="ltr" type="password" autoComplete="new-password" value={smtpPassword} onChange={(e)=>setSmtpPassword(e.target.value)} />
-          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink-700"><input type="checkbox" checked={email.smtp_enabled} onChange={(e)=>setEmail({...email,smtp_enabled:e.target.checked})} /> تفعيل الإرسال الحقيقي عبر SMTP</label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink-700"><input type="checkbox" checked={email.smtp_use_tls} onChange={(e)=>setEmail({...email,smtp_use_tls:e.target.checked})} /> استخدام TLS (المنفذ 587)</label>
+          <label className="flex min-h-11 min-w-0 items-center gap-2 break-words text-sm font-medium text-ink-700"><input type="checkbox" className="h-5 w-5 shrink-0" checked={email.smtp_enabled} onChange={(e)=>setEmail({...email,smtp_enabled:e.target.checked})} /> تفعيل الإرسال الحقيقي عبر SMTP</label>
+          <label className="flex min-h-11 min-w-0 items-center gap-2 break-words text-sm font-medium text-ink-700"><input type="checkbox" className="h-5 w-5 shrink-0" checked={email.smtp_use_tls} onChange={(e)=>setEmail({...email,smtp_use_tls:e.target.checked})} /> استخدام TLS (المنفذ 587)</label>
           <div className="flex flex-wrap gap-3 lg:col-span-2">
             <Button onClick={()=>saveEmail.mutate()} disabled={saveEmail.isPending}><Save size={16} /> {saveEmail.isPending?"جارٍ الحفظ…":"حفظ إعدادات البريد"}</Button>
             <Button variant="ghost" onClick={()=>testEmail.mutate()} disabled={testEmail.isPending}><Send size={16} /> {testEmail.isPending?"جارٍ الإرسال…":"إرسال رسالة اختبار"}</Button>
@@ -92,17 +92,17 @@ export function WhiteLabelEditor() {
         </div> : <p className="mt-3 text-sm text-ink-500">جارٍ تحميل إعدادات البريد…</p>}
       </div>
       {([["institution_cards","بطاقات المؤسسات","العنوان","الوصف"],["benefits","المزايا","العنوان","الوصف"],["social_links","روابط التواصل الاجتماعي","الاسم (مثال: X)","رابط https://"]] as const).map(([key,title,ph1,ph2])=>(
-        <div key={key} className="border-t border-line p-5 sm:p-6">
+        <div key={key} className="min-w-0 border-t border-line p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-ink">{title}</h3>
           {form[key].length<8 && <Button variant="ghost" onClick={()=>set({[key]:[...form[key],{title:"",detail:""}]} as Partial<PlatformBranding>)}><Plus size={16}/> إضافة</Button>}</div>
-          <div className="grid gap-3 sm:grid-cols-2">{form[key].map((n,i)=>(
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">{form[key].map((n,i)=>(
             <div key={i} className="rounded-xl border border-line bg-paper-muted/50 p-3"><div className="flex gap-2">
               <input aria-label={ph1} value={n.title} onChange={(e)=>set({[key]:form[key].map((x,j)=>j===i?{...x,title:e.target.value}:x)} as Partial<PlatformBranding>)} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper-elevated px-3" placeholder={ph1}/>
               <button aria-label="حذف" onClick={()=>set({[key]:form[key].filter((_,j)=>j!==i)} as Partial<PlatformBranding>)} className="grid h-11 w-11 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 size={17}/></button></div>
               <input aria-label={ph2} dir={key==="social_links"?"ltr":"rtl"} value={n.detail} onChange={(e)=>set({[key]:form[key].map((x,j)=>j===i?{...x,detail:e.target.value}:x)} as Partial<PlatformBranding>)} className="mt-2 min-h-11 w-full rounded-lg border border-line bg-paper-elevated px-3" placeholder={ph2}/></div>))}
           </div>
         </div>))}
-      <div className="border-t border-line p-5 sm:p-6">
+      <div className="min-w-0 border-t border-line p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 font-bold text-ink"><Info size={17} /> صفحة «عن المنصة»</h3>
@@ -112,17 +112,17 @@ export function WhiteLabelEditor() {
             معاينة الصفحة <ExternalLink size={15} />
           </a>
         </div>
-        <div className="grid gap-5">
+        <div className="grid min-w-0 grid-cols-1 gap-5">
           <Input label="عنوان صفحة «عن المنصة»" value={form.about_title} onChange={(e) => set({ about_title: e.target.value })} />
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">مقدمة الصفحة
-            <textarea value={form.about_intro} onChange={(e) => set({ about_intro: e.target.value })} rows={5} className="rounded-lg border border-line bg-paper-elevated px-3 py-2 leading-7" />
+          <label className="flex min-w-0 flex-col gap-1.5 break-words text-sm font-medium text-ink-700">مقدمة الصفحة
+            <textarea value={form.about_intro} onChange={(e) => set({ about_intro: e.target.value })} rows={5} className="w-full min-w-0 rounded-lg border border-line bg-paper-elevated px-3 py-2 leading-7" />
           </label>
         </div>
         <div className="mb-3 mt-6 flex items-center justify-between gap-3">
           <h4 className="text-sm font-bold text-ink">أقسام الصفحة</h4>
           {form.about_sections.length < 8 && <Button variant="ghost" onClick={() => set({ about_sections: [...form.about_sections, { title: "", body: "" }] })}><Plus size={16} /> إضافة قسم</Button>}
         </div>
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
           {form.about_sections.map((s, i) => (
             <div key={i} className="rounded-xl border border-line bg-paper-muted/50 p-3">
               <div className="flex gap-2">
@@ -137,22 +137,22 @@ export function WhiteLabelEditor() {
           <Button onClick={() => save.mutate()} disabled={save.isPending}><Save size={16} /> {save.isPending ? "جارٍ الحفظ…" : "حفظ وتطبيق"}</Button>
         </div>
       </div>
-      <div className="border-t border-line p-5 sm:p-6">
+      <div className="min-w-0 border-t border-line p-4 sm:p-6">
         <h3 className="font-bold text-ink">العملة الافتراضية والفترة التجريبية</h3>
         <p className="mt-1 max-w-3xl text-xs leading-6 text-ink-500">
           العملة الافتراضية تُستخدم عند إنشاء باقة جديدة، ولكل باقة عملتها الخاصة التي تعدّلها من صفحة الباقات.
           تعطيل الفترة التجريبية يمنع منح تجارب جديدة ولا ينهي التجارب الجارية؛ لإنهاء تجربة مؤسسة بعينها استخدم
           «إنهاء الفترة التجريبية» في صفحة الباقات والاشتراكات.
         </p>
-        <div className="mt-4 grid gap-5 lg:grid-cols-2">
+        <div className="mt-4 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
           <CurrencySelect
             label="العملة الافتراضية للباقات الجديدة"
             value={form.default_currency}
             onChange={(default_currency) => set({ default_currency })}
             hint="مثال: EGP للجنيه المصري، SAR للريال السعودي، USD للدولار الأمريكي، أو أي رمز عملة من ٣ أحرف."
           />
-          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink-700">
-            <input type="checkbox" checked={form.trial_enabled} onChange={(e) => set({ trial_enabled: e.target.checked })} />
+          <label className="flex min-h-11 min-w-0 items-center gap-2 break-words text-sm font-medium text-ink-700">
+            <input type="checkbox" className="h-5 w-5 shrink-0" checked={form.trial_enabled} onChange={(e) => set({ trial_enabled: e.target.checked })} />
             تفعيل منح فترة تجريبية للمؤسسات الجديدة
           </label>
           <Input
@@ -173,12 +173,12 @@ export function WhiteLabelEditor() {
       <div className="border-t border-line px-5 py-4 sm:px-6">
         <Button onClick={() => save.mutate()} disabled={save.isPending}><Save size={16} /> {save.isPending ? "جارٍ الحفظ…" : "حفظ وتطبيق النصوص والهوية"}</Button>
       </div>
-      <div className="border-t border-line p-5 sm:p-6">
+      <div className="min-w-0 border-t border-line p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div><h3 className="font-bold text-ink">لوحة إعلانات الصفحة الرئيسية</h3><p className="text-xs text-ink-500">عناوين لوحة إعلانات الواجهة وتفاصيلها.</p></div>
           {form.announcements.length < 6 && <Button variant="ghost" onClick={() => set({ announcements: [...form.announcements, { title: "", detail: "" }] })}><Plus size={16} /> إضافة</Button>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           {form.announcements.map((n, i) => (
             <div key={i} className="rounded-xl border border-line bg-paper-muted/50 p-3">
               <div className="flex gap-2">

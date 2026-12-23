@@ -287,7 +287,7 @@ export function CopyTextsEditor({
               {group.title}
               <span className="mt-0.5 block text-xs font-medium leading-5 text-ink-500">{group.description}</span>
             </summary>
-            <div className="grid gap-4 border-t border-line p-4 lg:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-4 border-t border-line p-4 lg:grid-cols-2">
               {group.fields.map(([key, label]) => {
                 const long = DEFAULT_COPY_TEXTS[key].length > 70 || key.endsWith("_subtitle") || key.endsWith("_text") || key.endsWith("_a") || key.endsWith("_points");
                 return (

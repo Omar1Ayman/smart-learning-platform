@@ -189,6 +189,7 @@ class DemoRequest(models.Model):
         CONTACTED = "CONTACTED", "Contacted"
         CONVERTED = "CONVERTED", "Converted"
         DECLINED = "DECLINED", "Declined"
+        ARCHIVED = "ARCHIVED", "Archived"
 
     class BillingCycle(models.TextChoices):
         MONTHLY = "MONTHLY", "Monthly"

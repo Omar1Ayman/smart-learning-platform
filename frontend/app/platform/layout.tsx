@@ -11,7 +11,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
         <PlatformNav />
         <div className="flex min-w-0 flex-1 flex-col">
           <PlatformTopbar />
-          <main id="main-content" tabIndex={-1} className="flex-1 overflow-x-auto p-4 pb-24 sm:p-6 md:pb-6">
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-x-clip p-4 pb-24 sm:p-6 md:pb-6">
             <TwoFactorEnforcementBanner href="/platform/settings" />
             {children}
           </main>

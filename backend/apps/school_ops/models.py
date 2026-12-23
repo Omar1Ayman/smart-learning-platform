@@ -95,6 +95,9 @@ class AdmissionApplication(TenantScopedModel):
         ACCEPTED = "ACCEPTED", "مقبول"
         REJECTED = "REJECTED", "مرفوض"
         WAITLIST = "WAITLIST", "قائمة انتظار"
+        # Archived by admin after rejection: hidden from the admin list
+        # and public tracking, row retained for audit.
+        ARCHIVED = "ARCHIVED", "مؤرشف"
 
     student_name = models.CharField(max_length=200)
     guardian_name = models.CharField(max_length=200)

@@ -54,10 +54,10 @@ def test_fees_currency_notifications_reminders_and_query_validation():
     )
     assert response.status_code == 201, response.data
     note = Notification.objects.get(user=parent, type="FEE_DUE")
-    assert "100.00 SAR" in note.message
+    assert "١٠٠ ر.س." in note.message
     draft = client.get("/api/v1/fees/reminders/").data["drafts"][0]
     assert draft["currency"] == "SAR"
-    assert "100.00 SAR" in draft["message"]
+    assert "١٠٠ ر.س." in draft["message"]
     assert client.get("/api/v1/fees/charges/?status=NOPE").status_code == 400
     assert client.get("/api/v1/fees/charges/?student=not-a-uuid").status_code == 400
     assert _client(parent).get("/api/v1/fees/my/?status=NOPE").status_code == 400

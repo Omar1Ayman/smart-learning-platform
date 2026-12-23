@@ -56,6 +56,8 @@ export interface ConvertedAdmission extends AdmissionRow {
   parent_link_status: "created_and_linked" | "linked_existing" | "manual_review";
   parent_id: string | null;
 }
+export const archiveAdmission = async (id: string) =>
+  (await apiClient.delete<AdmissionRow>(`/admissions/${id}/`)).data;
 export const convertAdmission = async (id: string) =>
   (await apiClient.post<ConvertedAdmission>(`/admissions/${id}/convert/`, {})).data;
 export const applyAdmission = async (slug: string, i: Record<string, string>) =>
@@ -95,6 +97,7 @@ export interface Invoice {
   discount_amount: string; discount_reason: string; net_amount: string;
   invoice_number: string; paid: string; remaining: string; due_date: string;
   status: string; note: string; currency: string; guardian?: string;
+  cancelled_at?: string | null; cancel_reason?: string;
   payments: { id: string; receipt_number: string; amount: string; paid_on: string; method: string; reference: string }[];
   installments: { id: string; sequence: number; amount: string; paid: string; remaining: string; due_date: string; status: string }[];
 }

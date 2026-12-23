@@ -103,6 +103,10 @@ function NewPlanCard({
   const [yearlyPrice, setYearlyPrice] = useState("0");
   const [currency, setCurrency] = useState(defaultCurrency);
   const [displayOrder, setDisplayOrder] = useState("100");
+  const [limits, setLimits] = useState({
+    max_students: "", max_teachers: "",
+    max_storage_mb: "", max_assessments_per_month: "",
+  });
   const [features, setFeatures] = useState<PlatformPlan["features"]>({});
   const [saving, setSaving] = useState(false);
   const prices = [
@@ -124,10 +128,10 @@ function NewPlanCard({
         is_active: true,
         is_public: true,
         display_order: Number(displayOrder || 0),
-        max_students: null,
-        max_teachers: null,
-        max_storage_mb: null,
-        max_assessments_per_month: null,
+        max_students: numberOrNull(limits.max_students),
+        max_teachers: numberOrNull(limits.max_teachers),
+        max_storage_mb: numberOrNull(limits.max_storage_mb),
+        max_assessments_per_month: numberOrNull(limits.max_assessments_per_month),
         features,
       });
       setKey("");
@@ -136,6 +140,7 @@ function NewPlanCard({
       setMonthlyPrice("0");
       setYearlyPrice("0");
       setDisplayOrder("100");
+      setLimits({ max_students: "", max_teachers: "", max_storage_mb: "", max_assessments_per_month: "" });
       setFeatures({});
     } finally {
       setSaving(false);
@@ -204,6 +209,28 @@ function NewPlanCard({
           className="rounded-lg border border-line px-3 py-2 text-sm"
         />
       </label>
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["max_students", "حد الطلاب"],
+            ["max_teachers", "حد المعلمين"],
+            ["max_storage_mb", "التخزين MB"],
+            ["max_assessments_per_month", "الامتحانات شهريًا"],
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field} className="flex flex-col gap-1 text-xs text-ink-700">
+            {label}
+            <input
+              type="number"
+              min="0"
+              placeholder="بلا حد"
+              value={limits[field]}
+              onChange={(event) => setLimits({ ...limits, [field]: event.target.value })}
+              className="rounded-lg border border-line px-3 py-2 text-sm"
+            />
+          </label>
+        ))}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         {Object.entries(FEATURE_LABELS).map(([feature, label]) => (
           <label key={feature} className="flex items-center gap-2 text-xs">

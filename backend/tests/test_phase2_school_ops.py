@@ -114,19 +114,31 @@ def test_homework_cycle_roles_and_isolation():
 
 
 def test_homework_late_rules():
+    # A published homework cannot be created already past due; the late
+    # flow is a deadline that passes after creation.
+    from apps.school_ops.models import Homework
+
     g, t, owner, teacher, kid1, kid2, parent = _world()
     tc = _client(teacher)
-    r = tc.post("/api/v1/homework/", {
+    assert tc.post("/api/v1/homework/", {
         "title": "متأخر", "group_id": str(g.id), "due_at": _due(-1),
+        "allow_late": False,
+    }, format="json").status_code == 400
+    r = tc.post("/api/v1/homework/", {
+        "title": "متأخر", "group_id": str(g.id), "due_at": _due(1),
         "allow_late": False,
     }, format="json")
     hw_id = r.data["id"]
+    Homework.objects.filter(pk=hw_id).update(due_at=timezone.now() - timedelta(days=1))
     assert _client(kid1).post(f"/api/v1/homework/{hw_id}/submit/",
                               {"text": "x"}, format="json").status_code == 400
     r = tc.post("/api/v1/homework/", {
-        "title": "متأخر مسموح", "group_id": str(g.id), "due_at": _due(-1),
+        "title": "متأخر مسموح", "group_id": str(g.id), "due_at": _due(1),
         "allow_late": True,
     }, format="json")
+    Homework.objects.filter(pk=r.data["id"]).update(
+        due_at=timezone.now() - timedelta(days=1)
+    )
     sub = _client(kid1).post(f"/api/v1/homework/{r.data['id']}/submit/",
                              {"text": "x"}, format="json")
     assert sub.status_code == 201 and sub.data["status"] == "LATE"

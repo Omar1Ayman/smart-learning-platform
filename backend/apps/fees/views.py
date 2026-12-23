@@ -12,8 +12,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import ParentChild, User
+from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
+from apps.common.utils import arabic_date, arabic_money
 from apps.people.models import Enrollment
 
 from .models import FeeCharge, FeeInstallment, FeePayment, _doc_number
@@ -93,7 +95,10 @@ def _row(c, today, currency="EGP"):
         "net_amount": str(c.net_amount),
         "invoice_number": c.invoice_number,
         "paid": str(c.paid),
-        "remaining": str(c.net_amount - c.paid),
+        # A cancelled invoice owes nothing; payments stay on record.
+        "remaining": "0" if c.is_cancelled else str(c.net_amount - c.paid),
+        "cancelled_at": c.cancelled_at.isoformat() if c.cancelled_at else None,
+        "cancel_reason": c.cancel_reason,
         "due_date": c.due_date.isoformat(),
         "status": c.status_for(c.paid, today),
         "currency": currency,
@@ -107,6 +112,9 @@ def _apply_status(qs, request, today):
     if not st:
         return qs, None
     net = F("amount") - F("discount_amount")
+    if st == "CANCELLED":
+        return qs.filter(cancelled_at__isnull=False), None
+    qs = qs.filter(cancelled_at__isnull=True)
     if st == "PAID":
         return qs.filter(paid__gte=net), None
     if st == "OVERDUE":
@@ -186,6 +194,7 @@ class ChargesView(TenantContextMixin, APIView):
         already = set(
             FeeCharge.objects.for_tenant(t)
             .filter(
+                cancelled_at__isnull=True,
                 student_id__in=ids,
                 title=d["title"],
                 amount=d["amount"],
@@ -221,7 +230,8 @@ class ChargesView(TenantContextMixin, APIView):
         net = d["amount"] - d["discount_amount"]
         notify_many(
             students + parents, "FEE_DUE", f"رسوم مستحقة: {d['title']}",
-            f"المبلغ المستحق {net} {tenant_currency(t)} — الاستحقاق {d['due_date']}", "/fees",
+            f"المبلغ المستحق {arabic_money(net, tenant_currency(t))} — "
+            f"الاستحقاق {arabic_date(d['due_date'])}", "/fees",
         )
         out = {"created": len(ids)}
         if skipped:
@@ -248,10 +258,16 @@ class PaymentView(TenantContextMixin, APIView):
         charge = get_object_or_404(
             FeeCharge.objects.for_tenant(request.tenant).select_for_update(), pk=pk
         )
+        if charge.is_cancelled:
+            return Response(
+                {"detail": "هذه الفاتورة ملغاة، فلا يمكن تسجيل دفعة عليها."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         remaining = charge.net_amount - charge.paid_total()
         if d["amount"] > remaining:
             return Response(
-                {"detail": f"المبلغ أكبر من المتبقي ({remaining})."},
+                {"detail": "المبلغ أكبر من المتبقي "
+                           f"({arabic_money(remaining, tenant_currency(request.tenant))})."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if d.get("paid_on") and d["paid_on"] > timezone.localdate():
@@ -278,12 +294,15 @@ class SummaryView(TenantContextMixin, APIView):
 
     def get(self, request):
         t, today = request.tenant, timezone.localdate()
-        charges = list(_annotated(FeeCharge.objects.for_tenant(t).select_related("student")))
+        all_charges = list(_annotated(FeeCharge.objects.for_tenant(t).select_related("student")))
+        charges = [c for c in all_charges if not c.is_cancelled]
+        cancelled = [c for c in all_charges if c.is_cancelled]
         gross = sum((c.amount for c in charges), Decimal("0"))
         discounts = sum((c.discount_amount for c in charges), Decimal("0"))
         billed = gross - discounts
         collected = sum((c.paid for c in charges), Decimal("0"))
-        by_status = {"PAID": 0, "PARTIAL": 0, "UNPAID": 0, "OVERDUE": 0}
+        by_status = {"PAID": 0, "PARTIAL": 0, "UNPAID": 0, "OVERDUE": 0,
+                     "CANCELLED": len(cancelled)}
         overdue = []
         for c in charges:
             st = c.status_for(c.paid, today)
@@ -298,6 +317,8 @@ class SummaryView(TenantContextMixin, APIView):
                 "billed": str(billed),
                 "collected": str(collected),
                 "outstanding": str(billed - collected),
+                "cancelled_count": len(cancelled),
+                "cancelled_amount": str(sum((c.net_amount for c in cancelled), Decimal("0"))),
                 "collection_rate": round(float(100 * collected / billed), 1) if billed else None,
                 "by_status": by_status,
                 "currency": tenant_currency(t),
@@ -330,7 +351,7 @@ class MyFeesView(TenantContextMixin, APIView):
                 student_ids = kids
         qs = _annotated(
             FeeCharge.objects.for_tenant(t)
-            .filter(student_id__in=student_ids)
+            .filter(student_id__in=student_ids, cancelled_at__isnull=True)
             .select_related("student")
         )
         qs, error = _apply_status(qs, request, today)
@@ -374,12 +395,12 @@ class ReminderDraftsView(TenantContextMixin, APIView):
                     rem = c.net_amount - c.paid
                     total += rem
                     name = f"{c.student.first_name} {c.student.last_name}".strip()
-                    lines.append(f"- {name}: {c.title}، المتبقي {rem} {tenant_currency(t)}، كان الاستحقاق {c.due_date}")
+                    lines.append(f"- {name}: {c.title}، المتبقي {arabic_money(rem, tenant_currency(t))}، كان الاستحقاق {arabic_date(c.due_date)}")
             pname = f"{p['parent'].first_name} {p['parent'].last_name}".strip()
             text = (
                 f"السلام عليكم {pname}،\nنود تذكيركم بوجود رسوم دراسية متأخرة:\n"
                 + "\n".join(lines)
-                + f"\nالإجمالي المتبقي: {total} {tenant_currency(t)}.\nنرجو التفضل بالسداد أو التواصل مع الإدارة إن كان هناك أي استفسار. شكرًا لكم."
+                + f"\nالإجمالي المتبقي: {arabic_money(total, tenant_currency(t))}.\nنرجو التفضل بالسداد أو التواصل مع الإدارة إن كان هناك أي استفسار. شكرًا لكم."
             )
             drafts.append({"parent_id": str(p["parent"].id), "parent": pname, "total": str(total), "currency": tenant_currency(t),
                            "message": text, "sent": False})  # fmt: skip
@@ -432,6 +453,8 @@ class InvoiceView(TenantContextMixin, APIView):
                 tenant=request.tenant, parent=request.user, student_id=charge.student_id
             ).exists()
         )
+        if charge.is_cancelled and role not in ("OWNER", "ADMIN"):
+            allowed = False
         if not allowed:
             return Response({"detail": "غير موجود."}, status=status.HTTP_404_NOT_FOUND)
         today = timezone.localdate()
@@ -483,6 +506,8 @@ class InstallmentsView(TenantContextMixin, APIView):
         charge = get_object_or_404(
             FeeCharge.objects.for_tenant(request.tenant).select_for_update(), pk=pk
         )
+        if charge.is_cancelled:
+            return Response({"detail": "هذه الفاتورة ملغاة."}, status=400)
         if charge.paid_total() > 0:
             return Response(
                 {"detail": "لا يمكن تغيير جدول التقسيط بعد تسجيل دفعات."}, status=400
@@ -522,3 +547,86 @@ class InstallmentsView(TenantContextMixin, APIView):
             {"installments": _installment_rows(charge, Decimal("0"))},
             status=status.HTTP_201_CREATED,
         )
+
+
+class CancelChargeSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=255, trim_whitespace=True)
+    # Required explicit acknowledgement when money was already collected:
+    # voiding a paid invoice implies a refund/credit outside the system.
+    confirm_paid_void = serializers.BooleanField(required=False, default=False)
+
+    def validate_reason(self, value):
+        if len(value.strip()) < 3:
+            raise serializers.ValidationError("اذكر سبب إلغاء الفاتورة.")
+        return value.strip()
+
+
+class CancelChargeView(TenantContextMixin, APIView):
+    """POST /fees/charges/<id>/cancel/ {reason, confirm_paid_void?}
+
+    Void, never delete: invoice + payments remain for audit, balances
+    and the parent/student views exclude the charge. A fully/partially
+    paid invoice additionally requires confirm_paid_void so collected
+    money is never silently written off.
+    """
+
+    permission_classes = ADMIN
+
+    @transaction.atomic
+    def post(self, request, pk):
+        s = CancelChargeSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        charge = get_object_or_404(
+            FeeCharge.objects.for_tenant(request.tenant)
+            .select_related("student").select_for_update(),
+            pk=pk,
+        )
+        if charge.is_cancelled:
+            return Response({"detail": "هذه الفاتورة ملغاة بالفعل."}, status=400)
+        paid = charge.paid_total()
+        if paid > 0 and not s.validated_data["confirm_paid_void"]:
+            return Response(
+                {"detail": "هذه الفاتورة عليها دفعات مسجلة "
+                           f"({arabic_money(paid, tenant_currency(request.tenant))}). "
+                           "إلغاؤها يعني ردّ المبلغ أو احتسابه رصيدًا للطالب؛ "
+                           "أكّد الإلغاء صراحة للمتابعة.",
+                 "code": "confirm_paid_void"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        charge.cancelled_at = timezone.now()
+        charge.cancel_reason = s.validated_data["reason"]
+        charge.cancelled_by = request.user
+        charge.save(update_fields=["cancelled_at", "cancel_reason", "cancelled_by", "updated_at"])
+        log_action(
+            actor=request.user, tenant=request.tenant,
+            action="fee_charge.cancelled", obj=charge,
+            metadata={
+                "invoice_number": charge.invoice_number,
+                "reason": charge.cancel_reason,
+                "net_amount": str(charge.net_amount),
+                "paid_amount": str(paid),
+                "student_id": str(charge.student_id),
+            },
+        )
+        from apps.notifications.services import notify_many
+
+        parent_ids = ParentChild.objects.filter(
+            tenant=request.tenant, student_id=charge.student_id
+        ).values_list("parent_id", flat=True)
+        recipients = list(
+            User.objects.filter(
+                tenant=request.tenant,
+                id__in=[charge.student_id, *parent_ids],
+                is_active=True,
+            )
+        )
+        notify_many(
+            recipients, "SYSTEM", f"أُلغيت فاتورة: {charge.title}",
+            "لم تعد هذه الفاتورة مستحقة. تواصلوا مع إدارة المدرسة إن كان "
+            "قد سُدّد مبلغ عنها لترتيب الرد أو احتسابه رصيدًا.",
+            "/fees",
+        )
+        annotated = _annotated(
+            FeeCharge.objects.for_tenant(request.tenant).select_related("student")
+        ).get(pk=charge.pk)
+        return Response(_row(annotated, timezone.localdate(), tenant_currency(request.tenant)))

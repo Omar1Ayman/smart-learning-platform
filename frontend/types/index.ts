@@ -582,7 +582,7 @@ export interface PlatformMetrics {
   generated_at: string;
 }
 
-export type DemoRequestStatus = "NEW" | "CONTACTED" | "CONVERTED" | "DECLINED";
+export type DemoRequestStatus = "NEW" | "CONTACTED" | "CONVERTED" | "DECLINED" | "ARCHIVED";
 
 export interface DemoRequest {
   id: string;

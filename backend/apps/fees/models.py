@@ -30,6 +30,14 @@ class FeeCharge(TenantScopedModel):
     invoice_number = models.CharField(max_length=30, blank=True, default="", db_index=True)
     due_date = models.DateField()
     note = models.CharField(max_length=255, blank=True, default="")
+    # Cancellation is a void, never a delete: the invoice and any payments
+    # stay on record for audit; balances/parent views exclude it.
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancel_reason = models.CharField(max_length=255, blank=True, default="")
+    cancelled_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="+",
+    )
 
     class Meta:
         ordering = ["due_date", "created_at"]
@@ -66,7 +74,13 @@ class FeeCharge(TenantScopedModel):
     def paid_total(self) -> Decimal:
         return self.payments.aggregate(s=Sum("amount"))["s"] or Decimal("0")
 
+    @property
+    def is_cancelled(self) -> bool:
+        return self.cancelled_at is not None
+
     def status_for(self, paid: Decimal, today=None) -> str:
+        if self.is_cancelled:
+            return "CANCELLED"
         today = today or timezone.localdate()
         if paid >= self.net_amount:
             return "PAID"

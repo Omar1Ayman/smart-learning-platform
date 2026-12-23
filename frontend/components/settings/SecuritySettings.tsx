@@ -85,7 +85,7 @@ export function SecuritySettings({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-start justify-between gap-4 mb-4">
@@ -133,7 +133,7 @@ export function SecuritySettings({
             {user?.two_factor_enabled && (
               <div className="mt-2 rounded-xl border border-danger/20 bg-danger/5 p-4">
                 <p className="text-xs text-ink-700 mb-2">لإلغاء التفعيل، أدخل كلمة المرور والرمز:</p>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input label="" type="password" placeholder="كلمة المرور" value={disablePassword} onChange={(event) => setDisablePassword(event.target.value)} />
                   <Input label="" placeholder="123456" maxLength={6} value={disableCode} onChange={(event) => setDisableCode(event.target.value.replace(/\D/g, ""))} />
                 </div>
