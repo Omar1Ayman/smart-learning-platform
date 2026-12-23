@@ -41,7 +41,9 @@ export function SecuritySettings({
 
   const setupMutation = useMutation({
     mutationFn: () => setupTwoFactor(setupPassword),
-    onSuccess: (data) => { setSetup(data); setShowCodes(true); setSetupPassword(""); },
+    // Keep setupPassword: enable re-verifies it server-side. Clearing
+    // here made confirmation always fail with "incorrect password".
+    onSuccess: (data) => { setSetup(data); setShowCodes(true); },
     onError: (err) => toastError(err, "تعذّر بدء الإعداد."),
   });
 
@@ -49,7 +51,7 @@ export function SecuritySettings({
     mutationFn: () => enableTwoFactor(enableCode, setupPassword),
     onSuccess: async () => {
       toastSuccess("تم تفعيل المصادقة الثنائية");
-      setSetup(null); setEnableCode("");
+      setSetup(null); setEnableCode(""); setSetupPassword("");
       await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       const me = useAuthStore.getState().user;
       if (me) useAuthStore.getState().setUser({ ...me, two_factor_enabled: true, two_factor_required: false, two_factor_enforcement: "off" });
