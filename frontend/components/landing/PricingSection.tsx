@@ -120,9 +120,21 @@ export function PricingSection() {
         </div>
 
         {plansQuery.isPending && (
-          <p className="py-12 text-center text-sm text-ink-500" aria-live="polite">
-            جارٍ تحميل الباقات…
-          </p>
+          <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2" aria-busy="true" aria-live="polite">
+            <span className="sr-only">جارٍ تحميل الباقات…</span>
+            {[0, 1].map((i) => (
+              <div key={i} className="animate-pulse rounded-3xl border border-line bg-paper-elevated p-8" aria-hidden="true">
+                <div className="h-6 w-32 rounded bg-paper-muted" />
+                <div className="mt-6 h-10 w-40 rounded bg-paper-muted" />
+                <div className="mt-6 space-y-3">
+                  <div className="h-4 w-full rounded bg-paper-muted" />
+                  <div className="h-4 w-5/6 rounded bg-paper-muted" />
+                  <div className="h-4 w-4/6 rounded bg-paper-muted" />
+                </div>
+                <div className="mt-8 h-11 w-full rounded-xl bg-paper-muted" />
+              </div>
+            ))}
+          </div>
         )}
 
         {plansQuery.isError && (

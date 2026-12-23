@@ -34,7 +34,7 @@ export default function LandingPage(){
  const roles=roleDefs.map(r=>({icon:r.icon,title:copy[`role_${r.key}_title`],text:copy[`role_${r.key}_text`],points:copy[`role_${r.key}_points`].split("|").map(x=>x.trim()).filter(Boolean)}));
  const modules=moduleDefs.map(m=>({icon:m.icon,title:copy[`module_${m.key}_title`],text:copy[`module_${m.key}_text`]}));
  const journey=[1,2,3,4].map(n=>[copy[`journey_${n}_time` as keyof typeof copy],copy[`journey_${n}_title` as keyof typeof copy],copy[`journey_${n}_text` as keyof typeof copy]]);
- const steps=[1,2,3,4].map(n=>[copy[`step_${n}_title` as keyof typeof copy],copy[`step_${n}_text` as keyof typeof copy]]);
+ const steps=[1,2,3,4].map(n=>[copy[`step_${n}_title` as keyof typeof copy].replace(/^\s*[\d٠-٩]+[.)\-–]\s*/,""),copy[`step_${n}_text` as keyof typeof copy]]);
  const faqs=[1,2,3,4,5].map(n=>[copy[`faq_${n}_q` as keyof typeof copy],copy[`faq_${n}_a` as keyof typeof copy]]);
  const words=branding.hero_title.split(" ");
  return <main id="main-content" tabIndex={-1} className="min-h-screen overflow-x-clip bg-paper pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">

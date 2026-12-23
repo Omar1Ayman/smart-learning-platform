@@ -74,6 +74,18 @@
     @apply font-sans antialiased bg-paper text-ink;
     font-feature-settings: "ss01", "ss02";
     transition: background-color 0.3s ease, color 0.3s ease;
+    /* Root guard: no page may exceed the viewport width (RTL clipping). */
+    overflow-x: clip;
+  }
+
+  /* Form controls must never force their container wider than the screen:
+     a bare textarea/input has a large intrinsic width on mobile. */
+  input,
+  textarea,
+  select {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   ::selection {

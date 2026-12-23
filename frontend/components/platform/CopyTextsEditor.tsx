@@ -291,7 +291,7 @@ export function CopyTextsEditor({
               {group.fields.map(([key, label]) => {
                 const long = DEFAULT_COPY_TEXTS[key].length > 70 || key.endsWith("_subtitle") || key.endsWith("_text") || key.endsWith("_a") || key.endsWith("_points");
                 return (
-                  <label key={key} className={`flex flex-col gap-1.5 text-sm font-medium text-ink-700 ${long ? "lg:col-span-2" : ""}`}>
+                  <label key={key} className={`flex min-w-0 flex-col gap-1.5 text-sm font-medium text-ink-700 ${long ? "lg:col-span-2" : ""}`}>
                     {label}
                     {long ? (
                       <textarea
@@ -299,14 +299,14 @@ export function CopyTextsEditor({
                         maxLength={maxLength(key)}
                         rows={3}
                         onChange={(e) => onChange({ ...value, [key]: e.target.value })}
-                        className="rounded-lg border border-line bg-paper-elevated px-3 py-2 leading-7"
+                        className="w-full min-w-0 rounded-lg border border-line bg-paper-elevated px-3 py-2 leading-7"
                       />
                     ) : (
                       <input
                         value={value[key]}
                         maxLength={maxLength(key)}
                         onChange={(e) => onChange({ ...value, [key]: e.target.value })}
-                        className="min-h-11 rounded-lg border border-line bg-paper-elevated px-3"
+                        className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-paper-elevated px-3"
                       />
                     )}
                     <span className="text-[11px] font-normal text-ink-400">{value[key].length}/{maxLength(key)}</span>
