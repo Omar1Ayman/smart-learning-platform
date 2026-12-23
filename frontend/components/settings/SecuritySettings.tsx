@@ -69,7 +69,7 @@ export function SecuritySettings({
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div id="security" className="flex scroll-mt-24 flex-col gap-6">
       <div>
         <Heading className="text-2xl font-bold font-display text-ink">الأمان</Heading>
         <p className="mt-1 text-sm text-ink-400">حماية إضافية لحسابك عبر المصادقة الثنائية وتغيير كلمة المرور.</p>

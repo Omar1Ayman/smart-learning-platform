@@ -20,7 +20,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <MobileSidebarToggle />
             <Topbar />
             <main id="main-content" tabIndex={-1} className="school-ruled min-w-0 flex-1 overflow-x-clip p-4 pb-24 sm:p-6 md:pb-6">
-              <TwoFactorEnforcementBanner href="/settings/security" />
+              <TwoFactorEnforcementBanner href="/settings/security#security" />
               <YearReadOnlyBanner />
               {children}
             </main>
