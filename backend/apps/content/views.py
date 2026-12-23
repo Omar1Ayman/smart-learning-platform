@@ -97,12 +97,12 @@ class ContentViewSet(YearAwareViewSet):
             pairs = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(
                 teacher=self.request.user
             ).values_list("course__subject_id", "course__grade_id")
-            subject_ids = {a for a, _ in pairs if a}
-            grade_ids = {b for _, b in pairs if b}
+            pair_q = Q()
+            for subject_id, grade_id in pairs:
+                if subject_id and grade_id:
+                    pair_q |= Q(subject_id=subject_id, grade_id=grade_id)
             published_scope = Q(is_published=True, scan_status=Content.ScanStatus.CLEAN) & (
-                Q(group_id__in=group_ids)
-                | Q(group__isnull=True, grade_id__in=grade_ids)
-                | Q(group__isnull=True, grade__isnull=True, subject_id__in=subject_ids)
+                Q(group_id__in=group_ids) | (Q(group__isnull=True) & pair_q)
             )
             return super().get_queryset().filter(
                 Q(created_by=self.request.user) | published_scope
