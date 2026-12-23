@@ -110,6 +110,12 @@ export async function updateUser(id: string, input: UserUpdateInput) {
   return data;
 }
 
-export async function deleteUser(id: string) {
-  await apiClient.delete(`/users/${id}/`);
+export interface DeleteUserResult {
+  deleted?: boolean;
+  guardian_deactivated?: boolean;
+  detail?: string;
+}
+export async function deleteUser(id: string): Promise<DeleteUserResult> {
+  const { data } = await apiClient.delete<DeleteUserResult>(`/users/${id}/`);
+  return data ?? {};
 }

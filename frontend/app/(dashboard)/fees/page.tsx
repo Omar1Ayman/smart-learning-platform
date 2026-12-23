@@ -17,7 +17,7 @@ import { createInstallments, getInvoice } from "@/lib/api/phase2";
 import { listMyChildren } from "@/lib/api/parent";
 import { listUsers } from "@/lib/api/users";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastSuccess, toastError } from "@/lib/utils/toast";
 import { userDisplayName } from "@/lib/utils/identity";
 import { currencyLabel, formatMoney } from "@/lib/utils/currency";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
@@ -71,7 +71,7 @@ export default function FeesPage() {
       invoiceId, Number(inst.count), inst.first_due, Number(inst.interval_days),
     ),
     onSuccess: () => { setErr(""); toastSuccess("أُنشئ جدول التقسيط"); invoice.refetch(); },
-    onError: (e) => setErr(apiMessage(e, "تعذّر إنشاء التقسيط")),
+    onError: (e) => { setErr(apiMessage(e, "تعذّر إنشاء التقسيط")); toastError(e, "تعذّر إنشاء التقسيط"); },
   });
   const rows = useQuery({
     queryKey: ["fees", user?.id, readOnly, filter, child, search.trim(), page],
@@ -101,12 +101,12 @@ export default function FeesPage() {
       ...(f.target === "student" ? { student_id: f.student_id } : { group_id: f.group_id }),
     }),
     onSuccess: (d) => { setErr(""); toastSuccess(d.created === 1 ? "سُجّلت المطالبة" : `سُجّلت ${d.created} مطالبة`); setF((v) => ({ ...v, title: "", amount: "", discount_amount: "", discount_reason: "" })); refresh(); },
-    onError: (e) => setErr(apiMessage(e, "تعذّر الإنشاء")),
+    onError: (e) => { setErr(apiMessage(e, "تعذّر الإنشاء")); toastError(e, "تعذّر الإنشاء"); },
   });
   const payM = useMutation({
     mutationFn: (r: FeeRow) => recordPayment(r.id, pay[r.id], payMethod[r.id] ?? "CASH"),
     onSuccess: () => { setErr(""); toastSuccess("سُجّلت الدفعة"); setPay({}); refresh(); },
-    onError: (e) => setErr(apiMessage(e, "تعذّر تسجيل الدفعة")),
+    onError: (e) => { setErr(apiMessage(e, "تعذّر تسجيل الدفعة")); toastError(e, "تعذّر تسجيل الدفعة"); },
   });
 
   const pageRows = useMemo(() => rows.data?.results ?? [], [rows.data]);

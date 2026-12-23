@@ -145,7 +145,7 @@ export function QuestionCard({
               {hasOptions && question.options.length > 0 && (
                 <div>
                   <p className="mb-1 font-medium text-ink-700">
-                    الخيارات ({question.options.length}):
+                    الخيارات ({formatNumber(question.options.length)}):
                   </p>
                   <ul className="space-y-1">
                     {question.options.map((opt, idx) => (

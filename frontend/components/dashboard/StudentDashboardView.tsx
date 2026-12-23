@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ import { AlarmClock, Bell, PlayCircle, RotateCcw } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
 import { formatFraction, formatNumber, formatPercent, isolateCode, formatDate, formatDateTime, formatTime } from "@/lib/utils/numbers";
+import { attendanceRate, formatAttendanceRate } from "@/lib/utils/attendanceRate";
 import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
@@ -114,10 +115,16 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
   const remaining = priority
     ? data.upcoming.filter((a) => a.id !== priority.exam.id)
     : data.upcoming;
+  const studentAttendanceRate = attendanceRate({
+    present: data.attendance.present,
+    late: data.attendance.late,
+    total: data.attendance.total_sessions,
+    percentage: data.attendance.attendance_pct,
+  });
   const needsAttendanceFollowUp =
     data.attendance.total_sessions >= 3 &&
-    data.attendance.attendance_pct !== null &&
-    data.attendance.attendance_pct < 75;
+    studentAttendanceRate !== null &&
+    studentAttendanceRate < 75;
   const lowestRecentResult = data.recent_results
     .filter((result) => result.status === "GRADED" && result.percentage < 60)
     .sort((a, b) => a.percentage - b.percentage)[0];
@@ -195,9 +202,12 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
           <div className="text-left">
             <p className="text-[10px] text-ink-400">نسبة الحضور</p>
             <p className="text-xl font-bold font-display text-ink">
-              {data.attendance.attendance_pct !== null
-                ? formatPercent(data.attendance.attendance_pct)
-                : "—"}
+              {formatAttendanceRate({
+                present: data.attendance.present,
+                late: data.attendance.late,
+                total: data.attendance.total_sessions,
+                percentage: data.attendance.attendance_pct,
+              })}
             </p>
           </div>
         </div>
@@ -251,7 +261,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
                 <div>
                   <h3 className="text-sm font-bold text-ink">تابع نسبة حضورك</h3>
                   <p className="mt-1 text-sm text-ink-700">
-                    حضورك {formatPercent(data.attendance.attendance_pct)} من الحصص المكتملة. راجع السجل إذا كنت تتوقع تصحيح غياب.
+                    حضورك {studentAttendanceRate !== null ? formatPercent(studentAttendanceRate) : "—"} من الحصص المكتملة. راجع السجل إذا كنت تتوقع تصحيح غياب.
                   </p>
                 </div>
                 <Link
@@ -401,11 +411,14 @@ function AttendanceStatus({
 
 function PriorityHeroCard({ priority }: { priority: Priority }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { exam } = priority;
 
   const startMutation = useMutation({
     mutationFn: () => startAssessment(exam.id),
     onSuccess: (attempt) => {
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       router.push(`/exam/${attempt.id}`);
     },
     onError: (err) => toastError(err, "تعذّر بدء الامتحان."),
@@ -492,6 +505,7 @@ function PriorityHeroCard({ priority }: { priority: Priority }) {
 
 function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [countdown, setCountdown] = useState<string>("");
 
   const isOpen = exam.window?.state === "OPEN";
@@ -520,7 +534,11 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
 
   const startMutation = useMutation({
     mutationFn: () => startAssessment(exam.id),
-    onSuccess: (attempt) => router.push(`/exam/${attempt.id}`),
+    onSuccess: (attempt) => {
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      router.push(`/exam/${attempt.id}`);
+    },
     onError: (err) => toastError(err, "تعذّر بدء الامتحان."),
   });
 
@@ -533,7 +551,7 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
     <div className="p-3 border rounded-lg border-line bg-paper-muted/20">
       <p className="text-sm font-medium text-ink">{exam.title}</p>
       <p className="mt-1 text-xs text-ink-400">
-        محاولات: {formatFraction(exam.my_attempts_used, exam.max_attempts)}
+        محاولات: {formatFraction(exam.attempts_used ?? exam.my_attempts_used ?? 0, exam.max_attempts)}
         {exam.duration_minutes && ` · ${formatNumber(exam.duration_minutes)} دقيقة`}
       </p>
       {countdown && (

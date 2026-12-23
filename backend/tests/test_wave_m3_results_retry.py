@@ -96,7 +96,7 @@ def test_can_retry_false_when_max_attempts_reached(api_client):
     client = login_as(api_client, student)
     r = client.get(f"/api/v1/attempts/{attempt.id}/result/")
     assert r.data["can_retry"] is False
-    assert "المحاولات" in r.data["retry_reason"]
+    assert "محاولاتك" in r.data["retry_reason"]
 
 
 def test_can_retry_false_when_allow_retakes_off(api_client):

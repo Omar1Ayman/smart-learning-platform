@@ -78,7 +78,7 @@ export default function AssessmentAnalyticsPage({
             <MetricCard
               label="نسبة النجاح"
               value={s.pass_rate !== null ? `${formatPercent(s.pass_rate)}` : "—"}
-              hint={`${s.passed} ناجح · ${s.failed} راسب`}
+              hint={`${formatNumber(s.passed)} ناجح · ${formatNumber(s.failed)} راسب`}
               accent={
                 s.pass_rate === null
                   ? "default"
@@ -186,7 +186,7 @@ export default function AssessmentAnalyticsPage({
           <div className="overflow-x-auto card">
             <div className="px-4 py-3 border-b border-line bg-ink-50">
               <h2 className="text-base font-bold font-display text-ink">
-                كل الأسئلة ({data.all_questions.length})
+                كل الأسئلة ({formatNumber(data.all_questions.length)})
               </h2>
             </div>
             <table className="w-full text-sm">

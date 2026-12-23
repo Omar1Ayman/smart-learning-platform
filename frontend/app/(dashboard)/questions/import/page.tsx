@@ -137,7 +137,7 @@ export default function ImportQuestionsPage() {
           </div>
           <Button
             variant="secondary"
-            onClick={() => downloadQuestionsTemplate().catch(() => {})}
+            onClick={() => downloadQuestionsTemplate().catch((err) => toastError(err, "تعذّر تنزيل القالب."))}
             className="shrink-0"
           >
             <Download size={14} />

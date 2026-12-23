@@ -14,6 +14,7 @@ import { listGroups } from "@/lib/api/groups";
 import type { TenantUser } from "@/lib/api/users";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import { userSchema, type UserFormValues } from "@/lib/validation/schemas";
+import { extractErrorMessage, extractFieldErrors, toastError } from "@/lib/utils/toast";
 
 type CreatableRole = "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
 
@@ -71,11 +72,13 @@ export function UserForm({
   defaultGroupId,
 }: UserFormProps) {
   const [created, setCreated] = useState<TenantUser | null>(null);
+  const [serverError, setServerError] = useState("");
   const {
     register,
     handleSubmit,
     control,
     reset,
+    setError,
     formState,
   } = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
@@ -136,8 +139,24 @@ export function UserForm({
       payload.parent_email = values.parent_email || undefined;
       payload.parent_phone = values.parent_phone || undefined;
     }
-    const result = await onSubmit(payload, { group: group || undefined });
-    if (result) setCreated(result);
+    setServerError("");
+    try {
+      const result = await onSubmit(payload, { group: group || undefined });
+      if (result) setCreated(result);
+    } catch (err) {
+      // Duplicate student / validation: never silent — inline in the
+      // dialog, per-field where the API names the field, plus a toast.
+      const fieldErrors = extractFieldErrors(err);
+      for (const [field, message] of Object.entries(fieldErrors)) {
+        setError(field as keyof UserFormValues, { type: "server", message });
+      }
+      const message = extractErrorMessage(
+        err,
+        "تعذّر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى."
+      );
+      setServerError(message);
+      toastError(err, message);
+    }
   }
 
   if (created) {
@@ -167,7 +186,7 @@ export function UserForm({
 
   return (
     <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
-      <FormErrorSummary messages={isSubmitted ? errorMessages : []} />
+      <FormErrorSummary messages={[...(serverError ? [serverError] : []), ...(isSubmitted ? errorMessages : [])]} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input

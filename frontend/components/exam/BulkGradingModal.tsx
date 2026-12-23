@@ -99,7 +99,7 @@ export function BulkGradingModal({
       } else {
         toastError(
           new Error(
-            `تم حفظ ${success.length} — فشل ${errors.length}: ${errors[0].error}`
+            `تم حفظ ${formatNumber(success.length)} — فشل ${formatNumber(errors.length)}: ${errors[0].error}`
           ),
           ""
         );
@@ -181,7 +181,7 @@ export function BulkGradingModal({
                           {attempt.student_email ?? "—"}
                         </p>
                         <p className="text-xs text-ink-400">
-                          محاولة #{attempt.attempt_number} ·{" "}
+                          محاولة {formatNumber(attempt.attempt_number)} ·{" "}
                           {q.data.pending_essays} مقال بانتظار التصحيح
                         </p>
                       </div>

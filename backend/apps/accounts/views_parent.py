@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.attendance.models import AttendanceRecord
+from apps.attendance.services import attendance_rate
 from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import IsTenantMember
@@ -41,20 +42,29 @@ def _build_child_summary(student, link):
             total=Count("id"),
             present=Count("id", filter=Q(status="PRESENT")),
             late=Count("id", filter=Q(status="LATE")),
+            excused=Count("id", filter=Q(status="EXCUSED")),
         )
     )
     total_att = attendance["total"] or 0
-    attendance_pct = (
-        round(((attendance["present"] + attendance["late"]) / total_att) * 100, 1)
-        if total_att > 0
-        else None
+    # Canonical rate (attendance.services.attendance_rate): same
+    # definition the student sees, (present+late)/(total-excused).
+    attended, counted_total, attendance_pct = attendance_rate(
+        present=attendance["present"] or 0,
+        late=attendance["late"] or 0,
+        total=total_att,
+        excused=attendance["excused"] or 0,
     )
 
+    from apps.exam_engine.result_state import result_percentage
+
     attempts = ExamAttempt.objects.for_tenant(student.tenant).filter(
-        student=student, status__in=["GRADED", "SUBMITTED"]
-    )
-    graded = [a for a in attempts if a.status == "GRADED" and a.score is not None]
-    avg_pct = round(sum(float(a.percentage) for a in graded) / len(graded), 1) if graded else None
+        student=student, status__in=["GRADED", "EXPIRED"]
+    ).select_related("assessment")
+    percentages = [
+        pct for pct in (result_percentage(a) for a in attempts) if pct is not None
+    ]
+    graded = percentages
+    avg_pct = round(sum(percentages) / len(percentages), 1) if percentages else None
 
     return {
         "id": student.id,
@@ -70,6 +80,9 @@ def _build_child_summary(student, link):
         "stage_name": enrollment.group.grade.stage.name if enrollment else None,
         "academic_year_name": (enrollment.academic_year.name if enrollment else None),
         "attendance_total_sessions": total_att,
+        "attendance_attended": attended,
+        "attendance_counted_total": counted_total,
+        "attendance_excused": attendance["excused"] or 0,
         "attendance_pct": attendance_pct,
         "avg_percentage": avg_pct,
         "total_attempts": len(graded),
@@ -144,6 +157,8 @@ class ParentChildDetailView(TenantContextMixin, APIView):
             .select_related("assessment")
             .order_by("-submitted_at")[:10]
         )
+        from apps.exam_engine.result_state import attempt_result
+
         recent_attempts = [
             {
                 "attempt_id": str(a.id),
@@ -152,8 +167,13 @@ class ParentChildDetailView(TenantContextMixin, APIView):
                 "status": a.status,
                 "score": str(a.score) if a.score is not None else None,
                 "max_score": str(a.max_score),
-                "percentage": round(a.percentage, 1),
-                "is_passed": a.is_passed,
+                # Final percentage only (None while awaiting grading),
+                # plus grading_state so a GRADED attempt on an exam
+                # without a passing threshold (is_passed=None) is not
+                # shown as "غير مصححة".
+                "percentage": attempt_result(a)["percentage"],
+                "is_passed": attempt_result(a)["is_passed"],
+                "grading_state": attempt_result(a)["grading_state"],
                 "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None,
             }
             for a in recent_attempts_qs
@@ -173,6 +193,9 @@ class ParentChildDetailView(TenantContextMixin, APIView):
             ),
             "attendance": {
                 "total_sessions": summary["attendance_total_sessions"],
+                "attended": summary["attendance_attended"],
+                "counted_total": summary["attendance_counted_total"],
+                "excused": summary["attendance_excused"],
                 "percentage": summary["attendance_pct"],
             },
             "exams": {

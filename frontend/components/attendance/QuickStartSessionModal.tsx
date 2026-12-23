@@ -12,7 +12,7 @@ import {
 } from "@/lib/api/attendance";
 import { apiClient } from "@/lib/api/client";
 import { listGroups } from "@/lib/api/groups";
-import { toastError } from "@/lib/utils/toast";
+import { extractErrorMessage, toastError } from "@/lib/utils/toast";
 
 /**
  * One-click "start attendance now" modal.
@@ -92,6 +92,7 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
     toTimeString(PLUS_ONE_HOUR(NOW_ROUNDED()))
   );
   const [lateThreshold, setLateThreshold] = useState(15);
+  const [startError, setStartError] = useState("");
 
   const { data: groups, isLoading: groupsLoading } = useQuery({
     queryKey: ["groups"],
@@ -166,11 +167,16 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
       return data;
     },
     onSuccess: (session) => {
+      setStartError("");
       queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
       router.push(`/attendance/${session.id}`);
     },
-    onError: (err) => toastError(err, "تعذّر بدء الجلسة."),
+    onError: (err) => {
+      setStartError(extractErrorMessage(err, "تعذّر بدء الجلسة."));
+      toastError(err, "تعذّر بدء الجلسة.");
+    },
   });
 
   function handleSubmit() {
@@ -297,6 +303,10 @@ export function QuickStartSessionModal({ open, onClose }: QuickStartProps) {
               />
             </div>
           </div>
+        )}
+
+        {startError && (
+          <p className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger" role="alert">{startError}</p>
         )}
 
         {/* Actions */}

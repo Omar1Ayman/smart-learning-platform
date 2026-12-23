@@ -112,7 +112,7 @@ export default function ImportCurriculumPage() {
           </div>
           <Button
             variant="secondary"
-            onClick={() => downloadCurriculumTemplate().catch(() => {})}
+            onClick={() => downloadCurriculumTemplate().catch((err) => toastError(err, "تعذّر تنزيل القالب."))}
             className="shrink-0"
           >
             <Download size={14} />

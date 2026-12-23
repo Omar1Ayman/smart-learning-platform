@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 import { enumLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -155,7 +156,7 @@ async function handleCreate(
       <div className="card p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="font-display text-base font-bold text-ink">
-            المواد التعليمية للدرس ({data.content.length})
+            المواد التعليمية للدرس ({formatNumber(data.content.length)})
           </h2>
           {canWrite && (
             <Button onClick={() => setCreateOpen(true)} className="text-sm">

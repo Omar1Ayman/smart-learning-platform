@@ -191,7 +191,9 @@ export interface AttemptResult {
   duration_minutes: number | null;
   max_attempts: number;
   passing_score: string | null;
-  my_attempts_used: number;
+  /** Canonical attempts-used count from the API. */
+  attempts_used?: number;
+  my_attempts_used?: number;
   has_in_progress_attempt: boolean;
   /** Latest finished attempt (result link + score), null if none. */
   latest_attempt: {
@@ -218,7 +220,7 @@ export interface AssessmentPreview {
 
 // ---------- Staff assessment (Wave 10) ----------
 
-export type AssessmentStatus = "DRAFT" | "PUBLISHED" | "CLOSED" | "ARCHIVED";
+export type AssessmentStatus = "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "CLOSED" | "ARCHIVED";
 
 export interface StaffAssessment {
   id: string;
@@ -358,7 +360,8 @@ export interface UpcomingAssessment {
   starts_at: string | null;
   ends_at: string | null;
   duration_minutes: number | null;
-  my_attempts_used: number;
+  attempts_used?: number;
+  my_attempts_used?: number;
   max_attempts: number;
   // F-20 (Milestone 3, Batch 10): direct resume support.
   has_in_progress_attempt: boolean;
@@ -1235,6 +1238,7 @@ export interface ParentChildSummary {
   academic_year_name: string | null;
   attendance_total_sessions: number;
   attendance_pct: number | null;
+  attendance_attended?: number;
   avg_percentage: number | null;
   total_attempts: number;
 }
@@ -1257,6 +1261,8 @@ export interface ParentChildRecentAttempt {
   max_score: string;
   percentage: number;
   is_passed: boolean | null;
+  passed?: boolean | null;
+  passing_score?: string | number | null;
   submitted_at: string | null;
 }
 
@@ -1270,6 +1276,9 @@ export interface ParentChildDetail extends ParentChildSummary {
   attendance: {
     total_sessions: number;
     percentage: number | null;
+    attended?: number;
+    present?: number;
+    late?: number;
   };
   exams: {
     total_graded: number;

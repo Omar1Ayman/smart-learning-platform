@@ -10,13 +10,14 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { PageShell } from "@/components/ui/PageShell";
 import {
-  apiMessage, getThread, listAnnouncements, listContacts, listThreads,
+  apiMessage, deleteAnnouncement, getThread, listAnnouncements, listContacts, listThreads,
   markAnnouncementRead, replyThread, sendAnnouncement, startThread,
   type Announcement, type AnnouncementAudience, type Contact,
 } from "@/lib/api/campus";
 import { listGroups } from "@/lib/api/groups";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -60,7 +61,21 @@ function AnnouncementsSection() {
       toastSuccess(`أُرسل الإعلان إلى ${formatNumber(a.recipient_count)} مستلم`);
       qc.invalidateQueries({ queryKey: ["announcements"] });
     },
-    onError: (e) => setErr(apiMessage(e, "تعذّر إرسال الإعلان")),
+    onError: (e) => {
+      setErr(apiMessage(e, "تعذّر إرسال الإعلان"));
+      toastError(e, "تعذّر إرسال الإعلان");
+    },
+  });
+  const [deleteTarget, setDeleteTarget] = useState<Announcement | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteAnnouncement(id),
+    onSuccess: () => {
+      setDeleteTarget(null);
+      toastSuccess("تم حذف الإعلان");
+      qc.invalidateQueries({ queryKey: ["announcements"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+    onError: (e) => toastError(e, "تعذّر حذف الإعلان."),
   });
   const read = useMutation({
     mutationFn: markAnnouncementRead,
@@ -144,11 +159,18 @@ function AnnouncementsSection() {
               <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-700">{a.body}</p>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-500">
                 <span>{a.sender}{ROLE_LABEL[a.sender_role] ? ` (${ROLE_LABEL[a.sender_role]})` : ""} · {formatDateTime(a.created_at)}</span>
-                {unread && (
-                  <Button size="sm" variant="ghost" disabled={read.isPending} onClick={() => read.mutate(a.id)}>
-                    تعليم كمقروء
-                  </Button>
-                )}
+                <span className="flex gap-1">
+                  {unread && (
+                    <Button size="sm" variant="ghost" disabled={read.isPending} onClick={() => read.mutate(a.id)}>
+                      تعليم كمقروء
+                    </Button>
+                  )}
+                  {(a.mine || role === "OWNER" || role === "ADMIN") && (
+                    <Button size="sm" variant="ghost" className="text-danger" onClick={() => setDeleteTarget(a)}>
+                      حذف الإعلان
+                    </Button>
+                  )}
+                </span>
               </div>
             </li>
           );
@@ -157,6 +179,17 @@ function AnnouncementsSection() {
           <li className="text-sm text-ink-500">لا توجد إعلانات بعد.</li>
         )}
       </ul>
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="حذف الإعلان"
+        description={deleteTarget ? `سيُحذف الإعلان "${deleteTarget.title}" نهائيًا ولن يظهر للمستلمين بعد الآن.` : ""}
+        confirmLabel={remove.isPending ? "جارٍ الحذف..." : "حذف الإعلان"}
+        cancelLabel="إلغاء"
+        variant="danger"
+        onConfirm={() => { if (deleteTarget) remove.mutate(deleteTarget.id); }}
+        onCancel={() => setDeleteTarget(null)}
+        isPending={remove.isPending}
+      />
     </section>
   );
 }
@@ -205,7 +238,10 @@ export default function MessagesPage() {
       qc.invalidateQueries({ queryKey: ["threads"] });
       qc.invalidateQueries({ queryKey: ["thread"] });
     },
-    onError: (e) => setErr(apiMessage(e, "تعذّر الإرسال")),
+    onError: (e) => {
+      setErr(apiMessage(e, "تعذّر الإرسال"));
+      toastError(e, "تعذّر إرسال الرسالة");
+    },
   });
 
   return (
@@ -247,7 +283,7 @@ export default function MessagesPage() {
                           ? `المعلم: ${t.teacher} · ولي الأمر: ${t.parent}`
                           : t.other}
                       </span>
-                      {t.unread > 0 && <span className="rounded-full bg-danger px-2 text-xs text-white">{t.unread}</span>}
+                      {t.unread > 0 && <span className="rounded-full bg-danger px-2 text-xs text-white">{formatNumber(t.unread)}</span>}
                     </div>
                     <div className="text-xs text-ink-500">
                       بخصوص الطالب: {t.student}

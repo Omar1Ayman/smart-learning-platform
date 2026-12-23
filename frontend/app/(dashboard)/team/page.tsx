@@ -423,10 +423,11 @@ export default function TeamPage() {
     intro: string;
   } | null>(null);
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({
-      queryKey: ["team", "staff"],
-    });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["team"] });
+    await queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+    await queryClient.invalidateQueries({ queryKey: ["groups"] });
+  };
 
   async function handleCreate(values: UserFormValues) {
     const role = values.role as StaffRole;

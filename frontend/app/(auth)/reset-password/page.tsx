@@ -1,4 +1,6 @@
 "use client";
+import { extractErrorMessage } from "@/lib/utils/toast";
+import { formatYear } from "@/lib/utils/numbers";
 
 import { useMutation } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -65,11 +67,7 @@ function ResetForm() {
     },
     onSuccess: () => setDone(true),
     onError: (err: unknown) => {
-      const detail = (err as { response?: { data?: { error?: { detail?: unknown } } } })
-        ?.response?.data?.error?.detail;
-      setServerError(
-        typeof detail === "string" ? detail : "الرابط غير صالح أو منتهي الصلاحية."
-      );
+      setServerError(extractErrorMessage(err, "الرابط غير صالح أو منتهي الصلاحية."));
     },
   });
 
@@ -173,7 +171,7 @@ function ResetForm() {
 
         <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mx-auto mt-10 block h-32 w-full max-w-md" />
         <div className="relative z-10 text-sm text-white/70">
-          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
+          <p>© {formatYear(new Date().getFullYear())}{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
         </div>
       </div>
 

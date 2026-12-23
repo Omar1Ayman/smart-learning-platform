@@ -1,5 +1,6 @@
 "use client";
-import { isolateCode, formatPercent, formatDate, formatTime } from "@/lib/utils/numbers";
+import { isolateCode, formatFraction, formatPercent, formatDate, formatTime } from "@/lib/utils/numbers";
+import { attendanceRate } from "@/lib/utils/attendanceRate";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -11,6 +12,8 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
   closeSession,
+  extractUnmarkedClose,
+  type UnmarkedCloseInfo,
   getAttendanceSession,
   listSessionRecords,
 } from "@/lib/api/attendance";
@@ -35,6 +38,7 @@ export default function LiveAttendancePage({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [confirmClose, setConfirmClose] = useState(false);
+  const [unmarked, setUnmarked] = useState<UnmarkedCloseInfo | null>(null);
 
   const { data: session, isLoading, isError } = useQuery({
     queryKey: ["attendance-session", sessionId],
@@ -64,15 +68,23 @@ export default function LiveAttendancePage({
   }, [records]);
 
   const closeMutation = useMutation({
-    mutationFn: () => closeSession(sessionId),
+    mutationFn: (confirmAbsent: boolean) => closeSession(sessionId, confirmAbsent),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["attendance-session", sessionId] });
       queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["attendance-records", sessionId] });
       toastSuccess("تم إغلاق الجلسة");
       setConfirmClose(false);
+      setUnmarked(null);
       router.push(`/attendance/${sessionId}`);
     },
     onError: (err) => {
+      const info = extractUnmarkedClose(err);
+      if (info) {
+        setUnmarked(info);
+        setConfirmClose(true);
+        return;
+      }
       toastError(err, "تعذّر إغلاق الجلسة.");
       setConfirmClose(false);
     },
@@ -82,13 +94,13 @@ export default function LiveAttendancePage({
   if (isError || !session) return <ErrorState message="تعذّر تحميل الجلسة." />;
 
   const isOpen = session.status === "OPEN";
-  const attendancePct =
-    session.total_students > 0
-      ? Math.round(
-          ((session.present_count + session.late_count) / session.total_students) *
-            100
-        )
-      : 0;
+  const attendancePct = Math.round(
+    attendanceRate({
+      present: session.present_count,
+      late: session.late_count,
+      total: session.total_students,
+    }) ?? 0
+  );
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -149,8 +161,7 @@ export default function LiveAttendancePage({
             <div className="mb-1 flex items-center justify-between text-[11px] text-ink-400">
               <span>نسبة الحضور</span>
               <span className="font-medium text-ink">
-                {formatPercent(attendancePct)} ({session.present_count + session.late_count}/
-                {session.total_students})
+                {formatPercent(attendancePct)} ({formatFraction(session.present_count + session.late_count, session.total_students)})
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-ink-100">
@@ -274,8 +285,13 @@ export default function LiveAttendancePage({
         presentCount={session.present_count}
         lateCount={session.late_count}
         absentCount={session.absent_count}
-        onConfirm={() => closeMutation.mutate()}
-        onCancel={() => setConfirmClose(false)}
+        unmarked={
+          unmarked
+            ? { count: unmarked.unmarkedCount, students: unmarked.unmarkedStudents, detail: unmarked.detail }
+            : null
+        }
+        onConfirm={() => closeMutation.mutate(!!unmarked)}
+        onCancel={() => { setConfirmClose(false); setUnmarked(null); }}
         isPending={closeMutation.isPending}
       />
     </div>

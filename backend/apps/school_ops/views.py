@@ -27,6 +27,7 @@ from apps.accounts.models import ParentChild, User
 from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
+from apps.common.utils import arabic_datetime, arabic_number
 from apps.messaging.views_announcements import teacher_group_ids
 from apps.notifications.services import notify_many
 from apps.people.models import Enrollment
@@ -62,8 +63,10 @@ def _student_group_ids(tenant, student_ids):
 
 def _visible_homework(request):
     """Homework queryset the caller may see, or None for no access shape."""
-    qs = Homework.objects.for_tenant(request.tenant).select_related(
-        "group", "subject", "created_by"
+    qs = (
+        Homework.objects.for_tenant(request.tenant)
+        .exclude(status=Homework.Status.ARCHIVED)
+        .select_related("group", "subject", "created_by")
     )
     role = request.user.role
     if role in ("OWNER", "ADMIN"):
@@ -124,7 +127,12 @@ class HomeworkCreateSerializer(serializers.Serializer):
     )
     allow_late = serializers.BooleanField(required=False, default=True)
     status = serializers.ChoiceField(
-        choices=Homework.Status.choices, required=False, default=Homework.Status.PUBLISHED
+        choices=[
+            Homework.Status.DRAFT,
+            Homework.Status.PUBLISHED,
+            Homework.Status.CLOSED,
+        ],
+        required=False, default=Homework.Status.PUBLISHED,
     )
 
     def validate_title(self, value):
@@ -148,7 +156,7 @@ class HomeworkListView(TenantContextMixin, APIView):
     permission_classes = ANY_MEMBER
 
     def get(self, request):
-        qs = _visible_homework(request).order_by("due_at")[:300]
+        qs = _visible_homework(request).order_by("-created_at")[:300]
         rows = []
         role = request.user.role
         for h in qs:
@@ -226,7 +234,7 @@ class HomeworkListView(TenantContextMixin, APIView):
             parents = list(User.objects.filter(tenant=request.tenant, id__in=parent_ids, is_active=True))
             notify_many(
                 students + parents, "HOMEWORK_NEW", f"واجب جديد: {hw.title}",
-                f"الموعد النهائي {hw.due_at:%Y-%m-%d %H:%M}", "/homework",
+                f"الموعد النهائي {arabic_datetime(hw.due_at)}", "/homework",
             )
         return Response(_hw_row(hw), status=status.HTTP_201_CREATED)
 
@@ -302,9 +310,55 @@ class HomeworkDetailView(TenantContextMixin, APIView):
             ))
             notify_many(
                 recipients, "HOMEWORK_NEW", f"واجب جديد: {h.title}",
-                f"الموعد النهائي {h.due_at:%Y-%m-%d %H:%M}", "/homework",
+                f"الموعد النهائي {arabic_datetime(h.due_at)}", "/homework",
             )
         return Response(_hw_row(h))
+
+    def delete(self, request, pk):
+        """DELETE /homework/{id}/ — OWNER/ADMIN any; TEACHER own groups
+        or homework they created. With submissions the homework is
+        ARCHIVED (hidden from all lists, submissions kept for records);
+        without submissions it is hard-deleted."""
+        if request.user.role not in ("OWNER", "ADMIN", "TEACHER"):
+            return Response({"detail": "غير مسموح."}, status=status.HTTP_403_FORBIDDEN)
+        h = get_object_or_404(
+            Homework.objects.for_tenant(request.tenant)
+            .exclude(status=Homework.Status.ARCHIVED),
+            pk=pk,
+        )
+        if request.user.role == "TEACHER" and h.created_by_id != request.user.id \
+                and h.group_id not in teacher_group_ids(request.tenant, request.user):
+            return Response(
+                {"detail": "يمكنك حذف واجبات مجموعاتك أو الواجبات التي أنشأتها فقط."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        submission_count = h.submissions.count()
+        if submission_count:
+            h.status = Homework.Status.ARCHIVED
+            h.save(update_fields=["status", "updated_at"])
+            log_action(
+                actor=request.user, tenant=request.tenant,
+                action="homework.archived", obj=h,
+                metadata={"submissions": submission_count},
+            )
+            return Response({
+                "id": str(h.id), "archived": True, "deleted": False,
+                "status": h.status,
+                "detail": (
+                    "تم حذف الواجب من القوائم، مع الاحتفاظ بتسليمات الطلاب "
+                    "في السجلات لأن عليه تسليمات بالفعل."
+                ),
+            })
+        homework_id = str(h.id)
+        log_action(
+            actor=request.user, tenant=request.tenant,
+            action="homework.deleted", obj=h, metadata={},
+        )
+        h.delete()
+        return Response({
+            "id": homework_id, "archived": False, "deleted": True,
+            "detail": "تم حذف الواجب نهائيًا.",
+        })
 
 
 class HomeworkSubmitView(TenantContextMixin, APIView):
@@ -360,7 +414,10 @@ class HomeworkGradeView(TenantContextMixin, APIView):
         if not score.is_finite() or not isinstance(feedback, str) or len(feedback) > 5000:
             return Response({"detail": "بيانات التصحيح غير صالحة."}, status=400)
         if score < 0 or score > h.max_score:
-            return Response({"detail": f"الدرجة يجب أن تكون بين 0 و{h.max_score}."}, status=400)
+            return Response(
+                {"detail": f"الدرجة يجب أن تكون بين {arabic_number(0)} و{arabic_number(h.max_score)}."},
+                status=400,
+            )
         sub.score = score
         sub.feedback = feedback.strip()
         sub.status = HomeworkSubmission.Status.GRADED
@@ -375,7 +432,7 @@ class HomeworkGradeView(TenantContextMixin, APIView):
         )
         notify_many(
             recipients, "HOMEWORK_GRADED", f"تم تصحيح واجب: {h.title}",
-            f"الدرجة {score} من {h.max_score}", "/homework",
+            f"الدرجة {arabic_number(score)} من {arabic_number(h.max_score)}", "/homework",
         )
         return Response(_sub_row(sub))
 

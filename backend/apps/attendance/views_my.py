@@ -26,6 +26,7 @@ from apps.notifications.models import Notification
 from apps.notifications.services import notify, notify_many
 
 from .models import AbsenceExcuse, AttendanceRecord
+from .services import attendance_rate
 
 
 def _name(u):
@@ -70,13 +71,18 @@ class MyAttendanceView(TenantContextMixin, APIView):
             absent=Count("id", filter=Q(status="ABSENT")),
             excused=Count("id", filter=Q(status="EXCUSED")),
         )
-        denom = agg["total"] - agg["excused"]
-        pct = round(100 * (agg["present"] + agg["late"]) / denom, 1) if denom > 0 else None
+        # Canonical rate (services.attendance_rate): attended =
+        # present+late, denominator excludes excused. attended/
+        # counted_total are exposed so clients never re-derive it.
+        attended, counted_total, pct = attendance_rate(
+            present=agg["present"], late=agg["late"],
+            total=agg["total"], excused=agg["excused"],
+        )
         return Response(
             {
                 "student_id": str(student.id),
                 "student": _name(student),
-                "summary": {**agg, "percentage": pct},
+                "summary": {**agg, "attended": attended, "counted_total": counted_total, "percentage": pct},
                 "records": [
                     {
                         "id": str(r.id),

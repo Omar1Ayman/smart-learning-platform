@@ -18,7 +18,7 @@ from apps.common.permissions import (
     IsTenantMember,
 )
 from apps.common.views import TenantScopedViewSet, YearAwareViewSet
-from apps.notifications.services import notify_many
+from apps.notifications.services import notify, notify_many
 from apps.people.models import TeacherAssignment
 from apps.tenants.permissions import CanExportTenant, user_can
 
@@ -125,12 +125,21 @@ class AssessmentViewSet(YearAwareViewSet):
             and serializer.validated_data[field] != getattr(instance, field)
         }
         if changed and (
-            instance.status != Assessment.Status.DRAFT or instance.attempts.exists()
+            instance.status
+            not in (Assessment.Status.DRAFT, Assessment.Status.PENDING_REVIEW)
+            or instance.attempts.exists()
         ):
             raise PermissionDenied(
                 "لا يمكن تغيير إعدادات امتحان منشور أو له محاولات. "
                 "انسخه إلى مسودة جديدة لإجراء تغيير جوهري."
             )
+        if instance.status == Assessment.Status.PENDING_REVIEW:
+            # Editing an exam that is awaiting review withdraws it from
+            # the review queue: it goes back to DRAFT and the teacher
+            # re-submits via publish when ready. Silently keeping it
+            # PENDING_REVIEW would let an admin approve content that
+            # changed after submission.
+            instance.status = Assessment.Status.DRAFT
         super().perform_update(serializer)
         log_action(
             actor=self.request.user,
@@ -180,36 +189,16 @@ class AssessmentViewSet(YearAwareViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    @action(detail=True, methods=["post"])
-    def publish(self, request, pk=None):
-        """POST /assessments/<id>/publish/ — DRAFT → PUBLISHED.
+    # ---- Publish / review flow ----
+    # DRAFT --publish--> PUBLISHED            (OWNER/ADMIN, or TEACHER
+    #                                          when teachers_can_self_publish)
+    # DRAFT --publish--> PENDING_REVIEW       (TEACHER, setting off)
+    # PENDING_REVIEW --approve--> PUBLISHED   (OWNER/ADMIN only)
+    # PENDING_REVIEW --reject--> DRAFT        (OWNER/ADMIN, review_note)
+    # Editing a PENDING_REVIEW assessment returns it to DRAFT.
+    # Students only ever see PUBLISHED (visible_assessments_for_student).
 
-        M2 fix: the notification dispatch is wrapped in try/except so a
-        delivery failure (SMTP down, bulk_create chunked insert error)
-        cannot undo a successful publish. Otherwise the user would see a
-        500, retry, and get "not a draft" — stuck with a published exam
-        and no notifications delivered.
-        """
-        import logging
-
-        logger = logging.getLogger(__name__)
-
-        assessment = self.get_object()
-        if request.user.role == User.Role.TEACHER and not request.tenant.get_policy(
-            "exam_policy"
-        ).get("teachers_can_self_publish", False):
-            raise PermissionDenied("نشر الامتحانات مباشرة غير مسموح لك حسب إعدادات المؤسسة.")
-        if assessment.status != Assessment.Status.DRAFT:
-            return Response(
-                {
-                    "error": {
-                        "status": 400,
-                        "detail": "لا يمكن نشر امتحان ليس في حالة مسودة.",
-                    }
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+    def _publish_validation_errors(self, assessment):
         errors = {}
         links = assessment.assessment_questions.select_related("question")
         if not links.exists():
@@ -223,26 +212,34 @@ class AssessmentViewSet(YearAwareViewSet):
                 or (link.question.bank_id and link.question.bank.is_archived)
             ]
             if unapproved:
-                errors["questions"] = f"بعض الأسئلة لم تعد معتمدة: {', '.join(unapproved)}"
+                errors["questions"] = "بعض الأسئلة لم تعد معتمدة، راجع أسئلة الامتحان قبل النشر."
         if not assessment.targets.exists():
             errors["targets"] = "يجب تحديد فئة مستهدفة واحدة على الأقل قبل النشر."
-        if errors:
-            return Response(
-                {"error": {"status": 400, "detail": errors}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        return errors
 
+    def _validation_error_response(self, errors):
+        return Response(
+            {"error": {"status": 400, "detail": errors}},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    def _finalize_publish(self, request, assessment, action_name):
+        """PENDING_REVIEW/DRAFT -> PUBLISHED + student notifications.
+
+        Notification failures must not undo a successful publish
+        (otherwise the caller retries and hits "not a draft")."""
         assessment.status = Assessment.Status.PUBLISHED
         assessment.published_at = timezone.now()
-        assessment.save(update_fields=["status", "published_at", "updated_at"])
+        assessment.review_note = ""
+        assessment.save(
+            update_fields=["status", "published_at", "review_note", "updated_at"]
+        )
         log_action(
             actor=request.user,
             tenant=request.tenant,
-            action="assessment.published",
+            action=action_name,
             obj=assessment,
         )
-
-        # M2: notification failures must not undo a successful publish.
         try:
             students = get_targeted_students(assessment)
             notify_many(
@@ -259,7 +256,183 @@ class AssessmentViewSet(YearAwareViewSet):
                 "Publish succeeded for assessment %s but notifications failed.",
                 assessment.id,
             )
+        return Response(AssessmentSerializer(assessment).data)
 
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):
+        """POST /assessments/{id}/publish/
+
+        OWNER/ADMIN publish directly. A TEACHER publishes directly only
+        when the tenant allows self-publish; otherwise the same
+        validation runs and the exam goes to PENDING_REVIEW for an
+        OWNER/ADMIN to approve or reject — it is not blocked outright
+        and never visible to students while pending."""
+        assessment = self.get_object()
+        if assessment.status == Assessment.Status.PENDING_REVIEW:
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "هذا الامتحان بانتظار مراجعة المسؤول بالفعل.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if assessment.status != Assessment.Status.DRAFT:
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "لا يمكن نشر امتحان ليس في حالة مسودة.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        errors = self._publish_validation_errors(assessment)
+        if errors:
+            return self._validation_error_response(errors)
+
+        teacher_needs_review = request.user.role == User.Role.TEACHER and not (
+            request.tenant.get_policy("exam_policy").get(
+                "teachers_can_self_publish", False
+            )
+        )
+        if not teacher_needs_review:
+            return self._finalize_publish(request, assessment, "assessment.published")
+
+        assessment.status = Assessment.Status.PENDING_REVIEW
+        assessment.review_note = ""
+        assessment.save(update_fields=["status", "review_note", "updated_at"])
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="assessment.submitted_for_review",
+            obj=assessment,
+        )
+        try:
+            reviewers = User.objects.for_tenant(request.tenant).filter(
+                role__in=[User.Role.OWNER, User.Role.ADMIN], is_active=True
+            )
+            notify_many(
+                reviewers,
+                notif_type="SYSTEM",
+                title=f"امتحان بانتظار المراجعة: {assessment.title}",
+                message="أرسل معلّم امتحانًا للمراجعة. اعتمده أو ارفضه مع ملاحظة.",
+                link="/assessments",
+            )
+        except Exception:
+            logger.exception(
+                "Assessment %s submitted for review but reviewer "
+                "notifications failed.",
+                assessment.id,
+            )
+        return Response(AssessmentSerializer(assessment).data)
+
+    def _require_reviewer(self, request):
+        # Explicit role gate: IsCreatorOrAdmin would let the creating
+        # TEACHER through object permission, and a teacher must never
+        # approve/reject — including their own exam. An OWNER/ADMIN who
+        # created the exam may review it (they could publish directly).
+        if request.user.role not in (User.Role.OWNER, User.Role.ADMIN):
+            raise PermissionDenied(
+                "اعتماد الامتحانات أو رفضها متاح فقط لمالك أو مسؤول المؤسسة."
+            )
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        """POST /assessments/{id}/approve/ — PENDING_REVIEW -> PUBLISHED."""
+        self._require_reviewer(request)
+        assessment = self.get_object()
+        if assessment.status != Assessment.Status.PENDING_REVIEW:
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "لا يمكن اعتماد امتحان ليس بانتظار المراجعة.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        errors = self._publish_validation_errors(assessment)
+        if errors:
+            return self._validation_error_response(errors)
+        response = self._finalize_publish(request, assessment, "assessment.approved")
+        creator = assessment.created_by
+        if creator is not None and creator.id != request.user.id:
+            try:
+                notify(
+                    creator,
+                    notif_type="SYSTEM",
+                    title=f"تم اعتماد امتحانك: {assessment.title}",
+                    message="اعتمد المسؤول الامتحان وتم نشره للطلاب.",
+                    link="/assessments",
+                )
+            except Exception:
+                logger.exception(
+                    "Assessment %s approved but creator notification failed.",
+                    assessment.id,
+                )
+        return response
+
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        """POST /assessments/{id}/reject/ {reason?} — back to DRAFT.
+
+        The reason is stored as review_note so the teacher sees what to
+        fix, and the teacher is notified."""
+        self._require_reviewer(request)
+        assessment = self.get_object()
+        if assessment.status != Assessment.Status.PENDING_REVIEW:
+            return Response(
+                {
+                    "error": {
+                        "status": 400,
+                        "detail": "لا يمكن رفض امتحان ليس بانتظار المراجعة.",
+                    }
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        reason = request.data.get("reason", request.data.get("review_note", ""))
+        if reason is None:
+            reason = ""
+        if not isinstance(reason, str):
+            return Response(
+                {"error": {"status": 400, "detail": "سبب الرفض يجب أن يكون نصًا."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        reason = reason.strip()[:2000]
+        assessment.status = Assessment.Status.DRAFT
+        assessment.review_note = reason
+        assessment.published_at = None
+        assessment.save(
+            update_fields=["status", "review_note", "published_at", "updated_at"]
+        )
+        log_action(
+            actor=request.user,
+            tenant=request.tenant,
+            action="assessment.rejected",
+            obj=assessment,
+            metadata={"reason": reason},
+        )
+        creator = assessment.created_by
+        if creator is not None and creator.id != request.user.id:
+            try:
+                notify(
+                    creator,
+                    notif_type="SYSTEM",
+                    title=f"أُعيد امتحانك للمراجعة: {assessment.title}",
+                    message=(
+                        f"رفض المسؤول نشر الامتحان. السبب: {reason}"
+                        if reason
+                        else "رفض المسؤول نشر الامتحان وأعاده مسودة."
+                    ),
+                    link="/assessments",
+                )
+            except Exception:
+                logger.exception(
+                    "Assessment %s rejected but creator notification failed.",
+                    assessment.id,
+                )
         return Response(AssessmentSerializer(assessment).data)
 
     @action(detail=True, methods=["post"])
@@ -354,7 +527,7 @@ class AssessmentViewSet(YearAwareViewSet):
           not the truncated sample).
         - `reach` = how many students the assessment currently targets.
 
-        Allowed for DRAFT and PUBLISHED only — a CLOSED/ARCHIVED assessment
+        Allowed for DRAFT, PENDING_REVIEW and PUBLISHED — a CLOSED/ARCHIVED assessment
         isn't meaningful to preview.
         """
         from decimal import Decimal
@@ -368,6 +541,7 @@ class AssessmentViewSet(YearAwareViewSet):
 
         if assessment.status not in (
             Assessment.Status.DRAFT,
+            Assessment.Status.PENDING_REVIEW,
             Assessment.Status.PUBLISHED,
         ):
             return Response(
@@ -491,7 +665,7 @@ class AssessmentViewSet(YearAwareViewSet):
         attempts = (
             ExamAttempt.objects.for_tenant(request.tenant)
             .filter(assessment=assessment)
-            .select_related("student")
+            .select_related("student", "assessment")
             .order_by("-submitted_at", "student__email")
         )
 
@@ -539,15 +713,18 @@ class AssessmentViewSet(YearAwareViewSet):
             text = str(value or "")
             return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
+        from apps.exam_engine.result_state import attempt_result
+
         for row_idx, attempt in enumerate(attempts, start=2):
+            result = attempt_result(attempt)
             name = safe_cell(
                 f"{attempt.student.first_name} {attempt.student.last_name}".strip() or "—"
             )
             passed_ar = (
                 "ناجح"
-                if attempt.is_passed is True
+                if result["is_passed"] is True
                 else "راسب"
-                if attempt.is_passed is False
+                if result["is_passed"] is False
                 else "—"
             )
             ws.cell(row=row_idx, column=1, value=name)
@@ -564,7 +741,11 @@ class AssessmentViewSet(YearAwareViewSet):
                 value=float(attempt.score) if attempt.score is not None else "",
             )
             ws.cell(row=row_idx, column=6, value=float(attempt.max_score))
-            ws.cell(row=row_idx, column=7, value=round(attempt.percentage, 2))
+            ws.cell(
+                row=row_idx,
+                column=7,
+                value=result["percentage"] if result["percentage"] is not None else "",
+            )
             ws.cell(row=row_idx, column=8, value=passed_ar)
             ws.cell(row=row_idx, column=9, value=fmt(attempt.started_at))
             ws.cell(row=row_idx, column=10, value=fmt(attempt.submitted_at))
@@ -607,9 +788,14 @@ class AssessmentViewSet(YearAwareViewSet):
     def analytics(self, request, pk=None):
         """GET /assessments/<id>/analytics/ — class-level analytics.
 
-        Aggregations over SUBMITTED + GRADED attempts only. IN_PROGRESS,
-        EXPIRED, VOIDED are excluded — they don't represent real
-        completions and would distort the numbers.
+        Attempt buckets are mutually exclusive and sum to the total:
+        in_progress + awaiting_grading (SUBMITTED) + completed
+        (GRADED/EXPIRED) + voided = total_attempts. Percentages and
+        pass/fail come from the shared result helper: avg_percentage
+        covers completed attempts with a final score only, and
+        pass_rate's denominator is attempts with an actual pass/fail
+        verdict — an exam without passing_score reports pass_rate=None,
+        never a fake 0%.
 
         Per-question stats (correct%, avg points) come from AttemptAnswer
         rows for questions linked to this assessment — one aggregation
@@ -628,26 +814,44 @@ class AssessmentViewSet(YearAwareViewSet):
         assessment = self.get_object()
         self._check_teacher_results_access(assessment)
 
-        # ---- Attempts in "done" states ----
-        done_attempts = ExamAttempt.objects.for_tenant(request.tenant).filter(
-            assessment=assessment,
-            status__in=["SUBMITTED", "GRADED"],
+        # ---- Mutually exclusive attempt buckets (sum = total) ----
+        from apps.exam_engine.result_state import (
+            attempt_status_counts,
+            result_is_passed,
+            result_percentage,
         )
-        total_attempts = done_attempts.count()
-        graded = done_attempts.filter(status="GRADED")
-        graded_count = graded.count()
-        pending_count = total_attempts - graded_count
 
-        passed_count = graded.filter(is_passed=True).count()
-        failed_count = graded.filter(is_passed=False).count()
-        pass_rate = round(passed_count / graded_count * 100, 1) if graded_count > 0 else None
+        all_attempts = ExamAttempt.objects.for_tenant(request.tenant).filter(
+            assessment=assessment
+        )
+        counts = attempt_status_counts(all_attempts)
+        total_attempts = counts["total"]
+        graded_count = all_attempts.filter(status="GRADED").count()
+        pending_count = counts["awaiting_grading"]
 
-        # ---- Score aggregation ----
-        scores = list(graded.values_list("score", "max_score"))
-        percentages = [float(s) / float(m) * 100 if m and float(m) > 0 else 0.0 for s, m in scores]
+        completed = list(
+            all_attempts.filter(status__in=["GRADED", "EXPIRED"]).select_related(
+                "assessment"
+            )
+        )
+        verdicts = [result_is_passed(a) for a in completed]
+        passed_count = sum(1 for v in verdicts if v is True)
+        failed_count = sum(1 for v in verdicts if v is False)
+        verdict_count = passed_count + failed_count
+        pass_rate = (
+            round(passed_count / verdict_count * 100, 1) if verdict_count else None
+        )
+
+        # ---- Score aggregation (final percentages only) ----
+        percentages = [
+            pct
+            for pct in (result_percentage(a) for a in completed)
+            if pct is not None
+        ]
         avg_pct = round(sum(percentages) / len(percentages), 1) if percentages else None
-        highest_score = graded.order_by("-score").values_list("score", flat=True).first()
-        lowest_score = graded.order_by("score").values_list("score", flat=True).first()
+        scored = [a for a in completed if a.score is not None]
+        highest_score = max((a.score for a in scored), default=None)
+        lowest_score = min((a.score for a in scored), default=None)
 
         # ---- Distribution: 10 buckets of 10% each ----
         buckets = [0] * 10
@@ -661,7 +865,7 @@ class AssessmentViewSet(YearAwareViewSet):
         # ---- Per-question stats — ONE aggregation query ----
         base_answers = AttemptAnswer.objects.filter(
             attempt__assessment=assessment,
-            attempt__status__in=["SUBMITTED", "GRADED"],
+            attempt__status__in=["SUBMITTED", "GRADED", "EXPIRED"],
         )
         stats_by_q = base_answers.values("question_id").annotate(
             total=Count("id"),
@@ -740,6 +944,10 @@ class AssessmentViewSet(YearAwareViewSet):
                 },
                 "summary": {
                     "total_attempts": total_attempts,
+                    "in_progress": counts["in_progress"],
+                    "awaiting_grading": counts["awaiting_grading"],
+                    "completed": counts["completed"],
+                    "voided": counts["voided"],
                     "graded_attempts": graded_count,
                     "pending_attempts": pending_count,
                     "passed": passed_count,
@@ -748,6 +956,8 @@ class AssessmentViewSet(YearAwareViewSet):
                     "avg_percentage": avg_pct,
                     "highest_score": (str(highest_score) if highest_score is not None else None),
                     "lowest_score": (str(lowest_score) if lowest_score is not None else None),
+                    "highest_percentage": (max(percentages) if percentages else None),
+                    "lowest_percentage": (min(percentages) if percentages else None),
                     "targeted_students": estimate_reach(assessment),
                 },
                 "distribution": distribution,
@@ -781,8 +991,15 @@ class AssessmentQuestionViewSet(TenantScopedViewSet):
         user = self.request.user
         if user.role == User.Role.TEACHER and assessment.created_by_id != user.id:
             raise PermissionDenied("لا يمكنك تعديل امتحان أنشأه معلم آخر.")
-        if assessment.status != Assessment.Status.DRAFT:
+        if assessment.status not in (
+            Assessment.Status.DRAFT,
+            Assessment.Status.PENDING_REVIEW,
+        ):
             raise PermissionDenied("لا يمكن تعديل أسئلة امتحان منشور أو مغلق.")
+        if assessment.status == Assessment.Status.PENDING_REVIEW:
+            # Editing withdraws the exam from the review queue.
+            assessment.status = Assessment.Status.DRAFT
+            assessment.save(update_fields=["status", "updated_at"])
 
     def perform_create(self, serializer):
         self._check_can_edit(serializer.validated_data["assessment"])
@@ -820,8 +1037,15 @@ class AssessmentTargetViewSet(TenantScopedViewSet):
         user = self.request.user
         if user.role == User.Role.TEACHER and assessment.created_by_id != user.id:
             raise PermissionDenied("لا يمكنك تعديل امتحان أنشأه معلم آخر.")
-        if assessment.status != Assessment.Status.DRAFT:
+        if assessment.status not in (
+            Assessment.Status.DRAFT,
+            Assessment.Status.PENDING_REVIEW,
+        ):
             raise PermissionDenied("لا يمكن تعديل فئات امتحان منشور أو مغلق.")
+        if assessment.status == Assessment.Status.PENDING_REVIEW:
+            # Editing withdraws the exam from the review queue.
+            assessment.status = Assessment.Status.DRAFT
+            assessment.save(update_fields=["status", "updated_at"])
 
     def perform_create(self, serializer):
         self._check_can_edit(serializer.validated_data["assessment"])

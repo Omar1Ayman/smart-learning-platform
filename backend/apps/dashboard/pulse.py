@@ -34,7 +34,7 @@ def class_pulse(tenant, teacher, *, days: int = 14) -> dict:
             session__status="CLOSED", session__date__gte=since.date(), session__group_id__in=groups
         )
         .values("session__group_id")
-        .annotate(total=Count("id"), ok=Count("id", filter=Q(status__in=["PRESENT", "LATE"])))
+        .annotate(total=Count("id", filter=~Q(status="EXCUSED")), ok=Count("id", filter=Q(status__in=["PRESENT", "LATE"])))
     }
     pct = Case(
         When(max_score__gt=0, then=F("score") * 100.0 / F("max_score")),

@@ -148,5 +148,8 @@ def test_owner_can_still_delete_a_teacher(api_client):
 
     client = login_as(api_client, owner)
     resp = client.delete(f"/api/v1/users/{teacher.id}/")
-    assert resp.status_code == 204
+    # Delete now reports guardian_deactivated (0 for non-students).
+    assert resp.status_code == 200
+    assert resp.data["deleted"] is True
+    assert resp.data["guardian_deactivated"] == 0
     assert not User.objects.filter(id=teacher.id).exists()

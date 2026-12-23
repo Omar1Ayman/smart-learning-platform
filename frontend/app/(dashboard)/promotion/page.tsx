@@ -871,7 +871,7 @@ export default function PromotionPage() {
               aria-label="تحديد كل المعروض"
             />
             <span className="text-xs text-ink-400">
-              تحديد كل المعروض ({items.length})
+              تحديد كل المعروض ({formatNumber(items.length)})
             </span>
             {selectedIds.size > 0 && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent-dark">

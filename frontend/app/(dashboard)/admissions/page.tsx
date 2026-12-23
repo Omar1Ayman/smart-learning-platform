@@ -17,7 +17,7 @@ import {
 } from "@/lib/api/phase2";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastSuccess, toastError } from "@/lib/utils/toast";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 const STATUS: Record<string, string> = {
@@ -51,7 +51,7 @@ function AdmissionCard({
       toastSuccess("حُفظت ملاحظات الإدارة");
       qc.invalidateQueries({ queryKey: ["admissions"] });
     },
-    onError: (e) => setError(apiMessage(e, "تعذّر حفظ الملاحظات.")),
+    onError: (e) => { setError(apiMessage(e, "تعذّر حفظ الملاحظات.")); toastError(e, "تعذّر حفظ الملاحظات."); },
   });
   const converted = Boolean(admission.converted_student_id);
 
@@ -154,7 +154,7 @@ export default function AdmissionsPage() {
     enabled: !!user,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["admissions"] });
-  const onErr = (e: unknown) => setErr(apiMessage(e, "حدث خطأ."));
+  const onErr = (e: unknown) => { setErr(apiMessage(e, "حدث خطأ.")); toastError(e, "حدث خطأ."); };
   const setStatus = useMutation({
     mutationFn: (v: { id: string; status: string }) =>
       updateAdmission(v.id, { status: v.status }),

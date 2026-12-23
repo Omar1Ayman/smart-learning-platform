@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode, formatPercent, formatNumber, formatDate } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatNumber, formatDate, formatTime } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -15,7 +15,8 @@ import {
 } from "@/lib/api/attendance";
 import { listGroups } from "@/lib/api/groups";
 import { useAuthStore } from "@/lib/auth/store";
-import { useCanWrite } from "@/lib/auth/useCanWrite";
+import { useCanWriteContent } from "@/lib/auth/useCanWrite";
+import { attendanceRate } from "@/lib/utils/attendanceRate";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import type { AttendanceSessionStatus } from "@/types";
@@ -54,7 +55,9 @@ const isStaleOpen = (date: string, status: string) =>
 export default function AttendancePage() {
   const { branding } = usePlatformBranding();
   const role = useAuthStore((s) => s.user?.role);
-  const canWrite = useCanWrite();
+  // Teachers create sessions for their own groups too — useCanWrite()
+  // is OWNER/ADMIN-only and left teachers with an empty state and no action.
+  const canWrite = useCanWriteContent();
   const isStaff = role === "OWNER" || role === "ADMIN" || role === "TEACHER";
   const [quickStartOpen, setQuickStartOpen] = useState(false);
 
@@ -123,7 +126,11 @@ export default function AttendancePage() {
         isEmpty={items.length === 0}
         emptyIcon="📋"
         emptyTitle="لا توجد جلسات بعد"
-        emptyDescription="ابدأ بإنشاء جلسة جديدة لتسجيل الحضور."
+        emptyDescription={
+          role === "TEACHER"
+            ? "لم تبدأ أي حصة بعد. اضغط «بدء حصة الآن» واختر إحدى مجموعاتك لتسجيل حضور طلابها فورًا، أو أنشئ جلسة مجدولة."
+            : "ابدأ بإنشاء جلسة جديدة لتسجيل الحضور: «بدء حصة الآن» لفتح جلسة فورية لمجموعة، أو «جلسة مجدولة» لموعد لاحق."
+        }
         emptyAction={
           canWrite && (
             <Button
@@ -218,12 +225,13 @@ export default function AttendancePage() {
         {/* Cards */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((s) => {
-            const attendancePct =
-              s.total_students > 0
-                ? Math.round(
-                    ((s.present_count + s.late_count) / s.total_students) * 100
-                  )
-                : 0;
+            const attendancePct = Math.round(
+              attendanceRate({
+                present: s.present_count,
+                late: s.late_count,
+                total: s.total_students,
+              }) ?? 0
+            );
 
             return (
               <Link
@@ -237,7 +245,7 @@ export default function AttendancePage() {
                       {isolateCode(s.group_name)}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-400">
-                      {dateLabel(s.date)} · <span dir="ltr">{s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)}</span>
+                      {dateLabel(s.date)} · {formatTime(s.start_time)} - {formatTime(s.end_time)}
                     </p>
                   </div>
                   <span
@@ -268,13 +276,13 @@ export default function AttendancePage() {
                   <>
                     <div className="flex flex-wrap gap-2 text-xs">
                       <span className="rounded-full bg-success/10 px-2 py-0.5 text-success">
-                        حاضر: {s.present_count}
+                        حاضر: {formatNumber(s.present_count)}
                       </span>
                       <span className="rounded-full bg-accent/10 px-2 py-0.5 text-accent-dark">
-                        متأخر: {s.late_count}
+                        متأخر: {formatNumber(s.late_count)}
                       </span>
                       <span className="rounded-full bg-danger/10 px-2 py-0.5 text-danger">
-                        غائب: {s.absent_count}
+                        غائب: {formatNumber(s.absent_count)}
                       </span>
                     </div>
                     {s.total_students > 0 && (

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/utils/numbers";
 import { formatTime } from "@/lib/utils/numbers";
 
 import { useMutation } from "@tanstack/react-query";
@@ -68,7 +69,7 @@ export function MarkSheet({
       status: AttendanceStatus;
     }) => markBulk(sessionId, ids, status),
     onSuccess: (res) => {
-      toastSuccess(`تم تحديث ${res.updated} طالب`);
+      toastSuccess(`تم تحديث ${formatNumber(res.updated)} طالب`);
       onUpdated();
     },
     onError: (err) => toastError(err, "تعذّر التحديث الجماعي."),

@@ -116,6 +116,7 @@ def start_attempt(assessment, student, tenant):
     # a voided attempt is an escape hatch (technical failure, proven cheat)
     # that should NOT consume a retry.
     consumed_statuses = [
+        ExamAttempt.Status.IN_PROGRESS,
         ExamAttempt.Status.SUBMITTED,
         ExamAttempt.Status.GRADED,
         ExamAttempt.Status.EXPIRED,
@@ -134,7 +135,7 @@ def start_attempt(assessment, student, tenant):
         raise ValidationError("هذا الامتحان لا يسمح بإعادة المحاولة.")
 
     if assessment.max_attempts and used >= assessment.max_attempts:
-        raise ValidationError("لقد استنفدت عدد المحاولات المتاحة لهذا الامتحان.")
+        raise ValidationError("استخدمت كل محاولاتك لهذا الامتحان.")
 
     # Post-review fix: attempt_number must be MAX + 1 over ALL attempts
     # (including VOIDED), not used + 1 — otherwise VOIDED rows collide on

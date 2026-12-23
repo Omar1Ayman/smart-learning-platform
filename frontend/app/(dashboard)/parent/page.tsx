@@ -1,5 +1,6 @@
 "use client";
-import { isolateCode, formatPercent, formatNumber, formatDate } from "@/lib/utils/numbers";
+import { isolateCode, formatPercent, formatNumber, formatDate, localizeNumbersInText } from "@/lib/utils/numbers";
+import { attendanceRate } from "@/lib/utils/attendanceRate";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -90,7 +91,7 @@ export default function ParentHomePage() {
 function ChildCard({ child }: { child: ParentChildSummary }) {
   const fullName = userDisplayName(child);
 
-  const attendancePct = child.attendance_pct;
+  const attendancePct = attendanceRate({ attended: child.attendance_attended, total: child.attendance_total_sessions, percentage: child.attendance_pct });
   const avgPct = child.avg_percentage;
   const attendanceNeedsFollowUp =
     child.attendance_total_sessions >= 3 &&
@@ -242,7 +243,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
             {notification.title}
           </p>
           <p className="mt-0.5 truncate text-xs text-ink-400">
-            {notification.message}
+            {localizeNumbersInText(notification.message)}
           </p>
         </div>
         <span className="shrink-0 text-[10px] text-ink-400">

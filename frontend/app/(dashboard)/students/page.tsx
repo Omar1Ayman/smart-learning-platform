@@ -253,7 +253,11 @@ export default function StudentsPage() {
   const loadedActiveCount = useMemo(() => allItems.filter((s) => s.is_active).length, [allItems]);
   const loadedInactiveCount = allItems.length - loadedActiveCount;
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["students"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["students"] });
+    await queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+    await queryClient.invalidateQueries({ queryKey: ["groups"] });
+  };
 
   useEffect(() => {
     if (!q.isLoading && totalCount > 0 && pageNum > totalPages) setPage(String(totalPages));
@@ -355,9 +359,13 @@ export default function StudentsPage() {
     if (!deleteTarget) return;
     setBusyDelete(true);
     try {
-      await deleteUser(deleteTarget.id);
+      const result = await deleteUser(deleteTarget.id);
       await invalidate();
-      toastSuccess("تم حذف الطالب");
+      toastSuccess(
+        result.guardian_deactivated
+          ? "تم حذف الطالب، وعُطّل حساب ولي الأمر لأنه لم يعد مرتبطًا بأي طالب"
+          : "تم حذف الطالب"
+      );
       setDeleteTarget(null);
     } catch (error) {
       toastError(error, "تعذّر حذف الطالب.");

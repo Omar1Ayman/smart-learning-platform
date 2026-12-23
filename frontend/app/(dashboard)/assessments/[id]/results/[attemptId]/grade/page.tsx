@@ -126,6 +126,8 @@ export default function GradeAttemptPage({
       queryClient.invalidateQueries({
         queryKey: ["assessment-attempts", assessmentId],
       });
+      queryClient.invalidateQueries({ queryKey: ["result", attemptId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
 
       // Batch 15: scroll to next essay awaiting a grade (if any).
       // Falls back to wrapping around to the first pending one.
@@ -171,6 +173,8 @@ export default function GradeAttemptPage({
       queryClient.invalidateQueries({
         queryKey: ["assessment-attempts", assessmentId],
       });
+      queryClient.invalidateQueries({ queryKey: ["result", attemptId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
     onError: (err) => toastError(err, "تعذّر إنهاء التصحيح."),
   });
@@ -235,7 +239,7 @@ export default function GradeAttemptPage({
           </h1>
           <p dir="ltr" className="mt-0.5 text-start text-xs text-ink-400">{attempt.student_email ?? "—"}</p>
           <p className="mt-1 text-sm text-ink-400">
-            {attempt.assessment_title} · محاولة #{attempt.attempt_number}
+            {attempt.assessment_title} · محاولة {formatNumber(attempt.attempt_number)}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -326,7 +330,7 @@ export default function GradeAttemptPage({
                 : suspicion.level === "minor"
                 ? "نشاط بسيط"
                 : "طبيعي"}{" "}
-              ({suspicion.score})
+              ({formatNumber(suspicion.score)})
             </span>
           </div>
 
@@ -349,7 +353,7 @@ export default function GradeAttemptPage({
           {events.length > 0 && (
             <details className="mt-3">
               <summary className="text-sm cursor-pointer text-ink-700">
-                تفاصيل الأحداث ({events.length})
+                تفاصيل الأحداث ({formatNumber(events.length)})
               </summary>
               <div className="mt-2 overflow-y-auto border rounded-lg max-h-64 border-line bg-paper-elevated">
                 {events.map((e) => (

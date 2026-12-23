@@ -109,7 +109,7 @@ export default function ReportsPage() {
         <MetricCard
           label="محاولات الامتحانات"
           value={formatNumber(exams.total_attempts)}
-          hint={`${formatNumber(exams.completed)} مكتملة`}
+          hint={`${formatNumber(exams.completed)} مصححة · ${formatNumber(exams.pending_grading)} بانتظار التصحيح · ${formatNumber(exams.in_progress)} قيد التنفيذ`}
           accent="default"
         />
         <MetricCard
@@ -271,7 +271,7 @@ export default function ReportsPage() {
                 </p>
               </div>
               <div className="p-3 text-center border rounded-lg border-success/30 bg-success/5">
-                <p className="text-[10px] text-ink-400">مكتملة</p>
+                <p className="text-[10px] text-ink-400">مصححة ومكتملة</p>
                 <p className="mt-1 text-lg font-bold font-display text-success">
                   {formatNumber(exams.completed)}
                 </p>
@@ -307,7 +307,7 @@ export default function ReportsPage() {
                           محاولات
                         </th>
                         <th className="px-3 py-2 font-medium text-center">
-                          مكتملة
+                          مصححة ومكتملة
                         </th>
                         <th className="px-3 py-2 font-medium text-center">
                           نسبة الإكمال

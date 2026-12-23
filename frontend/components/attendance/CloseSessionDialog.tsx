@@ -1,5 +1,6 @@
 "use client";
-import { formatPercent } from "@/lib/utils/numbers";
+import { formatNumber, formatPercent } from "@/lib/utils/numbers";
+import { attendanceRate } from "@/lib/utils/attendanceRate";
 
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,9 @@ interface CloseSessionDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   isPending: boolean;
+  /** Backend 400 payload: students still unmarked. When present the
+   *  confirm resends with confirm_absent and lists who will be absent. */
+  unmarked?: { count: number; students: string[]; detail?: string } | null;
 }
 
 /**
@@ -32,13 +36,13 @@ export function CloseSessionDialog({
   onConfirm,
   onCancel,
   isPending,
+  unmarked,
 }: CloseSessionDialogProps) {
   if (!open || typeof document === "undefined") return null;
 
-  const presentPct =
-    totalStudents > 0
-      ? Math.round(((presentCount + lateCount) / totalStudents) * 100)
-      : 0;
+  const presentPct = Math.round(
+    attendanceRate({ present: presentCount, late: lateCount, total: totalStudents }) ?? 0
+  );
 
   const isHighAbsence = totalStudents > 0 && absentCount / totalStudents >= 0.3;
   const isUnmarked = absentCount > 0;
@@ -49,7 +53,7 @@ export function CloseSessionDialog({
         border: "border-danger/30",
         text: "text-danger",
         title: "نسبة غياب عالية",
-        body: `غياب ${absentCount} من ${totalStudents} طالب. هل تريد الإغلاق على أي حال؟`,
+        body: `غياب ${formatNumber(absentCount)} من ${formatNumber(totalStudents)} طالب. هل تريد الإغلاق على أي حال؟`,
       }
     : isUnmarked
     ? {
@@ -57,7 +61,7 @@ export function CloseSessionDialog({
         border: "border-accent/30",
         text: "text-accent-dark",
         title: "⏳ لا يزال هناك طلاب لم يسجلوا",
-        body: `${absentCount} طالب لم يسجل الحضور بعد. عند الإغلاق سيبقون غائبين.`,
+        body: `${formatNumber(absentCount)} طالب لم يسجل الحضور بعد. عند الإغلاق سيبقون غائبين.`,
       }
     : {
         bg: "bg-success/5",
@@ -97,19 +101,19 @@ export function CloseSessionDialog({
           <div className="rounded-lg bg-success/10 p-3 text-center">
             <p className="text-[10px] text-ink-400">حاضر</p>
             <p className="mt-1 font-display text-2xl font-bold text-success">
-              {presentCount}
+              {formatNumber(presentCount)}
             </p>
           </div>
           <div className="rounded-lg bg-accent/10 p-3 text-center">
             <p className="text-[10px] text-ink-400">متأخر</p>
             <p className="mt-1 font-display text-2xl font-bold text-accent-dark">
-              {lateCount}
+              {formatNumber(lateCount)}
             </p>
           </div>
           <div className="rounded-lg bg-danger/10 p-3 text-center">
             <p className="text-[10px] text-ink-400">غائب</p>
             <p className="mt-1 font-display text-2xl font-bold text-danger">
-              {absentCount}
+              {formatNumber(absentCount)}
             </p>
           </div>
         </div>
@@ -136,6 +140,24 @@ export function CloseSessionDialog({
           </div>
         )}
 
+        {unmarked && unmarked.count > 0 && (
+          <div className="mx-5 mt-4 rounded-lg border border-danger/30 bg-danger/5 p-3" role="alert">
+            <p className="text-sm font-medium text-danger">
+              {unmarked.detail || "يوجد طلاب لم يُسجَّل حضورهم بعد."}
+            </p>
+            <p className="mt-1 text-xs text-ink-700">
+              {formatNumber(unmarked.count)} طالب بلا تسجيل — عند التأكيد سيُحتسبون غائبين وتُغلق الجلسة:
+            </p>
+            {unmarked.students.length > 0 && (
+              <ul className="mt-1 max-h-32 list-inside list-disc overflow-y-auto text-xs text-ink-700">
+                {unmarked.students.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         {/* Tone message */}
         <div className={`mx-5 mt-4 rounded-lg border ${tone.border} ${tone.bg} p-3`}>
           <p className={`text-sm font-medium ${tone.text}`}>{tone.title}</p>
@@ -148,7 +170,7 @@ export function CloseSessionDialog({
             إلغاء
           </Button>
           <Button variant="danger" onClick={onConfirm} disabled={isPending}>
-            {isPending ? "جارٍ الإغلاق..." : "إغلاق الجلسة"}
+            {isPending ? "جارٍ الإغلاق..." : unmarked && unmarked.count > 0 ? "تأكيد: احتسابهم غائبين وإغلاق" : "إغلاق الجلسة"}
           </Button>
         </div>
       </div>

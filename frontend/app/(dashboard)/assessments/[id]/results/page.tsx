@@ -1,5 +1,6 @@
 "use client";
-import { formatPercent, formatNumber } from "@/lib/utils/numbers";
+import { formatFraction, formatPercent, formatNumber } from "@/lib/utils/numbers";
+import { deriveAttemptResult } from "@/lib/utils/resultLabel";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,8 +50,12 @@ export default function AssessmentResultsPage({
     queryFn: () => listAttempts(id),
   });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["assessment-attempts", id] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["assessment-attempts", id] });
+    await queryClient.invalidateQueries({ queryKey: ["staff-assessments"] });
+    await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    await queryClient.invalidateQueries({ queryKey: ["result"] });
+  };
 
   const reopenMutation = useMutation({
     mutationFn: ({ attemptId }: { attemptId: string }) =>
@@ -131,7 +136,7 @@ export default function AssessmentResultsPage({
           <p className="mt-1 text-sm text-ink-400">
             {formatNumber(results.length)} محاولة · {formatNumber(graded.length)} مصححة
             {submitted.length > 0 && ` · ${formatNumber(submitted.length)} بانتظار التصحيح`}
-            {avg !== null && ` · متوسط الدرجات ${avg}`}
+            {avg !== null && ` · متوسط الدرجات ${formatNumber(avg)}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -140,7 +145,7 @@ export default function AssessmentResultsPage({
               onClick={() => setBulkGradeOpen(true)}
               className="text-sm"
             >
-              تصحيح المحدد ({selectedSubmitted.length})
+              تصحيح المحدد ({formatNumber(selectedSubmitted.length)})
             </Button>
           )}
           <Button
@@ -198,6 +203,10 @@ export default function AssessmentResultsPage({
                 const canReopen = r.status !== "IN_PROGRESS";
                 const canVoid = r.status !== "VOIDED";
                 const selectable = submittedIds.has(r.id);
+                const result = deriveAttemptResult({
+                  ...r,
+                  passing_score: assessment?.passing_score,
+                });
                 const isSelected = selectedIds.has(r.id);
                 return (
                   <tr
@@ -223,24 +232,25 @@ export default function AssessmentResultsPage({
     <p dir="ltr" className="truncate text-start text-xs text-ink-400">{r.student_email ?? "—"}</p>
   </div>
 </td>
-                    <td className="px-4 py-3 text-ink-400">#{r.attempt_number}</td>
+                    <td className="px-4 py-3 text-ink-400">{formatNumber(r.attempt_number)}</td>
                     <td className="px-4 py-3 text-ink-400">
                       <StatusBadge status={r.status} />
                     </td>
                     <td className="px-4 py-3 text-ink-700">
-                      {r.score} / {r.max_score}
+                      {formatFraction(r.score, r.max_score)}
                     </td>
-                    <td className="px-4 py-3 text-ink-700">{formatPercent(r.percentage)}</td>
+                    <td className="px-4 py-3 text-ink-700">
+                      {result.percentage !== null ? formatPercent(result.percentage) : "—"}
+                    </td>
                     <td className="px-4 py-3">
-                      {r.is_passed === true && (
-                        <span className="text-success">✓ ناجح</span>
-                      )}
-                      {r.is_passed === false && (
-                        <span className="text-danger">✗ راسب</span>
-                      )}
-                      {r.is_passed === null && (
-                        <span className="text-ink-400">—</span>
-                      )}
+                      <span className={
+                        result.kind === "passed" ? "text-success"
+                        : result.kind === "failed" ? "text-danger"
+                        : "text-ink-400"
+                      }>
+                        {result.kind === "passed" ? "✓ " : result.kind === "failed" ? "✗ " : ""}
+                        {result.label}
+                      </span>
                     </td>
                     <td className="px-2 py-3 text-end">
                       <ActionMenu

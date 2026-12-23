@@ -18,6 +18,7 @@ Wave Zero fixes reflected here:
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -51,7 +52,7 @@ from apps.tenants.permissions import user_can
 
 from .identity import resolve_user_by_identifier
 from .invitations import can_issue_credential_link, send_account_invitation
-from .models import User, UserSession
+from .models import ParentChild, User, UserSession
 from .serializers import (
     ChangePasswordSerializer,
     MeSerializer,
@@ -687,14 +688,69 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
             raise PermissionDenied("لا يمكن حذف حساب مسؤول آخر.")
         if instance.id == self.request.user.id:
             raise PermissionDenied("لا يمكنك حذف حسابك الخاص.")
+        # Guardians linked ONLY to this student would be orphaned by the
+        # delete (a parent account with no children, still able to sign
+        # in). Deactivate them in the same transaction; guardians with
+        # other children stay untouched. Count is reported to the caller
+        # (see destroy) — never a silent orphan.
+        orphan_guardian_ids = []
+        if instance.role == User.Role.STUDENT:
+            parent_ids = set(
+                ParentChild.objects.filter(
+                    tenant=self.request.tenant, student=instance
+                ).values_list("parent_id", flat=True)
+            )
+            if parent_ids:
+                with_other_children = set(
+                    ParentChild.objects.filter(
+                        tenant=self.request.tenant, parent_id__in=parent_ids
+                    )
+                    .exclude(student=instance)
+                    .values_list("parent_id", flat=True)
+                )
+                orphan_guardian_ids = list(parent_ids - with_other_children)
         log_action(
             actor=self.request.user,
             tenant=self.request.tenant,
             action="user.deleted",
             obj=instance,
-            metadata={"email": instance.email, "role": instance.role},
+            metadata={
+                "email": instance.email,
+                "role": instance.role,
+                "guardian_deactivated": len(orphan_guardian_ids),
+            },
         )
         super().perform_destroy(instance)
+        self._guardian_deactivated = 0
+        if orphan_guardian_ids:
+            guardians = User.objects.filter(
+                id__in=orphan_guardian_ids, role=User.Role.PARENT, is_active=True
+            )
+            for guardian in guardians:
+                guardian.is_active = False
+                guardian.save(update_fields=["is_active"])
+                revoke_all_refresh_tokens(guardian, reason="guardian_orphaned")
+                self._guardian_deactivated += 1
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        self.perform_destroy(instance)
+        guardian_deactivated = getattr(self, "_guardian_deactivated", 0)
+        detail = "تم حذف الحساب."
+        if guardian_deactivated:
+            detail = (
+                "تم حذف الطالب، وتم إيقاف حساب ولي الأمر المرتبط به فقط "
+                "حتى لا يبقى حساب ولي أمر بلا طالب."
+            )
+        return Response(
+            {
+                "deleted": True,
+                "guardian_deactivated": guardian_deactivated,
+                "detail": detail,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class TwoFactorSetupView(APIView):

@@ -1,5 +1,7 @@
 "use client";
-import { isolateCode, formatPercent, formatNumber, formatDate } from "@/lib/utils/numbers";
+import { isolateCode, formatFraction, formatPercent, formatNumber, formatDate, formatTime } from "@/lib/utils/numbers";
+import { deriveAttemptResult } from "@/lib/utils/resultLabel";
+import { formatAttendanceRate } from "@/lib/utils/attendanceRate";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
@@ -135,11 +137,13 @@ export default function ParentChildDetailPage({
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <StatCard
           label="نسبة الحضور"
-          value={
-            child.attendance.percentage !== null
-              ? `${formatPercent(child.attendance.percentage)}`
-              : "—"
-          }
+          value={formatAttendanceRate({
+            attended: child.attendance.attended,
+            present: child.attendance.present,
+            late: child.attendance.late,
+            total: child.attendance.total_sessions,
+            percentage: child.attendance.percentage,
+          })}
           hint={
             child.attendance.total_sessions > 0
               ? `من أصل ${formatNumber(child.attendance.total_sessions)} حصة مسجلة`
@@ -285,7 +289,7 @@ function AttendanceRow({ record }: { record: ParentChildRecentAttendance }) {
             day: "numeric",
             month: "short",
           })}{" "}
-          · {record.start_time} - {record.end_time}
+          · {formatTime(record.start_time)} - {formatTime(record.end_time)}
         </p>
       </div>
       <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${style}`}>
@@ -296,8 +300,13 @@ function AttendanceRow({ record }: { record: ParentChildRecentAttendance }) {
 }
 
 function AttemptRow({ attempt }: { attempt: ParentChildRecentAttempt }) {
-  const isPassed = attempt.is_passed === true;
-  const isFailed = attempt.is_passed === false;
+  const result = deriveAttemptResult(attempt);
+  const badgeCls =
+    result.kind === "passed"
+      ? "bg-success/10 text-success"
+      : result.kind === "failed"
+        ? "bg-danger/10 text-danger"
+        : "bg-ink-50 text-ink-400";
 
   return (
     <li className="flex items-center justify-between gap-3 py-3">
@@ -306,8 +315,11 @@ function AttemptRow({ attempt }: { attempt: ParentChildRecentAttempt }) {
           {attempt.assessment_title}
         </p>
         <p className="mt-0.5 text-xs text-ink-400">
-          محاولة #{attempt.attempt_number} · {attempt.score ?? "—"}/
-          {attempt.max_score} · {formatPercent(attempt.percentage)}
+          محاولة {formatNumber(attempt.attempt_number)} ·{" "}
+          {attempt.score !== null && attempt.score !== undefined
+            ? formatFraction(attempt.score, attempt.max_score)
+            : "—"}
+          {result.percentage !== null && <> · {formatPercent(result.percentage)}</>}
           {attempt.submitted_at && (
             <>
               {" "}·{" "}
@@ -321,25 +333,13 @@ function AttemptRow({ attempt }: { attempt: ParentChildRecentAttempt }) {
         </p>
       </div>
       <div className="shrink-0">
-        {isPassed && (
-          <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
-            ✓ ناجح
-          </span>
-        )}
-        {isFailed && (
-          <span className="rounded-full bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger">
-            ✗ راسب
-          </span>
-        )}
-        {!isPassed && !isFailed && (
-          <span className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-400">
-            {attempt.status === "SUBMITTED"
-              ? "بانتظار التصحيح"
-              : attempt.status === "EXPIRED"
-              ? "انتهت المحاولة"
-              : "غير مصححة"}
-          </span>
-        )}
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badgeCls}`}>
+          {result.kind === "passed" ? "✓ " : result.kind === "failed" ? "✗ " : ""}
+          {result.label}
+          {(result.kind === "passed" || result.kind === "failed") &&
+            result.percentage !== null &&
+            ` · ${formatPercent(result.percentage)}`}
+        </span>
       </div>
     </li>
   );

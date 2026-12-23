@@ -8,6 +8,8 @@ import { FormErrorSummary } from "@/components/ui/FormErrorSummary";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
+import { useState } from "react";
+import { extractErrorMessage, extractFieldErrors, toastError } from "@/lib/utils/toast";
 import type { UserUpdateInput } from "@/lib/api/users";
 import { phoneSchema } from "@/lib/validation/schemas";
 
@@ -56,6 +58,7 @@ export function UserEditForm({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors, isSubmitting, dirtyFields, isSubmitted },
   } = useForm<z.input<typeof userEditSchema>, unknown, UserEditFormValues>({
     resolver: zodResolver(userEditSchema),
@@ -72,6 +75,7 @@ export function UserEditForm({
   });
 
   useUnsavedChangesWarning(Object.keys(dirtyFields).length > 0);
+  const [serverError, setServerError] = useState("");
 
   // Watch role from initialValues (not part of form state, it's read-only)
   const _ = useWatch({ control, name: "parent_email" });
@@ -96,8 +100,10 @@ export function UserEditForm({
 
   return (
     <form
-      onSubmit={handleSubmit((values) =>
-        onSubmit({
+      onSubmit={handleSubmit(async (values) => {
+        setServerError("");
+        try {
+          await onSubmit({
           first_name: values.first_name,
           last_name: values.last_name,
           phone: values.phone?.trim() ?? "",
@@ -109,8 +115,16 @@ export function UserEditForm({
                 parent_phone: values.parent_phone,
               }
             : {}),
-        })
-      )}
+          });
+        } catch (err) {
+          for (const [field, message] of Object.entries(extractFieldErrors(err))) {
+            setError(field as keyof UserEditFormValues, { type: "server", message });
+          }
+          const message = extractErrorMessage(err, "تعذّر حفظ التعديلات. حاول مرة أخرى.");
+          setServerError(message);
+          toastError(err, message);
+        }
+      })}
       className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto pe-1"
       noValidate
     >
@@ -139,7 +153,7 @@ export function UserEditForm({
         </div>
       )}
 
-      <FormErrorSummary messages={isSubmitted ? errorMessages : []} />
+      <FormErrorSummary messages={[...(serverError ? [serverError] : []), ...(isSubmitted ? errorMessages : [])]} />
 
       <Input
         label="الاسم الأول"

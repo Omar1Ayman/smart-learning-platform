@@ -37,6 +37,7 @@ class Assessment(TenantScopedModel):
 
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
+        PENDING_REVIEW = "PENDING_REVIEW", "Pending review"
         PUBLISHED = "PUBLISHED", "Published"
         CLOSED = "CLOSED", "Closed"
         ARCHIVED = "ARCHIVED", "Archived"
@@ -56,6 +57,10 @@ class Assessment(TenantScopedModel):
     max_attempts = models.PositiveSmallIntegerField(default=1)
     passing_score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
+    # Set when an OWNER/ADMIN rejects a PENDING_REVIEW assessment back to
+    # DRAFT; shown to the teacher so they know what to fix. Cleared when
+    # the assessment is (re-)submitted for review or published.
+    review_note = models.TextField(blank=True, default="")
     # ---- Entry window policy (Phase A of the exam-window feature) ----
     # Both are OPTIONAL. If both null/zero, an exam whose only schedule
     # is starts_at/ends_at behaves exactly as before: the student can

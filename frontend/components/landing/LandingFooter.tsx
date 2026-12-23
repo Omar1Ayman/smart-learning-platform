@@ -1,4 +1,5 @@
 "use client";
+import { formatYear } from "@/lib/utils/numbers";
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
@@ -110,7 +111,7 @@ export function LandingFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-[90rem] flex-col items-center justify-between gap-3 px-3 py-6 text-xs text-white/70 sm:flex-row sm:px-6 lg:px-8">
           <p>
-            <bdi dir="ltr">© {new Date().getFullYear()}</bdi> {branding.platform_name}. جميع الحقوق محفوظة.
+            © {formatYear(new Date().getFullYear())} {branding.platform_name}. جميع الحقوق محفوظة.
           </p>
           <p className="flex items-center gap-4">
             <Link href="/legal/privacy" className="transition-colors hover:text-white">{branding.copy_texts.footer_privacy}</Link>

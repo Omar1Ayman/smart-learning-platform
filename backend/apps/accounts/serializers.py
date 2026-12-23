@@ -13,6 +13,18 @@ from .models import UserSession
 User = get_user_model()
 
 PHONE_DUPLICATE_ERROR = "رقم الهاتف هذا مستخدم بالفعل في حساب آخر."
+# Role-named variants: «duplicate phone» alone left admins guessing whose
+# number collided (e.g. a guardian's). The field error must say so.
+PHONE_DUPLICATE_BY_ROLE = {
+    "PARENT": (
+        "رقم الهاتف هذا مسجل بالفعل كرقم ولي أمر في حساب آخر. "
+        "استخدم رقمًا مختلفًا، أو اربط ولي الأمر الحالي بالطالب بدل إنشاء حساب جديد."
+    ),
+    "STUDENT": "رقم الهاتف هذا مسجل بالفعل لطالب آخر. استخدم رقمًا مختلفًا.",
+    "TEACHER": "رقم الهاتف هذا مسجل بالفعل لمعلم آخر. استخدم رقمًا مختلفًا.",
+    "ADMIN": "رقم الهاتف هذا مسجل بالفعل لمسؤول آخر. استخدم رقمًا مختلفًا.",
+    "OWNER": "رقم الهاتف هذا مسجل بالفعل لمالك مؤسسة. استخدم رقمًا مختلفًا.",
+}
 PHONE_FORMAT_ERROR = "رقم الهاتف غير صالح. أدخل رقمًا من 7 إلى 15 رقمًا، ويمكن أن يبدأ بـ +."
 
 
@@ -27,8 +39,11 @@ def validate_phone_value(value, *, instance=None):
     qs = User.objects.filter(phone=phone)
     if instance is not None and instance.pk:
         qs = qs.exclude(pk=instance.pk)
-    if qs.exists():
-        raise serializers.ValidationError(PHONE_DUPLICATE_ERROR)
+    existing = qs.only("role").first()
+    if existing is not None:
+        raise serializers.ValidationError(
+            PHONE_DUPLICATE_BY_ROLE.get(existing.role, PHONE_DUPLICATE_ERROR)
+        )
     return phone
 
 
@@ -320,6 +335,20 @@ class UserCreateSerializer(serializers.ModelSerializer):
         if role != User.Role.STUDENT and not attrs.get("email") and not attrs.get("phone"):
             raise serializers.ValidationError(
                 {"phone": "يجب إدخال رقم الهاتف أو البريد الإلكتروني لهذا الدور."}
+            )
+        if (
+            role == User.Role.STUDENT
+            and attrs.get("phone")
+            and attrs.get("parent_phone")
+            and normalize_phone(attrs["phone"]) == normalize_phone(attrs["parent_phone"])
+        ):
+            raise serializers.ValidationError(
+                {
+                    "parent_phone": (
+                        "رقم ولي الأمر لا يمكن أن يكون نفس رقم هاتف الطالب. "
+                        "أدخل رقم ولي الأمر الصحيح."
+                    )
+                }
             )
         if role != User.Role.STUDENT and any(
             attrs.get(f) for f in ("parent_name", "parent_email", "parent_phone")

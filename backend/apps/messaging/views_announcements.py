@@ -35,7 +35,15 @@ def _name(u):
 
 
 def teacher_group_ids(tenant, teacher):
-    """Groups a teacher is assigned to (narrowed groups + whole-grade courses)."""
+    """THE canonical teacher->groups resolution, used by homework,
+    announcements, gradebook and attendance alike (attendance used to
+    re-derive it and could disagree).
+
+    A group counts when ANY of these say the teacher teaches it:
+    - TeacherAssignment narrowed to the group, or whole-grade
+      (no narrowed groups; course grade+year match the group), or
+    - a TimetableSlot naming this teacher for the group.
+    """
     assignments = TeacherAssignment.objects.for_tenant(tenant).filter(teacher=teacher)
     narrowed = set(
         assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
@@ -50,7 +58,14 @@ def teacher_group_ids(tenant, teacher):
         .filter(Exists(whole))
         .values_list("id", flat=True)
     )
-    return narrowed | whole_ids
+    from apps.timetable.models import TimetableSlot
+
+    timetable_ids = set(
+        TimetableSlot.objects.for_tenant(tenant)
+        .filter(teacher=teacher)
+        .values_list("group_id", flat=True)
+    )
+    return narrowed | whole_ids | timetable_ids
 
 
 def _resolve_recipients(tenant, sender, audience, group):
@@ -214,3 +229,43 @@ class AnnouncementReadView(TenantContextMixin, APIView):
             link=f"/messages?announcement={pk}", is_read=False,
         ).update(is_read=True)
         return Response({"id": str(pk), "read_at": r.read_at})
+
+
+class AnnouncementDetailView(TenantContextMixin, APIView):
+    """DELETE /messaging/announcements/{id}/ — sender or OWNER/ADMIN.
+
+    Deletes the announcement, its recipient rows (cascade) and the bell
+    notifications it created (matched by their announcement link), so a
+    deleted announcement leaves nothing behind in anyone's inbox.
+    Cross-tenant ids are 404; other same-tenant users get 403.
+    """
+
+    permission_classes = [IsAuthenticated, IsTenantMember]
+
+    def delete(self, request, pk):
+        announcement = get_object_or_404(
+            Announcement.objects.for_tenant(request.tenant), pk=pk
+        )
+        if announcement.sender_id != request.user.id and request.user.role not in (
+            "OWNER",
+            "ADMIN",
+        ):
+            return Response(
+                {"detail": "يمكن حذف الإعلان بواسطة مرسله أو الإدارة فقط."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        notifications_deleted, _ = Notification.objects.filter(
+            tenant=request.tenant,
+            type=Notification.Type.ANNOUNCEMENT,
+            link=f"/messages?announcement={announcement.id}",
+        ).delete()
+        announcement_id = str(announcement.id)
+        announcement.delete()  # recipients cascade
+        return Response(
+            {
+                "id": announcement_id,
+                "deleted": True,
+                "notifications_deleted": notifications_deleted,
+                "detail": "تم حذف الإعلان وإشعاراته.",
+            }
+        )

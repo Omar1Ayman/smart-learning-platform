@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { getAtRiskStudents, getParentDraft, type ParentDraft } from "@/lib/api/dashboard";
-import { formatNumber, isolateCode } from "@/lib/utils/numbers";
+import { formatNumber, isolateCode, localizeNumbersInText } from "@/lib/utils/numbers";
 
 /**
  * Early-warning list: students whose attendance and exam results suggest they
@@ -75,7 +75,7 @@ export function AtRiskCard() {
                   {s.level === "HIGH" ? "خطر مرتفع" : "يحتاج انتباه"}
                 </span>
               </div>
-              <p className="text-xs text-ink-500">{s.reasons.join(" · ")}</p>
+              <p className="text-xs text-ink-500">{localizeNumbersInText(s.reasons.join(" · "))}</p>
               <div>
                 <Button
                   size="sm"

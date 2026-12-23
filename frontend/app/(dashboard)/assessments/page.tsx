@@ -13,12 +13,14 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ListPage } from "@/components/ui/ListPage";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
+  approveAssessment,
   archiveAssessment,
   closeAssessment,
   deleteAssessment,
   duplicateAssessment,
   listStaffAssessments,
   listStudentAssessments,
+  rejectAssessment,
   startAssessment,
   statusLabel,
 } from "@/lib/api/assessments";
@@ -26,8 +28,8 @@ import { useAuthStore } from "@/lib/auth/store";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
-import { toastError, toastSuccess } from "@/lib/utils/toast";
-import { formatNumber, formatDate, formatTime } from "@/lib/utils/numbers";
+import { extractErrorMessage, toastError, toastSuccess } from "@/lib/utils/toast";
+import { formatNumber, formatDate, formatDateTime, formatTime } from "@/lib/utils/numbers";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
 import { ASSESSMENT_TYPE_OPTIONS, assessmentTypeLabel } from "@/lib/utils/enumLabels";
 import type {
@@ -49,6 +51,7 @@ const SORT_OPTIONS = [
 const STATUS_TABS = [
   { key: "ALL", label: "الكل" },
   { key: "DRAFT", label: "مسودات" },
+  { key: "PENDING_REVIEW", label: "بانتظار المراجعة" },
   { key: "PUBLISHED", label: "منشورة" },
   { key: "CLOSED", label: "مغلقة" },
   { key: "ARCHIVED", label: "مؤرشفة" },
@@ -61,7 +64,7 @@ function statusVariant(
   status: AssessmentStatus,
 ): "success" | "warning" | "neutral" {
   if (status === "PUBLISHED") return "success";
-  if (status === "DRAFT") return "warning";
+  if (status === "DRAFT" || status === "PENDING_REVIEW") return "warning";
   return "neutral";
 }
 
@@ -87,14 +90,16 @@ function StudentAssessments() {
     refetchInterval: 30_000,
   });
 
+  const queryClient = useQueryClient();
   const startMutation = useMutation({
     mutationFn: startAssessment,
-    onSuccess: (attempt) => router.push(`/exam/${attempt.id}`),
+    onSuccess: (attempt) => {
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      router.push(`/exam/${attempt.id}`);
+    },
     onError: (err: unknown) => {
-      const detail = (
-        err as { response?: { data?: { error?: { detail?: unknown } } } }
-      )?.response?.data?.error?.detail;
-      setStartError(typeof detail === "string" ? detail : "تعذّر بدء الامتحان.");
+      setStartError(extractErrorMessage(err, "تعذّر بدء الامتحان."));
+      toastError(err, "تعذّر بدء الامتحان.");
       setConfirmAssessment(null);
     },
   });
@@ -177,15 +182,16 @@ function buildConfirmMessage(a: StudentAssessment): string {
 
   const parts: string[] = ["راجع المدة وعدد المحاولات قبل البدء؛ يبدأ المؤقّت عند تأكيد البدء."];
   const w = a.window;
-  if (w?.max_duration_if_started_now) {
-    const mins = Math.floor(w.max_duration_if_started_now / 60);
-    parts.push(`المدة المتاحة عند البدء الآن: ${arabicPlural(mins, { zero: "دقائق", one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" })}.`);
-  } else if (a.duration_minutes) {
+  if (a.duration_minutes) {
     parts.push(`المدة: ${arabicPlural(a.duration_minutes, { zero: "دقائق", one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" })}.`);
+  } else if (a.starts_at || a.ends_at) {
+    parts.push(
+      `فترة الإتاحة: ${a.starts_at ? `من ${formatDateTime(a.starts_at)}` : ""}${a.ends_at ? ` حتى ${formatDateTime(a.ends_at)}` : ""}.`
+    );
   }
   if (a.max_attempts > 0) {
     parts.push(
-      `ستُحتسب محاولة رقم ${formatNumber(a.my_attempts_used + 1)} من ${formatNumber(a.max_attempts)}.`,
+      `ستُحتسب محاولة رقم ${formatNumber((a.attempts_used ?? a.my_attempts_used ?? 0) + 1)} من ${formatNumber(a.max_attempts)}.`,
     );
   }
   if (w?.latest_entry_at) {
@@ -204,6 +210,8 @@ function buildConfirmMessage(a: StudentAssessment): string {
 // ============================================================
 
 function StaffAssessments() {
+  const role = useAuthStore((s) => s.user?.role);
+  const canReview = role === "OWNER" || role === "ADMIN";
   const router = useRouter();
   const { branding } = usePlatformBranding();
   const queryClient = useQueryClient();
@@ -244,6 +252,7 @@ function StaffAssessments() {
 
   const apiStatus: AssessmentStatus | undefined =
     statusTab === "DRAFT" ||
+    statusTab === "PENDING_REVIEW" ||
     statusTab === "PUBLISHED" ||
     statusTab === "CLOSED" ||
     statusTab === "ARCHIVED"
@@ -274,8 +283,11 @@ function StaffAssessments() {
   const total = q.data?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["staff-assessments"] });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["staff-assessments"] });
+    await queryClient.invalidateQueries({ queryKey: ["staff-assessment"] });
+    await queryClient.invalidateQueries({ queryKey: ["assessments"] });
+  };
 
   const hasActiveFilter =
     !!searchInput ||
@@ -320,6 +332,24 @@ function StaffAssessments() {
     onError: (err) => toastError(err, "تعذّر تغيير حالة الامتحان."),
   });
 
+  const [rejectTarget, setRejectTarget] = useState<StaffAssessment | null>(null);
+  const reviewMutation = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "approve" | "reject" }) =>
+      action === "approve" ? approveAssessment(id) : rejectAssessment(id),
+    onSuccess: async (_, v) => {
+      await invalidate();
+      await queryClient.invalidateQueries({ queryKey: ["staff-assessment"] });
+      await queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      setRejectTarget(null);
+      toastSuccess(
+        v.action === "approve"
+          ? "اعتُمد الامتحان ونُشر للطلاب"
+          : "رُفض الامتحان وأُعيد مسودة إلى المعلم"
+      );
+    },
+    onError: (err) => toastError(err, "تعذّر تنفيذ المراجعة."),
+  });
+
   const duplicateMutation = useMutation({
     mutationFn: (id: string) => duplicateAssessment(id),
     onSuccess: async (copy) => {
@@ -334,6 +364,21 @@ function StaffAssessments() {
     const canPreview = a.status === "DRAFT" || a.status === "PUBLISHED";
     const canViewAnalytics = a.status === "PUBLISHED";
     return [
+      ...(a.status === "PENDING_REVIEW" && canReview
+        ? [
+            {
+              label: "اعتماد ونشر",
+              onClick: () => reviewMutation.mutate({ id: a.id, action: "approve" as const }),
+              disabled: reviewMutation.isPending,
+            },
+            {
+              label: "رفض وإرجاع مسودة",
+              variant: "danger" as const,
+              onClick: () => setRejectTarget(a),
+              disabled: reviewMutation.isPending,
+            },
+          ]
+        : []),
       {
         label: "عرض / تحرير",
         onClick: () => router.push(`/assessments/${a.id}/edit`),
@@ -502,6 +547,9 @@ function StaffAssessments() {
                 key={a.id}
                 assessment={a}
                 actions={buildActions(a)}
+                reviewPending={reviewMutation.isPending}
+                onApprove={(x) => reviewMutation.mutate({ id: x.id, action: "approve" })}
+                onReject={(x) => setRejectTarget(x)}
               />
             ))}
           </div>
@@ -560,6 +608,24 @@ function StaffAssessments() {
           </div>
         )}
       </ListPage>
+
+      <ConfirmDialog
+        open={!!rejectTarget}
+        title="رفض الامتحان وإرجاعه مسودة"
+        description={
+          rejectTarget
+            ? `سيعود الامتحان "${rejectTarget.title}" مسودة عند المعلم ليعدّله، ولن يظهر للطلاب. يمكنه إعادة إرساله للمراجعة بعد التعديل.`
+            : ""
+        }
+        confirmLabel={reviewMutation.isPending ? "جارٍ الرفض..." : "رفض وإرجاع مسودة"}
+        cancelLabel="إلغاء"
+        variant="danger"
+        onConfirm={() =>
+          { if (rejectTarget) reviewMutation.mutate({ id: rejectTarget.id, action: "reject" }); }
+        }
+        onCancel={() => setRejectTarget(null)}
+        isPending={reviewMutation.isPending}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}

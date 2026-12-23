@@ -9,14 +9,21 @@ import { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { FormHint } from "@/components/ui/FormHint";
 import { formatNumber } from "@/lib/utils/numbers";
+import { extractErrorMessage, toastError, toastSuccess } from "@/lib/utils/toast";
+import { useAuthStore } from "@/lib/auth/store";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
+  approveAssessment,
   createAssessment,
   fetchReach,
   getStaffAssessment,
   listAssessmentQuestions,
   listAssessmentTargets,
   publishAssessment,
+  rejectAssessment,
+  statusBadgeClass,
+  statusLabel,
   updateAssessment,
 } from "@/lib/api/assessments";
 import type { WizardBasicInfo, WizardSchedule, WizardSettings, WizardStep } from "@/types";
@@ -39,7 +46,7 @@ const STEPS: { n: WizardStep; label: string }[] = [
 ];
 
 const basicSchema = z.object({
-  title: z.string().min(2, "العنوان قصير جدًا").max(255),
+  title: z.string().trim().min(3, "عنوان الامتحان يجب أن يكون ٣ أحرف على الأقل").max(255, "عنوان الامتحان طويل جدًا (الحد الأقصى ٢٥٥ حرفًا)"),
   assessment_type: z.string().min(1, "اختر نوع الامتحان"),
   description: z.string(),
 });
@@ -176,30 +183,53 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
       }),
     onSuccess: (a) => router.replace(`/assessments/${a.id}/edit?step=2`),
     onError: (err: unknown) => {
-      const detail = (err as { response?: { data?: { error?: { detail?: unknown } } } })
-        ?.response?.data?.error?.detail;
-      setStepError(
-        typeof detail === "string" ? detail : "تعذّر إنشاء الامتحان. تحقق من البيانات."
-      );
+      setStepError(extractErrorMessage(err, "تعذّر إنشاء الامتحان. تحقق من البيانات."));
+      toastError(err, "تعذّر إنشاء الامتحان.");
     },
   });
 
   const publishMutation = useMutation({
     mutationFn: () => publishAssessment(assessmentId!),
-    onSuccess: () => {
+    onSuccess: (published) => {
       queryClient.invalidateQueries({ queryKey: ["staff-assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["staff-assessment", assessmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      if (published.status === "PENDING_REVIEW") {
+        toastSuccess("أُرسل الامتحان لمراجعة الإدارة — سيظهر للطلاب بعد اعتماد الإدارة ونشره");
+      } else {
+        toastSuccess("نُشر الامتحان وأصبح متاحًا للطلاب المستهدفين");
+      }
       router.push("/assessments");
     },
     onError: (err: unknown) => {
-      const detail = (err as { response?: { data?: { error?: { detail?: unknown } } } })
-        ?.response?.data?.error?.detail;
-      setStepError(
-        typeof detail === "string"
-          ? detail
-          : typeof detail === "object" && detail !== null
-          ? Object.values(detail as Record<string, string>).join(" · ")
-          : "تعذّر النشر."
+      setStepError(extractErrorMessage(err, "تعذّر النشر."));
+      toastError(err, "تعذّر النشر.");
+    },
+  });
+
+  const role = useAuthStore((s) => s.user?.role);
+  const canReview = role === "OWNER" || role === "ADMIN";
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const reviewMutation = useMutation({
+    mutationFn: (action: "approve" | "reject") =>
+      action === "approve"
+        ? approveAssessment(assessmentId!)
+        : rejectAssessment(assessmentId!),
+    onSuccess: (_, action) => {
+      queryClient.invalidateQueries({ queryKey: ["staff-assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["staff-assessment", assessmentId] });
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      setRejectOpen(false);
+      toastSuccess(
+        action === "approve"
+          ? "اعتُمد الامتحان ونُشر للطلاب"
+          : "رُفض الامتحان وأُعيد مسودة إلى المعلم"
       );
+      if (action === "approve") router.push("/assessments");
+    },
+    onError: (err: unknown) => {
+      setStepError(extractErrorMessage(err, "تعذّر تنفيذ المراجعة."));
+      toastError(err, "تعذّر تنفيذ المراجعة.");
     },
   });
 
@@ -305,8 +335,9 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
         router.push(`/assessments/${assessmentId}/edit?step=6`);
         return;
       }
-    } catch {
-      setStepError("تعذّر حفظ البيانات. تحقق من الاتصال وحاول مرة أخرى.");
+    } catch (err) {
+      setStepError(extractErrorMessage(err, "تعذّر حفظ البيانات. تحقق من الاتصال وحاول مرة أخرى."));
+      toastError(err, "تعذّر حفظ البيانات.");
     }
   }
 
@@ -351,13 +382,28 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
           </h1>
           <FormHint className="mt-3">ستمر بخطوات: الأساسيات ثم الأسئلة ثم الفئات والجدولة والإعدادات والمراجعة. لن يصل الامتحان إلى الطلاب إلا بعد نشره في الخطوة الأخيرة، وبعد النشر ستجده في قائمة الامتحانات.</FormHint>
           {assessment && (
-            <span className="mt-1 inline-block rounded-full bg-accent/20 px-2 py-0.5 text-xs font-medium text-ink-700">
-              {assessment.status === "DRAFT"
-                ? "مسودة"
-                : assessment.status === "PUBLISHED"
-                ? "منشور"
-                : assessment.status}
+            <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(assessment.status)}`}>
+              {statusLabel(assessment.status)}
             </span>
+          )}
+          {assessment?.status === "PENDING_REVIEW" && (
+            <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              {canReview ? (
+                <>
+                  <p className="font-medium text-ink">هذا الامتحان بانتظار مراجعتك — اعتمده لنشره للطلاب أو ارفضه ليعود مسودة عند المعلم.</p>
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate("approve")}>
+                      اعتماد ونشر
+                    </Button>
+                    <Button size="sm" variant="danger" disabled={reviewMutation.isPending} onClick={() => setRejectOpen(true)}>
+                      رفض وإرجاع مسودة
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <p className="font-medium text-ink">بانتظار اعتماد الإدارة — لن يظهر الامتحان للطلاب حتى تعتمده الإدارة وتنشره.</p>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -472,11 +518,26 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
 
           {step === 6 && !isDraft && (
             <Button variant="secondary" disabled>
-              الامتحان منشور
+              {assessment?.status === "PENDING_REVIEW"
+                ? "بانتظار اعتماد الإدارة"
+                : assessment
+                  ? statusLabel(assessment.status)
+                  : "الامتحان منشور"}
             </Button>
           )}
         </div>
       </div>
+      <ConfirmDialog
+        open={rejectOpen}
+        title="رفض الامتحان وإرجاعه مسودة"
+        description="سيعود الامتحان مسودة عند المعلم ليعدّله، ولن يظهر للطلاب. يمكنه إعادة إرساله للمراجعة بعد التعديل."
+        confirmLabel={reviewMutation.isPending ? "جارٍ الرفض..." : "رفض وإرجاع مسودة"}
+        cancelLabel="إلغاء"
+        variant="danger"
+        onConfirm={() => reviewMutation.mutate("reject")}
+        onCancel={() => setRejectOpen(false)}
+        isPending={reviewMutation.isPending}
+      />
     </div>
   );
 }

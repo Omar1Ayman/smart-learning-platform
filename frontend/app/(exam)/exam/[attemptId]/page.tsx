@@ -2,7 +2,7 @@
 import { formatNumber } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { ExamTimer } from "@/components/exam/ExamTimer";
@@ -64,6 +64,7 @@ function saveFlags(attemptId: string, flags: Set<string>) {
 export default function ExamPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const { attemptId } = use(params);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const {
     data: attempt,
@@ -195,6 +196,9 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
         }
       }
       toastSuccess("تم تسليم الامتحان");
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["result", attemptId] });
       router.replace(`/results/${attemptId}`);
     },
     onError: (err) => setSaveError(extractErrorMessage(err, "تعذّر تسليم الامتحان.")),
@@ -644,7 +648,7 @@ export default function ExamPage({ params }: { params: Promise<{ attemptId: stri
               {attempt.assessment_title}
             </h1>
             <p className="mt-0.5 text-[10px] text-ink-400 sm:text-xs">
-              محاولة #{attempt.attempt_number}
+              محاولة {formatNumber(attempt.attempt_number)}
             </p>
           </div>
 

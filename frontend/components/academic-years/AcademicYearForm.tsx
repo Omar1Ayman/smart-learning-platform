@@ -63,7 +63,7 @@ export function AcademicYearForm({
 
       <Input
         label="اسم السنة"
-        hint="مثال: 2026/2027"
+        hint="مثال: ٢٠٢٦/٢٠٢٧"
         required
         error={errors.name?.message}
         {...register("name")}

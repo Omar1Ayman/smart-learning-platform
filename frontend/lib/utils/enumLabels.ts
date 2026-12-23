@@ -37,6 +37,7 @@ const ROLE: Record<string, string> = {
 const STATUS: Record<string, string> = {
   // Assessments / attempts
   DRAFT: "مسودة",
+  PENDING_REVIEW: "بانتظار المراجعة",
   PUBLISHED: "منشور",
   CLOSED: "مغلق",
   ARCHIVED: "مؤرشف",

@@ -244,6 +244,8 @@ def test_student_dashboard_shows_only_own_attendance_from_closed_sessions(api_cl
     assert response.status_code == 200
     assert response.data["attendance"] == {
         "total_sessions": 1,
+        "attended": 1,
+        "counted_total": 1,
         "attendance_pct": 100.0,
         "present": 1,
         "late": 0,

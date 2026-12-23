@@ -37,6 +37,7 @@ class AssessmentSerializer(TenantScopedModelSerializer):
             "max_attempts",
             "passing_score",
             "published_at",
+            "review_note",
             "randomize_question_order",
             "randomize_option_order",
             "question_count",
@@ -55,6 +56,7 @@ class AssessmentSerializer(TenantScopedModelSerializer):
             "id",
             "status",
             "published_at",
+            "review_note",
             "created_by",
             "created_by_email",
             "targets_summary",
@@ -69,11 +71,15 @@ class AssessmentSerializer(TenantScopedModelSerializer):
         value = (value or "").strip()
         if not value:
             raise serializers.ValidationError("عنوان الامتحان مطلوب.")
+        if len(value) < 3:
+            raise serializers.ValidationError(
+                "عنوان الامتحان يجب أن يكون ٣ أحرف على الأقل."
+            )
         return value
 
     def validate_max_attempts(self, value):
         if value is not None and not (1 <= value <= 20):
-            raise serializers.ValidationError("عدد المحاولات يجب أن يكون بين 1 و20.")
+            raise serializers.ValidationError("عدد المحاولات يجب أن يكون بين ١ و٢٠.")
         return value
 
     def validate(self, attrs):
@@ -90,24 +96,24 @@ class AssessmentSerializer(TenantScopedModelSerializer):
         # >100 can never pass and <0 always passes — both are authoring
         # mistakes the wizard's min/max hints cannot stop via the API.
         if value is not None and not (0 <= value <= 100):
-            raise serializers.ValidationError("درجة النجاح يجب أن تكون بين 0 و 100 (%).")
+            raise serializers.ValidationError("درجة النجاح يجب أن تكون بين ٠ و١٠٠ (٪).")
         return value
 
     def validate_question_count(self, value):
         if value is not None and value < 1:
             raise serializers.ValidationError(
-                "عدد الأسئلة يجب أن يكون 1 على الأقل، أو اتركه فارغًا لكل الأسئلة."
+                "عدد الأسئلة يجب أن يكون ١ على الأقل، أو اتركه فارغًا لكل الأسئلة."
             )
         return value
 
     def validate_late_entry_minutes(self, value):
         if value is not None and value < 0:
-            raise serializers.ValidationError("يجب أن يكون 0 أو أكثر.")
+            raise serializers.ValidationError("يجب أن يكون ٠ أو أكثر.")
         return value
 
     def validate_entry_cutoff_minutes(self, value):
         if value is not None and value < 0:
-            raise serializers.ValidationError("يجب أن يكون 0 أو أكثر.")
+            raise serializers.ValidationError("يجب أن يكون ٠ أو أكثر.")
         return value
 
     def validate_duration_minutes(self, value):
@@ -239,7 +245,9 @@ class AssessmentForStudentSerializer(serializers.ModelSerializer):
         qs = self._attempts(obj)
         if qs is None:
             return 0
-        return qs.filter(status__in=["SUBMITTED", "GRADED", "EXPIRED"]).count()
+        return qs.filter(
+            status__in=["IN_PROGRESS", "SUBMITTED", "GRADED", "EXPIRED"]
+        ).count()
 
     def get_latest_attempt(self, obj):
         """Latest finished attempt so the student card can link straight
@@ -256,10 +264,15 @@ class AssessmentForStudentSerializer(serializers.ModelSerializer):
         )
         if attempt is None:
             return None
+        from apps.exam_engine.result_state import attempt_result
+
+        result = attempt_result(attempt)
         return {
             "id": str(attempt.id),
             "status": attempt.status,
-            "percentage": round(attempt.percentage, 2),
+            "percentage": result["percentage"],
+            "is_passed": result["is_passed"],
+            "grading_state": result["grading_state"],
         }
 
     def get_has_in_progress_attempt(self, obj) -> bool:

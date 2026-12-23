@@ -28,6 +28,11 @@ export const submitHomework = async (id: string, text: string, attachment_url: s
   (await apiClient.post<Submission>(`/homework/${id}/submit/`, { text, attachment_url })).data;
 export const gradeHomework = async (hwId: string, subId: string, score: string, feedback: string) =>
   (await apiClient.post<Submission>(`/homework/${hwId}/submissions/${subId}/grade/`, { score, feedback })).data;
+export interface DeleteHomeworkResult {
+  deleted?: boolean; archived?: boolean; detail?: string;
+}
+export const deleteHomework = async (id: string) =>
+  (await apiClient.delete<DeleteHomeworkResult>(`/homework/${id}/`)).data;
 export const setHomeworkStatus = async (id: string, status: string) =>
   (await apiClient.patch<HomeworkRow>(`/homework/${id}/`, { status })).data;
 

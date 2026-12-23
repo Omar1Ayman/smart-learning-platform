@@ -196,6 +196,8 @@ class AttemptResultSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
     student_email = serializers.EmailField(source="student.email", read_only=True)
     percentage = serializers.SerializerMethodField()
+    is_passed = serializers.SerializerMethodField()
+    grading_state = serializers.SerializerMethodField()
     answers = serializers.SerializerMethodField()
     tenant_policies = serializers.SerializerMethodField()
     # F-21 (Milestone 3, Batch 11): drives the Retry CTA on the results page.
@@ -220,6 +222,7 @@ class AttemptResultSerializer(serializers.ModelSerializer):
             "max_score",
             "percentage",
             "is_passed",
+            "grading_state",
             "tenant_policies",
             "answers",
             "can_retry",
@@ -232,7 +235,19 @@ class AttemptResultSerializer(serializers.ModelSerializer):
         return full or obj.student.email
 
     def get_percentage(self, obj):
-        return round(obj.percentage, 2)
+        from .result_state import result_percentage
+
+        return result_percentage(obj)
+
+    def get_is_passed(self, obj):
+        from .result_state import result_is_passed
+
+        return result_is_passed(obj)
+
+    def get_grading_state(self, obj):
+        from .result_state import grading_state
+
+        return grading_state(obj)
 
     def get_tenant_policies(self, obj):
         policy = obj.tenant.get_policy("exam_policy")
@@ -363,6 +378,7 @@ class AttemptResultSerializer(serializers.ModelSerializer):
                 student=obj.student,
                 assessment=assessment,
                 status__in=[
+                    ExamAttempt.Status.IN_PROGRESS,
                     ExamAttempt.Status.SUBMITTED,
                     ExamAttempt.Status.GRADED,
                     ExamAttempt.Status.EXPIRED,
@@ -371,7 +387,7 @@ class AttemptResultSerializer(serializers.ModelSerializer):
             .count()
         )
         if assessment.max_attempts and consumed >= assessment.max_attempts:
-            return f"لقد استخدمت كل المحاولات ({assessment.max_attempts})."
+            return "استخدمت كل محاولاتك لهذا الامتحان."
         window = resolve_effective_window(assessment, obj.student)
         if not window["can_start"]:
             return window["reason"] or "هذا الامتحان غير متاح حاليًا."

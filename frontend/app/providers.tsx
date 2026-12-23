@@ -1,11 +1,12 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { AuthBootstrap } from "@/components/layout/AuthBootstrap";
 import { useAuthStore } from "@/lib/auth/store";
 import { z } from "zod";
+import { toastError } from "@/lib/utils/toast";
 
 // Default validation messages in Arabic everywhere (no English leaks
 // from bare .max()/.email()/enum checks in individual forms).
@@ -15,6 +16,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
+        // No silent failures: any mutation without its own onError
+        // surfaces the backend message as an Arabic toast. Mutations
+        // that handle errors themselves (inline/toast) are left alone;
+        // meta: { silentError: true } opts out explicitly.
+        mutationCache: new MutationCache({
+          onError: (error, _vars, _ctx, mutation) => {
+            if (mutation.options.onError) return;
+            if ((mutation.meta as { silentError?: boolean } | undefined)?.silentError) return;
+            toastError(error, "تعذّر تنفيذ الإجراء. حاول مرة أخرى.");
+          },
+        }),
         defaultOptions: {
           queries: {
             staleTime: 30_000,

@@ -21,6 +21,10 @@ class Homework(TenantScopedModel):
         DRAFT = "DRAFT", "مسودة"
         PUBLISHED = "PUBLISHED", "منشور"
         CLOSED = "CLOSED", "مغلق"
+        # Deleted by staff while submissions exist: hidden from every
+        # list/detail, submissions retained for records. Distinct from
+        # CLOSED (still visible, just not accepting submissions).
+        ARCHIVED = "ARCHIVED", "محذوف (مؤرشف)"
 
     group = models.ForeignKey(
         "academics.Group", on_delete=models.CASCADE, related_name="homework"
@@ -45,7 +49,8 @@ class Homework(TenantScopedModel):
     )
 
     class Meta:
-        ordering = ["due_at", "-created_at"]
+        # Newest first everywhere; due_at stays on the row for display.
+        ordering = ["-created_at"]
         indexes = [models.Index(fields=["tenant", "group", "due_at"])]
         constraints = [
             models.CheckConstraint(condition=models.Q(max_score__gt=0), name="hw_max_score_positive")

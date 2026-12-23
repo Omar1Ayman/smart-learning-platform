@@ -103,3 +103,20 @@ export function formatTime(
   if (!d) return "—";
   return new Intl.DateTimeFormat("ar-EG", options).format(d);
 }
+
+/** Year without thousands separator: 2026 -> «٢٠٢٦» (never «٢٬٠٢٦»/«2026»). */
+export function formatYear(value: number | string | null | undefined): string {
+  return formatNumber(value, { useGrouping: false });
+}
+
+const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+/** Localize Latin numerals/percents embedded in backend free text
+ *  («حضوره 40%» -> «حضوره ٤٠٪», «43.8%» -> «٤٣٫٨٪»). Only digit runs,
+ *  decimal points between digits and % signs are touched. */
+export function localizeNumbersInText(text: string | null | undefined): string {
+  if (!text) return "";
+  return text
+    .replace(/(\d)\.(\d)/g, "$1٫$2")
+    .replace(/\d/g, (d) => AR_DIGITS[Number(d)])
+    .replace(/%/g, "٪");
+}

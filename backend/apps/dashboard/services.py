@@ -61,7 +61,18 @@ def _daily_series(attempts_qs, days):
         .values("day")
         .annotate(
             count=Count("id"),
-            avg_pct=Avg(_percentage_expr()),
+            avg_pct=Avg(
+                Case(
+                    When(
+                        status__in=["GRADED", "EXPIRED"],
+                        score__isnull=False,
+                        max_score__gt=0,
+                        then=F("score") * 100.0 / F("max_score"),
+                    ),
+                    default=None,
+                    output_field=FloatField(),
+                )
+            ),
         )
         .order_by("day")
     )
@@ -84,7 +95,11 @@ def _daily_series(attempts_qs, days):
 
 
 def _avg_percentage(qs):
-    result = qs.filter(status="GRADED", score__isnull=False).aggregate(avg=Avg(_percentage_expr()))
+    # Completed attempts with a final score only — a SUBMITTED attempt's
+    # partial auto-graded score is not a final percentage.
+    result = qs.filter(
+        status__in=["GRADED", "EXPIRED"], score__isnull=False, max_score__gt=0
+    ).aggregate(avg=Avg(_percentage_expr()))
     return round(float(result["avg"]), 1) if result["avg"] is not None else None
 
 
@@ -214,7 +229,8 @@ def teacher_dashboard(tenant, teacher, days=30):
         attempts_count=Count("attempts"),
         avg_pct=Avg(
             Case(
-                When(attempts__status="GRADED", attempts__score__isnull=False,
+                When(attempts__status__in=["GRADED", "EXPIRED"],
+                     attempts__score__isnull=False,
                      attempts__max_score__gt=0,
                      then=F("attempts__score") * 100.0 / F("attempts__max_score")),
                 default=None, output_field=FloatField(),
@@ -417,6 +433,7 @@ def student_dashboard(tenant, student, days=30):
         used = my_attempts_all.filter(
             assessment=a,
             status__in=[
+                ExamAttempt.Status.IN_PROGRESS,
                 ExamAttempt.Status.SUBMITTED,
                 ExamAttempt.Status.GRADED,
                 ExamAttempt.Status.EXPIRED,
@@ -455,7 +472,10 @@ def student_dashboard(tenant, student, days=30):
                 },
             }
         )
-    graded = my_attempts.filter(status=ExamAttempt.Status.GRADED)
+    graded = my_attempts.filter(
+        status__in=[ExamAttempt.Status.GRADED, ExamAttempt.Status.EXPIRED],
+        is_passed__isnull=False,
+    )
     pass_count = graded.filter(is_passed=True).count()
     pass_rate = round(pass_count / graded.count() * 100, 1) if graded.count() else None
 
@@ -472,6 +492,8 @@ def student_dashboard(tenant, student, days=30):
         .select_related("assessment")
         .order_by("-submitted_at")[:5]
     )
+    from apps.exam_engine.result_state import attempt_result
+
     recent_results = [
         {
             "attempt_id": a.id,
@@ -479,8 +501,9 @@ def student_dashboard(tenant, student, days=30):
             "assessment_title": a.assessment.title,
             "score": str(a.score) if a.score is not None else None,
             "max_score": str(a.max_score),
-            "percentage": round(a.percentage, 1),
-            "is_passed": a.is_passed,
+            "percentage": attempt_result(a)["percentage"],
+            "is_passed": attempt_result(a)["is_passed"],
+            "grading_state": attempt_result(a)["grading_state"],
             "status": a.status,
             "submitted_at": a.submitted_at,
         }
@@ -507,13 +530,14 @@ def student_dashboard(tenant, student, days=30):
         excused=Count("id", filter=Q(status=AttendanceRecord.Status.EXCUSED)),
     )
     attendance_total = attendance_counts["total"] or 0
-    attendance_pct = (
-        round(
-            ((attendance_counts["present"] + attendance_counts["late"]) / attendance_total) * 100,
-            1,
-        )
-        if attendance_total
-        else None
+    # Canonical rate: (present+late)/(total-excused), same everywhere.
+    from apps.attendance.services import attendance_rate
+
+    attended, counted_total, attendance_pct = attendance_rate(
+        present=attendance_counts["present"] or 0,
+        late=attendance_counts["late"] or 0,
+        total=attendance_total,
+        excused=attendance_counts["excused"] or 0,
     )
     recent_attendance = [
         {
@@ -533,6 +557,8 @@ def student_dashboard(tenant, student, days=30):
         "unread_notifications_count": unread_notifications_count,
         "attendance": {
             "total_sessions": attendance_total,
+            "attended": attended,
+            "counted_total": counted_total,
             "attendance_pct": attendance_pct,
             "present": attendance_counts["present"] or 0,
             "late": attendance_counts["late"] or 0,
@@ -643,12 +669,18 @@ def admin_reports(tenant, days=7):
 
     # ---- Exams: attempts started within the range ----
     attempts_in_range = ExamAttempt.objects.for_tenant(tenant).filter(started_at__gte=since_dt)
-    total_attempts = attempts_in_range.count()
-    completed_attempts = attempts_in_range.filter(
-        status__in=[ExamAttempt.Status.SUBMITTED, ExamAttempt.Status.GRADED]
-    ).count()
-    pending_grading = attempts_in_range.filter(status=ExamAttempt.Status.SUBMITTED).count()
-    in_progress = attempts_in_range.filter(status=ExamAttempt.Status.IN_PROGRESS).count()
+    # Mutually exclusive buckets summing to total_attempts:
+    # in_progress + awaiting_grading (SUBMITTED) + completed
+    # (GRADED/EXPIRED) + voided. Previously "completed" included
+    # SUBMITTED while pending_grading counted it again, so the buckets
+    # summed to more than the total.
+    from apps.exam_engine.result_state import attempt_status_counts
+
+    counts = attempt_status_counts(attempts_in_range)
+    total_attempts = counts["total"]
+    completed_attempts = counts["completed"]
+    pending_grading = counts["awaiting_grading"]
+    in_progress = counts["in_progress"]
 
     # Avg percentage (graded only, safe division)
     pct_expr = Case(
@@ -656,7 +688,11 @@ def admin_reports(tenant, days=7):
         default=(F("score") * 100.0 / F("max_score")),
         output_field=FloatField(),
     )
-    avg_result = attempts_in_range.filter(status=ExamAttempt.Status.GRADED).aggregate(
+    avg_result = attempts_in_range.filter(
+        status__in=[ExamAttempt.Status.GRADED, ExamAttempt.Status.EXPIRED],
+        score__isnull=False,
+        max_score__gt=0,
+    ).aggregate(
         avg_pct=Avg(pct_expr)
     )
     avg_score_pct = (
@@ -668,15 +704,22 @@ def admin_reports(tenant, days=7):
         attempts_in_range.values("assessment_id", "assessment__title")
         .annotate(
             attempts=Count("id"),
+            in_progress=Count(
+                "id", filter=Q(status=ExamAttempt.Status.IN_PROGRESS)
+            ),
+            awaiting_grading=Count(
+                "id", filter=Q(status=ExamAttempt.Status.SUBMITTED)
+            ),
             completed=Count(
                 "id",
                 filter=Q(
                     status__in=[
-                        ExamAttempt.Status.SUBMITTED,
                         ExamAttempt.Status.GRADED,
+                        ExamAttempt.Status.EXPIRED,
                     ]
                 ),
             ),
+            voided=Count("id", filter=Q(status=ExamAttempt.Status.VOIDED)),
         )
         .order_by("-attempts")[:5]
     )
@@ -685,7 +728,10 @@ def admin_reports(tenant, days=7):
             "assessment_id": str(r["assessment_id"]),
             "title": r["assessment__title"],
             "attempts": r["attempts"],
+            "in_progress": r["in_progress"],
+            "awaiting_grading": r["awaiting_grading"],
             "completed": r["completed"],
+            "voided": r["voided"],
         }
         for r in by_assessment_rows
     ]
@@ -773,8 +819,10 @@ def admin_reports(tenant, days=7):
         "exams": {
             "total_attempts": total_attempts,
             "completed": completed_attempts,
+            "awaiting_grading": pending_grading,
             "pending_grading": pending_grading,
             "in_progress": in_progress,
+            "voided": counts["voided"],
             "avg_score_pct": avg_score_pct,
             "by_assessment": by_assessment,
         },

@@ -1,17 +1,9 @@
 import { apiClient } from "@/lib/api/client";
+import { extractErrorMessage } from "@/lib/utils/toast";
 
-/** Best-effort Arabic message from a DRF error. The API wraps errors as {error:{detail:...}};
- *  detail may be a string, a list, or field -> messages. */
+/** Arabic message from any DRF error shape — shared extractor. */
 export function apiMessage(e: unknown, fallback: string): string {
-  const flat = (v: unknown): string[] => {
-    if (typeof v === "string") return [v];
-    if (Array.isArray(v)) return v.flatMap(flat);
-    if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => (k === "status" ? [] : flat(x)));
-    return [];
-  };
-  const data = (e as { response?: { data?: unknown } })?.response?.data;
-  const parts = flat(data);
-  return parts.length ? parts.join(" ") : fallback;
+  return extractErrorMessage(e, fallback);
 }
 
 export interface Slot {
@@ -158,6 +150,8 @@ export const sendAnnouncement = async (i: {
 }) => (await apiClient.post<Announcement>("/messaging/announcements/", i)).data;
 export const markAnnouncementRead = async (id: string) =>
   apiClient.post(`/messaging/announcements/${id}/read/`);
+export const deleteAnnouncement = async (id: string) =>
+  (await apiClient.delete<{ deleted?: boolean }>(`/messaging/announcements/${id}/`)).data;
 
 export interface MyAttendance {
   student_id: string; student: string;

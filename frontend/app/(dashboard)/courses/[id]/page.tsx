@@ -104,7 +104,7 @@ export default function CourseDetailPage({
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-base font-bold text-ink">
-              فصول المنهج والدروس ({chapters.length})
+              فصول المنهج والدروس ({formatNumber(chapters.length)})
             </h2>
             <p className="mt-1 text-xs text-ink-500">
               الفصل هنا جزء من المنهج، وليس مجموعة الطلاب. أضف الفصول والدروس هنا، ثم أضف الملفات والفيديوهات من صفحة الدرس.
@@ -216,7 +216,7 @@ export default function CourseDetailPage({
       {/* Teachers */}
       <section className="card p-5">
         <h2 className="mb-3 font-display text-base font-bold text-ink">
-          المعلمون ({teachers.length})
+          المعلمون ({formatNumber(teachers.length)})
         </h2>
         {teachers.length === 0 ? (
           <p className="text-sm text-ink-400">لم يُسند معلمون لهذه المادة.</p>
@@ -242,7 +242,7 @@ export default function CourseDetailPage({
       {/* Groups */}
       <section className="card p-5">
         <h2 className="mb-3 font-display text-base font-bold text-ink">
-          المجموعات ({groups.length})
+          المجموعات ({formatNumber(groups.length)})
         </h2>
         {groups.length === 0 ? (
           <p className="text-sm text-ink-400">لا توجد مجموعات مسجلة.</p>
@@ -270,7 +270,7 @@ export default function CourseDetailPage({
       {/* Assessments */}
       <section className="card p-5">
         <h2 className="mb-3 font-display text-base font-bold text-ink">
-          الامتحانات ({assessments.length})
+          الامتحانات ({formatNumber(assessments.length)})
         </h2>
         {assessments.length === 0 ? (
           <p className="text-sm text-ink-400">لا توجد امتحانات مرتبطة.</p>

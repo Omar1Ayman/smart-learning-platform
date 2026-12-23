@@ -92,6 +92,21 @@ export async function publishAssessment(id: string) {
   return data;
 }
 
+export async function approveAssessment(id: string) {
+  const { data } = await apiClient.post<StaffAssessment>(
+    `/assessments/${id}/approve/`
+  );
+  return data;
+}
+
+export async function rejectAssessment(id: string, reason?: string) {
+  const { data } = await apiClient.post<StaffAssessment>(
+    `/assessments/${id}/reject/`,
+    reason ? { reason } : {}
+  );
+  return data;
+}
+
 export async function closeAssessment(id: string) {
   const { data } = await apiClient.post<StaffAssessment>(`/assessments/${id}/close/`);
   return data;
@@ -172,6 +187,8 @@ export function statusBadgeClass(status: AssessmentStatus): string {
   switch (status) {
     case "DRAFT":
       return "bg-accent/20 text-ink-700";
+    case "PENDING_REVIEW":
+      return "bg-warning/15 text-warning";
     case "PUBLISHED":
       return "bg-success/10 text-success";
     case "CLOSED":
@@ -185,6 +202,8 @@ export function statusLabel(status: AssessmentStatus): string {
   switch (status) {
     case "DRAFT":
       return "مسودة";
+    case "PENDING_REVIEW":
+      return "بانتظار المراجعة";
     case "PUBLISHED":
       return "منشور";
     case "CLOSED":

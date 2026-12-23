@@ -1,4 +1,5 @@
 "use client";
+import { formatYear } from "@/lib/utils/numbers";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -261,7 +262,7 @@ export function Sidebar() {
 
       <div className="relative z-10 shrink-0 border-t border-white/10 bg-[#1b1450] px-4 py-3">
         <p className="text-[10px] text-white/45">
-          <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}منصة التعلم الذكية
+          © {formatYear(new Date().getFullYear())}{" "}منصة التعلم الذكية
         </p>
       </div>
     </aside>

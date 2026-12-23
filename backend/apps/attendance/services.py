@@ -15,7 +15,7 @@ from django.utils import timezone as dj_tz
 from rest_framework.exceptions import ValidationError
 
 from apps.academics.models import Group
-from apps.people.models import Enrollment, TeacherAssignment
+from apps.people.models import Enrollment
 
 from .models import AttendanceRecord, AttendanceSession
 
@@ -102,13 +102,17 @@ def verify_qr_token(session: AttendanceSession, token: str) -> bool:
 
 
 def teacher_can_manage_group(teacher, group: Group) -> bool:
-    if teacher.role == "OWNER" or teacher.role == "ADMIN":
+    """Delegates to the ONE canonical teacher->groups resolution
+    (messaging.views_announcements.teacher_group_ids: TeacherAssignment
+    narrowed/whole-grade + timetable slots) so attendance, homework and
+    announcements can never disagree about a teacher's groups."""
+    if teacher.role in ("OWNER", "ADMIN"):
         return True
     if teacher.role != "TEACHER":
         return False
+    from apps.messaging.views_announcements import teacher_group_ids
 
-    qs = TeacherAssignment.objects.for_tenant(teacher.tenant).filter(teacher=teacher)
-    return qs.filter(models_q_group_or_grade(group)).exists()
+    return group.id in teacher_group_ids(teacher.tenant, teacher)
 
 
 def models_q_group_or_grade(group: Group):
@@ -119,6 +123,29 @@ def models_q_group_or_grade(group: Group):
         course__grade=group.grade,
         course__academic_year=group.academic_year,
     )
+
+
+# ---------------------------------------------------------------------------
+# Canonical attendance rate — THE definition every surface must use
+# (student my-attendance, parent summary/detail, gradebook, dashboard):
+#
+#     attended = PRESENT + LATE          (late still attended)
+#     counted  = total - EXCUSED         (excused leaves the denominator)
+#     rate     = 100 * attended / counted, None when counted == 0
+#
+# The parent summary used to divide by total INCLUDING excused, so the
+# same child showed 81.8% (9/11) to the parent and 90% (9/10) to the
+# student. Surfaces must expose attended/counted alongside the rate so
+# the frontend never re-derives it differently.
+# ---------------------------------------------------------------------------
+
+
+def attendance_rate(*, present: int, late: int, total: int, excused: int):
+    """Return (attended, counted_total, percentage|None)."""
+    attended = present + late
+    counted = total - excused
+    percentage = round(100 * attended / counted, 1) if counted > 0 else None
+    return attended, counted, percentage
 
 
 # ---------------------------------------------------------------------------

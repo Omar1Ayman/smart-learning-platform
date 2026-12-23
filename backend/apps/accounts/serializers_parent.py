@@ -23,6 +23,9 @@ class ChildSummarySerializer(serializers.Serializer):
     academic_year_name = serializers.CharField(allow_null=True)
 
     attendance_total_sessions = serializers.IntegerField()
+    attendance_attended = serializers.IntegerField()
+    attendance_counted_total = serializers.IntegerField()
+    attendance_excused = serializers.IntegerField()
     attendance_pct = serializers.FloatField(allow_null=True)
     avg_percentage = serializers.FloatField(allow_null=True)
     total_attempts = serializers.IntegerField()

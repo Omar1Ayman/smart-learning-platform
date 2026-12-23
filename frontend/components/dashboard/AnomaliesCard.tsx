@@ -1,4 +1,5 @@
 "use client";
+import { localizeNumbersInText } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -27,7 +28,7 @@ export function AnomaliesCard() {
           <li key={i} className="flex items-start justify-between gap-3 py-2 text-sm">
             <div>
               <div className="font-medium text-ink">{a.student ?? a.group}</div>
-              <div className="text-ink-600">{a.detail}</div>
+              <div className="text-ink-600">{localizeNumbersInText(a.detail)}</div>
               {a.student && <div className="text-xs text-ink-400">{a.group}</div>}
             </div>
             <span

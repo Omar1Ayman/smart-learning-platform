@@ -84,11 +84,43 @@ export async function openSession(id: string) {
   return data;
 }
 
-export async function closeSession(id: string) {
+export async function closeSession(id: string, confirmAbsent = false) {
   const { data } = await apiClient.post<AttendanceSession>(
-    `/attendance/sessions/${id}/close/`
+    `/attendance/sessions/${id}/close/`,
+    confirmAbsent ? { confirm_absent: true } : {}
   );
   return data;
+}
+
+export interface UnmarkedCloseInfo {
+  detail: string;
+  unmarkedCount: number;
+  unmarkedStudents: string[];
+}
+
+/** 400 from close when students are still unmarked:
+ *  {detail, unmarked_count, unmarked_students:[names]} (possibly wrapped
+ *  in {error:{detail:{...}}}). Returns null for any other error. */
+export function extractUnmarkedClose(err: unknown): UnmarkedCloseInfo | null {
+  const data = (err as { response?: { data?: unknown } })?.response?.data;
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  const inner =
+    (d.error as Record<string, unknown> | undefined)?.detail ?? d.detail ?? d;
+  const src = (inner && typeof inner === "object" ? inner : d) as Record<string, unknown>;
+  const count = Number(src.unmarked_count ?? d.unmarked_count);
+  const names = (src.unmarked_students ?? d.unmarked_students) as unknown;
+  if (!Number.isFinite(count) && !Array.isArray(names)) return null;
+  return {
+    detail:
+      typeof src.detail === "string"
+        ? src.detail
+        : typeof d.detail === "string"
+          ? d.detail
+          : "يوجد طلاب لم يُسجَّل حضورهم بعد.",
+    unmarkedCount: Number.isFinite(count) ? count : (names as unknown[]).length,
+    unmarkedStudents: Array.isArray(names) ? names.map(String) : [],
+  };
 }
 
 export async function reopenSession(id: string) {

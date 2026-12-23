@@ -106,7 +106,7 @@ export default function SessionsPage() {
 
       {revoked.length > 0 && (
         <details className="card p-5 mt-2">
-          <summary className="cursor-pointer text-sm font-medium text-ink-700">الجلسات المنتهية ({revoked.length})</summary>
+          <summary className="cursor-pointer text-sm font-medium text-ink-700">الجلسات المنتهية ({formatNumber(revoked.length)})</summary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {revoked.slice(0, 10).map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 text-sm border border-line p-2 rounded-lg opacity-60">

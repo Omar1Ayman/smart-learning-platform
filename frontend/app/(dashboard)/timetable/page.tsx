@@ -14,7 +14,7 @@ import { listGroups } from "@/lib/api/groups";
 import { listUsers } from "@/lib/api/users";
 import { listMyChildren } from "@/lib/api/parent";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastSuccess, toastError } from "@/lib/utils/toast";
 import { userDisplayName } from "@/lib/utils/identity";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -180,7 +180,7 @@ export default function TimetablePage() {
       toastSuccess("أُضيفت الحصة");
       qc.invalidateQueries({ queryKey: ["timetable"] });
     },
-    onError: (e) => setErr(apiMessage(e, "تعذّر حفظ الحصة")),
+    onError: (e) => { setErr(apiMessage(e, "تعذّر حفظ الحصة")); toastError(e, "تعذّر حفظ الحصة"); },
   });
   const del = useMutation({
     mutationFn: deleteSlot,
@@ -237,7 +237,7 @@ export default function TimetablePage() {
               onClick={() =>
                 suggestSlots(form.group, form.teacher, form.room)
                   .then(setIdeas)
-                  .catch((e) => setErr(apiMessage(e, "تعذّر الاقتراح")))
+                  .catch((e) => { setErr(apiMessage(e, "تعذّر الاقتراح")); toastError(e, "تعذّر الاقتراح"); })
               }
             >
               اقترح وقتًا خاليًا

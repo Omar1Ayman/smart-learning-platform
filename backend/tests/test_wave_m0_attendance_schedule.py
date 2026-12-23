@@ -519,7 +519,9 @@ def test_close_session_auto_dispatches_notifications(
     with django_capture_on_commit_callbacks(execute=True):
         r = client.post(
             f"/api/v1/attendance/sessions/{ctx['session'].id}/close/",
-            {},
+            # Unmarked AUTO-absent student: close now requires explicit
+            # confirmation before absence notifications dispatch.
+            {"confirm_absent": True},
             format="json",
         )
     assert r.status_code == 200, r.data
@@ -544,7 +546,9 @@ def test_close_session_policy_disabled_no_notification(
     with django_capture_on_commit_callbacks(execute=True):
         client.post(
             f"/api/v1/attendance/sessions/{ctx['session'].id}/close/",
-            {},
+            # Unmarked AUTO-absent student: close now requires explicit
+            # confirmation before absence notifications dispatch.
+            {"confirm_absent": True},
             format="json",
         )
     assert len(mailoutbox) == 0

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getProgressSummary } from "@/lib/api/dashboard";
+import { localizeNumbersInText } from "@/lib/utils/numbers";
 
 /** Auto-generated plain-language summary of the last 4 weeks (rule-based, a draft). */
 export function ProgressSummaryCard({ studentId }: { studentId: string }) {
@@ -27,7 +28,7 @@ export function ProgressSummaryCard({ studentId }: { studentId: string }) {
       <p className="mt-1 text-xs text-ink-400">مولَّد تلقائيًا من البيانات، وليس تقييمًا نهائيًا</p>
       <ul className="mt-3 space-y-1 text-sm text-ink-700">
         {lines.slice(1).map((l, i) => (
-          <li key={i}>{l.replace(/^- /, "")}</li>
+          <li key={i}>{localizeNumbersInText(l.replace(/^- /, ""))}</li>
         ))}
       </ul>
     </section>

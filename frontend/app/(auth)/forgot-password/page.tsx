@@ -1,4 +1,5 @@
 "use client";
+import { formatYear } from "@/lib/utils/numbers";
 
 import { useMutation } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -120,7 +121,7 @@ export default function ForgotPasswordPage() {
 
         <CampusSkyline primaryColor={branding.primary_color} className="relative z-10 mx-auto mt-10 block h-32 w-full max-w-md" />
         <div className="relative z-10 text-sm text-white/70">
-          <p><bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
+          <p>© {formatYear(new Date().getFullYear())}{" "}{branding.platform_name}. جميع الحقوق محفوظة.</p>
         </div>
       </div>
 

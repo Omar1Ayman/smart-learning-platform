@@ -12,7 +12,7 @@ import { apiMessage } from "@/lib/api/campus";
 import { aiEditDrafts, aiGenerate, aiHome, aiReview, type AIJob, type DraftQuestion } from "@/lib/api/phase2";
 import { listQuestionBanks } from "@/lib/api/questions";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess, toastWarning } from "@/lib/utils/toast";
+import { toastSuccess, toastWarning, toastError } from "@/lib/utils/toast";
 
 const JOB_STATUS: Record<string, string> = {
   PENDING_REVIEW: "بانتظار مراجعتك", APPROVED: "أُرسل لبنك الأسئلة", REJECTED: "مرفوض",
@@ -39,7 +39,7 @@ export default function AIAssistantPage() {
     queryKey: ["ai-banks"], queryFn: () => listQuestionBanks({ page_size: 100 }), enabled: !!user,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["ai-assistant"] });
-  const onErr = (e: unknown) => setErr(apiMessage(e, "حدث خطأ."));
+  const onErr = (e: unknown) => { setErr(apiMessage(e, "حدث خطأ.")); toastError(e, "حدث خطأ."); };
 
   const generate = useMutation({
     mutationFn: () => aiGenerate({
@@ -114,7 +114,7 @@ export default function AIAssistantPage() {
             value={f.source_text} onChange={(e) => setF({ ...f, source_text: e.target.value })}
             placeholder="الصق نص الدرس بجمل كاملة…" />
           <span className="mt-1 block text-xs text-ink-500">
-            {f.source_text.trim().length} / 120 حرفًا كحد أدنى — كلما زادت الجمل الكاملة في النص، اقترب عدد الأسئلة المولّدة من العدد المطلوب.
+            {formatNumber(f.source_text.trim().length)} / {formatNumber(120)} حرفًا كحد أدنى — كلما زادت الجمل الكاملة في النص، اقترب عدد الأسئلة المولّدة من العدد المطلوب.
           </span>
         </label>
         <div>
@@ -156,7 +156,7 @@ export default function AIAssistantPage() {
             <div className="flex flex-wrap justify-between gap-2">
               <b>{job.source_title || "درس بدون عنوان"}</b>
               <span className="text-sm text-ink-500">
-                {JOB_STATUS[job.status] ?? "حالة غير معروفة"} · عدد المسودات: {draftsOf(job).length} · {formatDateTime(job.created_at)}
+                {JOB_STATUS[job.status] ?? "حالة غير معروفة"} · عدد المسودات: {formatNumber(draftsOf(job).length)} · {formatDateTime(job.created_at)}
               </span>
             </div>
             <div className="mt-3 space-y-3">

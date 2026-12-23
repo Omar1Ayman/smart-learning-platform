@@ -1,5 +1,5 @@
 "use client";
-import { isolateCode, formatDate, formatTime, formatDateTime } from "@/lib/utils/numbers";
+import { isolateCode, formatDate, formatNumber, formatTime, formatDateTime } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { use, useState } from "react";
@@ -14,6 +14,8 @@ import {
   SESSION_STATUS_LABEL,
   SESSION_STATUS_STYLE,
   closeSession,
+  extractUnmarkedClose,
+  type UnmarkedCloseInfo,
   getAttendanceSession,
   listSessionRecords,
   openSession,
@@ -31,6 +33,7 @@ export default function SessionDetailPage({
   const [confirmAction, setConfirmAction] = useState<"close" | "reopen" | null>(
     null
   );
+  const [unmarked, setUnmarked] = useState<UnmarkedCloseInfo | null>(null);
 
   const { data: session, isLoading, isError } = useQuery({
     queryKey: ["attendance-session", sessionId],
@@ -54,6 +57,8 @@ export default function SessionDetailPage({
       queryKey: ["attendance-records", sessionId],
     });
     queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
+    queryClient.invalidateQueries({ queryKey: ["my-attendance"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   };
 
   const openMutation = useMutation({
@@ -66,13 +71,24 @@ export default function SessionDetailPage({
   });
 
   const closeMutation = useMutation({
-    mutationFn: () => closeSession(sessionId),
+    mutationFn: (confirmAbsent: boolean) => closeSession(sessionId, confirmAbsent),
     onSuccess: () => {
       invalidate();
       toastSuccess("تم إغلاق الجلسة");
       setConfirmAction(null);
+      setUnmarked(null);
     },
-    onError: (err) => toastError(err, "تعذّر إغلاق الجلسة."),
+    onError: (err) => {
+      const info = extractUnmarkedClose(err);
+      if (info) {
+        // Keep the dialog open, list the unmarked students, and let the
+        // teacher confirm counting them absent (resend confirm_absent).
+        setUnmarked(info);
+        setConfirmAction("close");
+        return;
+      }
+      toastError(err, "تعذّر إغلاق الجلسة.");
+    },
   });
 
   const reopenMutation = useMutation({
@@ -237,8 +253,13 @@ export default function SessionDetailPage({
         presentCount={session.present_count}
         lateCount={session.late_count}
         absentCount={session.absent_count}
-        onConfirm={() => closeMutation.mutate()}
-        onCancel={() => setConfirmAction(null)}
+        unmarked={
+          unmarked
+            ? { count: unmarked.unmarkedCount, students: unmarked.unmarkedStudents, detail: unmarked.detail }
+            : null
+        }
+        onConfirm={() => closeMutation.mutate(!!unmarked)}
+        onCancel={() => { setConfirmAction(null); setUnmarked(null); }}
         isPending={closeMutation.isPending}
       />
 
@@ -276,7 +297,7 @@ function Stat({
   return (
     <div className="card p-4 text-center">
       <p className="text-xs text-ink-400">{label}</p>
-      <p className={`mt-1 font-display text-2xl font-bold ${color}`}>{value}</p>
+      <p className={`mt-1 font-display text-2xl font-bold ${color}`}>{formatNumber(value)}</p>
     </div>
   );
 }

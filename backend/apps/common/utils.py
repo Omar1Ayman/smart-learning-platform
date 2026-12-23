@@ -28,3 +28,66 @@ def unique_copy_name(base_name, exists_fn, max_tries=100):
         if not exists_fn(candidate):
             return candidate
     raise ValidationError("تعذّر توليد اسم فريد للنسخة — حاول باسم أقصر.")
+
+
+# ---------------------------------------------------------------------------
+# Arabic display formatting for backend-generated text (notifications,
+# validation messages). One numeral system everywhere: Arabic-Indic digits
+# (٠١٢٣٤٥٦٧٨٩) with ٫ as the decimal separator and ٬ for thousands —
+# matching the frontend's ar-EG formatters, so a notification never shows
+# «10.00» next to a screen showing «١٠».
+# ---------------------------------------------------------------------------
+
+_ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+_ARABIC_MONTHS = (
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+)
+
+
+def arabic_number(value) -> str:
+    """10 / Decimal('10.00') -> «١٠»; 8.5 -> «٨٫٥»; 1234 -> «١٬٢٣٤».
+
+    Trailing fractional zeros are dropped (a max score of 10.00 reads
+    «١٠», not «١٠٫٠٠»). Non-numeric input is returned digit-translated
+    as-is rather than raising — this formats messages, never validates.
+    """
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return str(value).translate(_ARABIC_DIGITS)
+    if not number.is_finite():
+        return str(value).translate(_ARABIC_DIGITS)
+    text = format(number.normalize(), "f")
+    sign = ""
+    if text.startswith("-"):
+        sign, text = "-", text[1:]
+    whole, dot, frac = text.partition(".")
+    grouped = f"{int(whole):,}".replace(",", "٬") if whole else "٠"
+    result = grouped + (f"٫{frac}" if dot and frac.strip("0") else "")
+    return (sign + result).translate(_ARABIC_DIGITS)
+
+
+def arabic_datetime(value) -> str:
+    """Aware datetime -> «٢٤ ديسمبر ٢٠٢٦، ٨:٠٠ م» in the local timezone.
+
+    Uses Django's current timezone (settings TIME_ZONE, Africa/Cairo;
+    tenants have no per-tenant timezone field), never UTC — a homework
+    due 20:00 Cairo must not notify as 19:00.
+    """
+    from django.utils import timezone
+
+    if value is None:
+        return ""
+    local = timezone.localtime(value) if timezone.is_aware(value) else value
+    hour12 = local.hour % 12 or 12
+    period = "ص" if local.hour < 12 else "م"
+    # Year/minute are digit-translated without thousands grouping or
+    # zero-stripping: «٢٠٢٦» and «٨:٠٠», never «٢٬٠٢٦» / «٨:٠».
+    return (
+        f"{arabic_number(local.day)} {_ARABIC_MONTHS[local.month - 1]} "
+        f"{str(local.year).translate(_ARABIC_DIGITS)}، {arabic_number(hour12)}:"
+        f"{f'{local.minute:02d}'.translate(_ARABIC_DIGITS)} {period}"
+    )

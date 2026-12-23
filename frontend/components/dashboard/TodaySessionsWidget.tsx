@@ -188,7 +188,7 @@ export function TodaySessionsWidget() {
         {missed.length > 0 && (
           <div className="border-t border-line bg-ink-50/30 px-5 py-2.5">
             <p className="text-xs text-ink-400">
-              {missed.length}{" "}
+              {formatNumber(missed.length)}{" "}
               {missed.length === 1 ? "حصة فائتة" : "حصص فائتة"} اليوم بدون
               تسجيل حضور.{" "}
               <Link href="/attendance" className="text-ink hover:underline">

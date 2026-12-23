@@ -3,6 +3,8 @@ import { formatPercent, formatNumber, formatDate, formatDateTime } from "@/lib/u
 import { assessmentTypeLabel } from "@/lib/utils/enumLabels";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
+import { Button } from "@/components/ui/Button";
+import { useAuthStore } from "@/lib/auth/store";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { statusBadgeClass, statusLabel } from "@/lib/api/assessments";
 import type { StaffAssessment } from "@/types";
@@ -14,9 +16,15 @@ import { typeEdge } from "@/lib/utils/typeColour";
 interface AssessmentCardProps {
   assessment: StaffAssessment;
   actions: ActionMenuItem[];
+  onApprove?: (a: StaffAssessment) => void;
+  onReject?: (a: StaffAssessment) => void;
+  reviewPending?: boolean;
 }
 
-export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
+export function AssessmentCard({ assessment, actions, onApprove, onReject, reviewPending }: AssessmentCardProps) {
+  const role = useAuthStore((s) => s.user?.role);
+  const canReview = role === "OWNER" || role === "ADMIN";
+  const isPendingReview = assessment.status === "PENDING_REVIEW";
   const targets = assessment.targets_summary ?? [];
   const questionsCount = assessment.questions_count ?? 0;
   const attemptsCount = assessment.attempts_count ?? 0;
@@ -113,13 +121,13 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
         <div className="rounded-lg border border-line p-2">
           <p className="text-[10px] text-ink-400">الأسئلة</p>
           <p className="mt-0.5 font-display text-lg font-bold text-ink">
-            {questionsCount}
+            {formatNumber(questionsCount)}
           </p>
         </div>
         <div className="rounded-lg border border-line p-2">
           <p className="text-[10px] text-ink-400">المحاولات</p>
           <p className="mt-0.5 font-display text-lg font-bold text-ink">
-            {attemptsCount}
+            {formatNumber(attemptsCount)}
           </p>
         </div>
         <div className="rounded-lg border border-line p-2">
@@ -129,7 +137,7 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
               submissionsCount > 0 ? "text-success" : "text-ink-400"
             }`}
           >
-            {submissionsCount}
+            {formatNumber(submissionsCount)}
           </p>
         </div>
       </div>
@@ -148,6 +156,26 @@ export function AssessmentCard({ assessment, actions }: AssessmentCardProps) {
           أُنشئ: {formatDate(assessment.created_at, { day: "numeric", month: "short", year: "numeric" })}
         </span>
       </div>
+
+      {isPendingReview && (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+          {canReview ? (
+            <>
+              <p className="font-medium text-ink">بانتظار مراجعتك — اعتمد الامتحان لنشره للطلاب، أو ارفضه ليعود مسودة عند المعلم.</p>
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" disabled={reviewPending} onClick={() => onApprove?.(assessment)}>
+                  اعتماد ونشر
+                </Button>
+                <Button size="sm" variant="danger" disabled={reviewPending} onClick={() => onReject?.(assessment)}>
+                  رفض وإرجاع مسودة
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="font-medium text-ink">بانتظار اعتماد الإدارة — أُرسل الامتحان للمراجعة ولن يظهر للطلاب حتى تعتمده الإدارة.</p>
+          )}
+        </div>
+      )}
 
       {/* CTAs */}
       <div className="flex gap-2 border-t border-line pt-3">

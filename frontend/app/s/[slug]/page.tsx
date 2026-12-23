@@ -1,4 +1,5 @@
 "use client";
+import { formatYear } from "@/lib/utils/numbers";
 
 import Link from "next/link";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
@@ -190,7 +191,7 @@ export default function PublicSchoolPage({ params }: { params: Promise<{ slug: s
       </section>
 
       <footer className="border-t border-line py-6 text-center text-xs text-ink-400">
-        <bdi dir="ltr">© {new Date().getFullYear()}</bdi>{" "}{school.name} · يعمل عبر {branding.platform_name}
+        © {formatYear(new Date().getFullYear())}{" "}{school.name} · يعمل عبر {branding.platform_name}
       </footer>
     </main>
   );

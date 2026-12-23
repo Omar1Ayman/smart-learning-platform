@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatFraction, formatNumber, formatPercent, formatDate, formatTime } from "@/lib/utils/numbers";
+import { formatFraction, formatNumber, formatPercent, formatDate, formatDateTime, formatTime } from "@/lib/utils/numbers";
 import { typeEdge } from "@/lib/utils/typeColour";
 import type { StudentAssessment } from "@/types";
 
@@ -75,15 +75,16 @@ export function StudentAssessmentCard({
     return () => clearInterval(id);
   }, [hasLiveCountdown]);
 
+  const attemptsUsed = assessment.attempts_used ?? assessment.my_attempts_used ?? 0;
   const isResume = assessment.has_in_progress_attempt;
   const isExhausted =
     !isResume &&
     assessment.max_attempts > 0 &&
-    assessment.my_attempts_used >= assessment.max_attempts;
+    attemptsUsed >= assessment.max_attempts;
 
   const attemptsLabel =
     assessment.max_attempts > 0
-      ? `${formatFraction(assessment.my_attempts_used, assessment.max_attempts)} محاولة`
+      ? `${formatFraction(attemptsUsed, assessment.max_attempts)} محاولة`
       : "محاولات بدون حد";
   const latest = assessment.latest_attempt;
 
@@ -114,9 +115,17 @@ export function StudentAssessmentCard({
 
       {/* Meta row */}
       <div className="flex flex-wrap gap-3 text-xs text-ink-400">
-        {assessment.duration_minutes && (
+        {assessment.duration_minutes ? (
           <span>⏱ {arabicPlural(assessment.duration_minutes, MINUTE_FORMS)}</span>
-        )}
+        ) : (assessment.starts_at || assessment.ends_at || assessment.window?.opens_at || assessment.window?.closes_at) ? (
+          <span>
+            فترة الإتاحة:{" "}
+            {(assessment.starts_at || assessment.window?.opens_at) &&
+              `من ${formatDateTime(assessment.starts_at || assessment.window?.opens_at)} `}
+            {(assessment.ends_at || assessment.window?.closes_at) &&
+              `حتى ${formatDateTime(assessment.ends_at || assessment.window?.closes_at)}`}
+          </span>
+        ) : null}
         <span className={isExhausted ? "font-medium text-danger" : ""}>
           {attemptsLabel}
         </span>
@@ -156,7 +165,7 @@ export function StudentAssessmentCard({
           >
             {isStarting ? "جارٍ..." : buttonLabel}
           </Button>
-        ) : latest ? null : (
+        ) : latest && !isExhausted ? null : (
           <>
             <Button
               disabled
@@ -210,6 +219,7 @@ function resolveDisplayState(
   isExhausted: boolean
 ): DisplayState {
   const window = a.window;
+  const attemptsUsed = a.attempts_used ?? a.my_attempts_used ?? 0;
   const state = window?.state ?? "NO_TARGET";
 
   // ---- NOT_YET: يفتح قريبًا ----
@@ -231,12 +241,12 @@ function resolveDisplayState(
   // ---- CLOSED ----
   if (state === "CLOSED" || state === "NO_TARGET") {
     // If the student has attempts, this is "finished"
-    if (a.my_attempts_used > 0) {
+    if (attemptsUsed > 0) {
       return {
         containerCls: "",
         icon: "✅",
         headline: "أكملت هذا الامتحان",
-        subtext: `استخدمت ${formatNumber(a.my_attempts_used)} من ${formatNumber(a.max_attempts)} محاولة`,
+        subtext: `استخدمت ${formatNumber(attemptsUsed)} من ${formatNumber(a.max_attempts)} محاولة`,
         canStartNow: false,
         buttonLabel: "انتهى الامتحان",
         disabledReason: a.latest_attempt
@@ -282,21 +292,20 @@ function resolveDisplayState(
     return {
       containerCls: "",
       icon: "🚫",
-      headline: "استنفدت جميع المحاولات",
-      subtext: `استخدمت ${formatNumber(a.my_attempts_used)} من ${formatNumber(a.max_attempts)} محاولة`,
+      headline: "استخدمت كل محاولاتك",
+      subtext: `استخدمت ${formatNumber(attemptsUsed)} من ${formatNumber(a.max_attempts)} محاولة`,
       canStartNow: false,
-      buttonLabel: "لا يمكن المحاولة",
-      disabledReason: "استنفدت جميع المحاولات المسموحة، ويمكنك الاطّلاع على نتيجتك من الزر بالأسفل.",
+      buttonLabel: "استخدمت كل محاولاتك",
+      disabledReason: "استخدمت كل محاولاتك المسموحة، ويمكنك الاطّلاع على نتيجتك من الزر بالأسفل.",
       buttonVariant: "secondary",
     };
   }
 
   // Fresh start — this is the happy path
   const latest = formatCountdown(window?.latest_entry_at ?? null);
-  const maxSeconds = window?.max_duration_if_started_now;
-  const durationHint = maxSeconds
-    ? `${arabicPlural(Math.floor(maxSeconds / 60), MINUTE_FORMS)} متاحة`
-    : a.duration_minutes
+  // Duration ONLY from duration_minutes; never derive minutes from the
+  // availability window (that produced absurd «معاك ١٠٠٨٠ دقيقة»).
+  const durationHint = a.duration_minutes
     ? arabicPlural(a.duration_minutes, MINUTE_FORMS)
     : "";
 
@@ -312,8 +321,8 @@ function resolveDisplayState(
       .join(" · "),
     canStartNow: true,
     buttonLabel: `ابدأ الامتحان${
-      a.my_attempts_used > 0
-        ? ` (محاولة ${formatNumber(a.my_attempts_used + 1)})`
+      attemptsUsed > 0
+        ? ` (محاولة ${formatNumber(attemptsUsed + 1)})`
         : ""
     }`,
     buttonVariant: "primary",

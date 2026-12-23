@@ -11,7 +11,7 @@ import { PageShell } from "@/components/ui/PageShell";
 import { apiMessage, listExcuses, reviewExcuse, submitExcuse } from "@/lib/api/campus";
 import { listMyChildren } from "@/lib/api/parent";
 import { useAuthStore } from "@/lib/auth/store";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastSuccess, toastError } from "@/lib/utils/toast";
 import { userDisplayName } from "@/lib/utils/identity";
 
 const STATUS: Record<string, [string, string]> = {
@@ -47,7 +47,7 @@ export default function AbsenceExcusesPage() {
       toastSuccess("أُرسل عذر الغياب إلى الإدارة والمعلمين");
       refresh();
     },
-    onError: (e) => setErr(apiMessage(e, "تعذّر إرسال العذر")),
+    onError: (e) => { setErr(apiMessage(e, "تعذّر إرسال العذر")); toastError(e, "تعذّر إرسال العذر"); },
   });
   const review = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "APPROVED" | "REJECTED" }) =>
@@ -57,7 +57,7 @@ export default function AbsenceExcusesPage() {
       toastSuccess(v.status === "APPROVED" ? "قُبل العذر وحُدّثت سجلات الغياب" : "رُفض العذر");
       refresh();
     },
-    onError: (e) => setErr(apiMessage(e, "تعذّرت المراجعة")),
+    onError: (e) => { setErr(apiMessage(e, "تعذّرت المراجعة")); toastError(e, "تعذّرت المراجعة"); },
   });
 
   const excuseMissing = [

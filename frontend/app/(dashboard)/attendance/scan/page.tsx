@@ -1,8 +1,9 @@
 "use client";
+import { extractErrorMessage } from "@/lib/utils/toast";
 import { formatTime } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -17,16 +18,17 @@ function ScanContent() {
   const [record, setRecord] = useState<AttendanceRecord | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: () => markAttendanceWithQr(sessionId, token),
-    onSuccess: (data) => setRecord(data),
+    onSuccess: (data) => {
+      setRecord(data);
+      queryClient.invalidateQueries({ queryKey: ["my-attendance"] });
+      queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
     onError: (err: unknown) => {
-      const detail = (
-        err as { response?: { data?: { error?: { detail?: unknown } } } }
-      )?.response?.data?.error?.detail;
-      setErrorMsg(
-        typeof detail === "string" ? detail : "تعذّر تسجيل الحضور. حاول مرة أخرى."
-      );
+      setErrorMsg(extractErrorMessage(err, "تعذّر تسجيل الحضور. حاول مرة أخرى."));
     },
   });
 

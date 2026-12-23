@@ -40,7 +40,8 @@ def student_timeline(tenant, student, *, weeks: int = WEEKS) -> dict:
         i = idx(r.session.date)
         if i is None:
             continue
-        buckets[i]["att_total"] += 1
+        if r.status != "EXCUSED":  # canonical rate excludes excused
+            buckets[i]["att_total"] += 1
         if r.status in ("PRESENT", "LATE"):
             buckets[i]["att_ok"] += 1
         else:

@@ -88,19 +88,13 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             )
             return qs.filter(group_id__in=student_group_ids)
 
-        # TEACHER — sessions they own OR (via assignment) for a group
-        # they're assigned to. Same rule used for enrollment scoping.
-        assignments = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(teacher=user)
-        narrowed = assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
-        whole_grade_assignments = assignments.filter(
-            groups__isnull=True,
-            course__grade_id=models.OuterRef("group__grade_id"),
-            course__academic_year_id=models.OuterRef("group__academic_year_id"),
-        )
+        # TEACHER — sessions they own OR for one of their groups, via
+        # the canonical teacher_group_ids resolution (same as homework).
+        from apps.messaging.views_announcements import teacher_group_ids
+
         return qs.filter(
             models.Q(teacher=user)
-            | models.Q(group_id__in=list(narrowed))
-            | models.Q(models.Exists(whole_grade_assignments))
+            | models.Q(group_id__in=teacher_group_ids(self.request.tenant, user))
         ).distinct()
 
     def perform_create(self, serializer):
@@ -189,9 +183,47 @@ class AttendanceSessionViewSet(YearAwareViewSet):
     def close(self, request, pk=None):
         """Close the session. Absence notifications dispatch automatically
         via `close_session()` → `transaction.on_commit()` (F-02).
+
+        Records are pre-created ABSENT/AUTO at open, so closing without
+        marking anyone would silently mark the whole class absent (and
+        notify parents). If unmarked AUTO-absent records exist, the
+        caller must confirm explicitly: POST {"confirm_absent": true}.
+        Without it: 400 {detail, requires_confirmation, unmarked_count,
+        unmarked_students: [names], unmarked_student_ids: [ids]} and
+        nothing closes or notifies.
         """
         session = self.get_object()
         self._ensure_can_operate(session)
+        confirm = request.data.get("confirm_absent")
+        confirmed = confirm is True or str(confirm).lower() in ("true", "1", "yes")
+        if session.status == AttendanceSession.Status.OPEN and not confirmed:
+            unmarked = list(
+                session.records.filter(
+                    status=AttendanceRecord.Status.ABSENT,
+                    check_in_method=AttendanceRecord.Method.AUTO,
+                )
+                .select_related("student")
+                .order_by("student__first_name", "student__last_name")
+            )
+            if unmarked:
+                return Response(
+                    {
+                        "detail": (
+                            "يوجد طلاب لم يُسجَّل حضورهم بعد وسيُحتسبون غائبين "
+                            "عند الإغلاق. أكّد الإغلاق إذا كانوا غائبين فعلًا."
+                        ),
+                        "requires_confirmation": True,
+                        "unmarked_count": len(unmarked),
+                        "unmarked_students": [
+                            f"{r.student.first_name} {r.student.last_name}".strip()
+                            or r.student.student_code
+                            or "طالب"
+                            for r in unmarked
+                        ],
+                        "unmarked_student_ids": [str(r.student_id) for r in unmarked],
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         close_session(session, by_user=request.user)
         log_action(
             actor=request.user,
@@ -239,8 +271,14 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         One-click session creation: creates AND opens a session in a
         single call. Any omitted field is auto-filled with smart defaults:
           - date: today
-          - start_time: now (rounded down to the minute)
-          - end_time: start_time + 60 minutes
+          - start_time: the actual local time now — client-sent
+            start/end times are IGNORED (the modal used to prefill the
+            previous session's 08:00-08:45, so a 14:11 class was
+            recorded at 08:00). Exception: a scheduled slot for this
+            group today whose window contains now (start-30m..end)
+            supplies its own start/end. Explicit times belong to the
+            normal session-create endpoint.
+          - end_time: start_time + 45 minutes
           - mode: HYBRID
           - teacher: current user if TEACHER, else first assigned teacher
 
@@ -329,37 +367,30 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         if not 0 <= late_minutes <= 240:
             return _bad("مهلة التأخير يجب أن تكون بين صفر و240 دقيقة.")
 
-        start_str = request.data.get("start_time")
-        if start_str:
-            try:
-                start_obj = datetime.strptime(str(start_str), "%H:%M").time()
-            except (ValueError, TypeError):
-                return _bad("وقت بداية الجلسة غير صالح.")
+        # Actual local start time (see docstring): a currently-running
+        # scheduled slot for this group today wins; otherwise now/+45m.
+        weekday = (today.weekday() + 1) % 7  # model convention 0=Sunday
+        now_minutes = now.hour * 60 + now.minute
+        slot = None
+        for candidate in (
+            GroupSchedule.objects.for_tenant(request.tenant)
+            .filter(group=group, weekday=weekday, is_active=True)
+            .order_by("start_time")
+        ):
+            start_m = candidate.start_time.hour * 60 + candidate.start_time.minute
+            end_m = candidate.end_time.hour * 60 + candidate.end_time.minute
+            if start_m - 30 <= now_minutes <= end_m:
+                slot = candidate
+                break
+        if slot is not None:
+            start_obj, end_obj = slot.start_time, slot.end_time
         else:
             start_obj = now.time().replace(second=0, microsecond=0)
-
-        end_str = request.data.get("end_time")
-        if end_str:
-            try:
-                end_obj = datetime.strptime(str(end_str), "%H:%M").time()
-            except (ValueError, TypeError):
-                return _bad("وقت نهاية الجلسة غير صالح.")
-        else:
-            end_obj = None
-
-        if end_obj is None:
-            end_dt = datetime.combine(date_obj, start_obj) + timedelta(hours=1)
-            end_obj = end_dt.time()
-
-        if end_obj <= start_obj:
-            return Response(
-                {
-                    "error": {
-                        "status": 400,
-                        "detail": "وقت النهاية يجب أن يكون بعد وقت البداية.",
-                    }
-                },
-                status=status.HTTP_400_BAD_REQUEST,
+            end_dt = datetime.combine(date_obj, start_obj) + timedelta(minutes=45)
+            # Session times are same-day; cap a late-night end at 23:59
+            # instead of wrapping past midnight (end must exceed start).
+            end_obj = end_dt.time() if end_dt.date() == date_obj else start_obj.replace(
+                hour=23, minute=59
             )
 
         # Resolve the teacher.
@@ -687,7 +718,6 @@ class AttendanceSessionViewSet(YearAwareViewSet):
           - TEACHER:   only schedules for groups they're assigned to
           - STUDENT:   empty (no staff view of the schedule)
         """
-        from django.db.models import Q
         from django.utils import timezone as dj_tz
 
         today_date = dj_tz.localdate()
@@ -703,15 +733,10 @@ class AttendanceSessionViewSet(YearAwareViewSet):
 
         user = request.user
         if user.role == User.Role.TEACHER:
-            assignments = TeacherAssignment.objects.for_tenant(request.tenant).filter(teacher=user)
-            narrowed = assignments.filter(groups__isnull=False).values_list("groups__id", flat=True)
-            whole_grade_assignments = assignments.filter(
-                groups__isnull=True,
-                course__grade_id=models.OuterRef("group__grade_id"),
-                course__academic_year_id=models.OuterRef("group__academic_year_id"),
-            )
+            from apps.messaging.views_announcements import teacher_group_ids
+
             qs = qs.filter(
-                Q(group_id__in=list(narrowed)) | Q(models.Exists(whole_grade_assignments))
+                group_id__in=teacher_group_ids(request.tenant, user)
             ).distinct()
         elif user.role not in (User.Role.OWNER, User.Role.ADMIN):
             qs = qs.none()

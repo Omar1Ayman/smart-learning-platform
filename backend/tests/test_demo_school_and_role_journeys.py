@@ -288,7 +288,7 @@ def test_teacher_journey(demo):
                format="json")
     assert r.status_code == 201, r.data
     # Assessment builder: draft + approved question + group target.
-    # Self-publish is off by tenant policy -> 403, owner publishes.
+    # Self-publish is off by tenant policy -> PENDING_REVIEW, owner approves.
     r = c.post("/api/v1/assessments/",
                {"title": "اختبار قصير — الدوال", "assessment_type": "QUIZ",
                 "duration_minutes": 15}, format="json")
@@ -307,11 +307,11 @@ def test_teacher_journey(demo):
                {"assessment": exam_id, "target_type": "GROUP",
                 "group": hero_group["id"]}, format="json")
     assert r.status_code == 201, r.data
-    assert c.post(f"/api/v1/assessments/{exam_id}/publish/", {},
-                  format="json").status_code == 403
+    r = c.post(f"/api/v1/assessments/{exam_id}/publish/", {}, format="json")
+    assert r.status_code == 200 and r.data["status"] == "PENDING_REVIEW", r.data
     owner = login("owner")
-    assert owner.post(f"/api/v1/assessments/{exam_id}/publish/", {},
-                      format="json").status_code == 200
+    r = owner.post(f"/api/v1/assessments/{exam_id}/approve/", {}, format="json")
+    assert r.status_code == 200 and r.data["status"] == "PUBLISHED", r.data
     # Attendance: today's sessions, mark a student in the open session
     today = c.get("/api/v1/attendance/sessions/today/")
     assert today.status_code == 200, today.data

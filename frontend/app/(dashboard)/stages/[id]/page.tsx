@@ -45,7 +45,7 @@ export default function StageDetailPage({ params }: { params: Promise<{ id: stri
             >
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-bold font-display text-ink">{g.name}</h2>
-                <span className="text-xs text-ink-400">#{g.order}</span>
+                <span className="text-xs text-ink-400">{formatNumber(g.order)}</span>
               </div>
               <div className="flex flex-wrap gap-2 mt-3 text-xs text-ink-400">
                 <span className="rounded-full bg-ink-50 px-2 py-0.5">{formatNumber(g.courses_count)} مادة</span>

@@ -32,7 +32,7 @@ import { usePlatformBranding } from "@/lib/api/platformBranding";
 import { useCanWriteContent } from "@/lib/auth/useCanWrite";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 import { useUrlState } from "@/lib/hooks/useUrlState";
-import { toastError, toastSuccess } from "@/lib/utils/toast";
+import { toastError, toastSuccess, extractErrorMessage } from "@/lib/utils/toast";
 import type { QuestionFormValues } from "@/lib/validation/schemas";
 
 const PAGE_SIZE = 20;
@@ -273,10 +273,8 @@ export default function QuestionsPage() {
         await approveQuestion(id);
         succeeded++;
       } catch (err) {
-        const detail = (
-          err as { response?: { data?: { error?: { detail?: unknown } } } }
-        )?.response?.data?.error?.detail;
-        if (typeof detail === "string" && detail.includes("أنشأته")) {
+        const detail = extractErrorMessage(err, "");
+        if (detail.includes("أنشأته")) {
           ownQuestion++;
         } else {
           otherError++;
@@ -289,9 +287,9 @@ export default function QuestionsPage() {
 
     if (ownQuestion > 0 || otherError > 0) {
       const parts: string[] = [];
-      if (succeeded > 0) parts.push(`اعتُمد ${succeeded}`);
-      if (ownQuestion > 0) parts.push(`${ownQuestion} من إنشائك`);
-      if (otherError > 0) parts.push(`${otherError} فشل`);
+      if (succeeded > 0) parts.push(`اعتُمد ${formatNumber(succeeded)}`);
+      if (ownQuestion > 0) parts.push(`${formatNumber(ownQuestion)} من إنشائك`);
+      if (otherError > 0) parts.push(`${formatNumber(otherError)} فشل`);
       toastError(new Error(parts.join(" · ")), "");
     } else {
       toastSuccess(`تم اعتماد ${formatNumber(succeeded)} سؤال.`);
@@ -321,7 +319,7 @@ export default function QuestionsPage() {
     if (failed.length === 0) {
       toastSuccess(`تم حذف ${formatNumber(succeeded)} سؤال.`);
     } else {
-      toastError(new Error(`تم حذف ${succeeded} — فشل ${failed.length}.`), "");
+      toastError(new Error(`تم حذف ${formatNumber(succeeded)} — فشل ${formatNumber(failed.length)}.`), "");
     }
 
     setConfirmBulkDelete(false);

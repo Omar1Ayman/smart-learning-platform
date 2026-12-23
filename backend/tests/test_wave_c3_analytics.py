@@ -268,8 +268,8 @@ def test_analytics_with_no_attempts_returns_valid_empty(api_client):
 
 
 def test_in_progress_attempts_are_excluded(api_client):
-    """Only SUBMITTED + GRADED count — a running attempt shouldn't inflate
-    the numbers."""
+    """IN_PROGRESS is its own mutually exclusive bucket: it counts in
+    total_attempts (buckets sum to the total) but never in percentages."""
     tenant, owner, assessment, _qs = _setup_analytics_data()
 
     # Add a 4th student, still IN_PROGRESS.
@@ -293,8 +293,13 @@ def test_in_progress_attempts_are_excluded(api_client):
 
     client = login_as(api_client, owner)
     r = client.get(f"/api/v1/assessments/{assessment.id}/analytics/")
-    # Still 3, not 4.
-    assert r.data["summary"]["total_attempts"] == 3
+    assert r.data["summary"]["total_attempts"] == 4
+    assert r.data["summary"]["in_progress"] == 1
+    s = r.data["summary"]
+    assert (
+        s["in_progress"] + s["awaiting_grading"] + s["completed"] + s["voided"]
+        == s["total_attempts"]
+    )
 
 
 def test_attempt_result_includes_student_name(api_client):

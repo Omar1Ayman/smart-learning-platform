@@ -1,5 +1,5 @@
 "use client";
-import { formatDateTime } from "@/lib/utils/numbers";
+import { formatDateTime, formatFraction, formatNumber } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -13,18 +13,19 @@ import { EmptyState } from "@/components/ui/States";
 import { apiMessage } from "@/lib/api/campus";
 import { listGroups } from "@/lib/api/groups";
 import {
-  createHomework, getHomework, gradeHomework, listHomework,
+  createHomework, deleteHomework, getHomework, gradeHomework, listHomework,
   setHomeworkStatus, submitHomework, type HomeworkRow,
 } from "@/lib/api/phase2";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAuthStore } from "@/lib/auth/store";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
-import { toastSuccess } from "@/lib/utils/toast";
+import { toastError, toastSuccess } from "@/lib/utils/toast";
 
 const SUB_LABEL: Record<string, string> = {
   SUBMITTED: "تم التسليم", LATE: "سُلّم متأخرًا", GRADED: "تم التصحيح", RETURNED: "أُعيد",
 };
 const HW_STATUS_LABEL: Record<string, string> = {
-  PUBLISHED: "منشور", CLOSED: "مغلق التسليم", DRAFT: "مسودة",
+  PUBLISHED: "منشور", CLOSED: "مغلق التسليم", DRAFT: "مسودة", ARCHIVED: "مؤرشف",
 };
 const subLabel = (s: string) => SUB_LABEL[s] ?? "حالة تسليم غير معروفة";
 
@@ -36,6 +37,7 @@ export default function HomeworkPage() {
   const qc = useQueryClient();
   const [err, setErr] = useState("");
   const [openId, setOpenId] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<HomeworkRow | null>(null);
   const [f, setF] = useState({ title: "", description: "", group_id: "", max_score: "10", due_at: "", allow_late: true });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, { score: string; feedback: string }>>({});
@@ -50,7 +52,10 @@ export default function HomeworkPage() {
     enabled: !!openId && isStaff,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["homework"] });
-  const onErr = (e: unknown) => setErr(apiMessage(e, "حدث خطأ، حاول مرة أخرى."));
+  const onErr = (e: unknown) => {
+    setErr(apiMessage(e, "حدث خطأ، حاول مرة أخرى."));
+    toastError(e, "حدث خطأ، حاول مرة أخرى.");
+  };
 
   const create = useMutation({
     mutationFn: () => createHomework({
@@ -74,6 +79,20 @@ export default function HomeworkPage() {
     mutationFn: (v: { hw: string; sub: string }) =>
       gradeHomework(v.hw, v.sub, grades[v.sub]?.score ?? "", grades[v.sub]?.feedback ?? ""),
     onSuccess: () => { setErr(""); toastSuccess("تم التصحيح وإشعار الطالب وولي الأمر"); refresh(); },
+    onError: onErr,
+  });
+  const remove = useMutation({
+    mutationFn: (h: HomeworkRow) => deleteHomework(h.id),
+    onSuccess: (result) => {
+      setErr(""); setDeleteTarget(null);
+      if (openId === deleteTarget?.id) setOpenId("");
+      toastSuccess(
+        result.archived
+          ? result.detail || "أُرشف الواجب لأنه توجد تسليمات مسجّلة، ولم يعد ظاهرًا في القوائم"
+          : "تم حذف الواجب"
+      );
+      refresh();
+    },
     onError: onErr,
   });
   const close = useMutation({
@@ -167,15 +186,15 @@ export default function HomeworkPage() {
                 <div className="font-bold">{h.title}</div>
                 <div className="text-sm text-ink-500">
                   {h.group}{h.subject ? ` · ${h.subject}` : ""} · الموعد النهائي{" "}
-                  {formatDateTime(h.due_at)} · الدرجة من {h.max_score}
+                  {formatDateTime(h.due_at)} · الدرجة من {formatNumber(h.max_score)}
                   {HW_STATUS_LABEL[h.status] ? ` · ${HW_STATUS_LABEL[h.status]}` : ""}
                 </div>
                 {h.description && <p className="mt-1 text-sm">{h.description}</p>}
               </div>
               {isStaff && h.submission_counts && (
                 <div className="text-sm text-ink-500">
-                  سلّم {h.submission_counts.submitted}/{h.submission_counts.enrolled} ·
-                  صُحّح {h.submission_counts.graded} · لم يسلّم {h.submission_counts.missing}
+                  سلّم {formatFraction(h.submission_counts.submitted, h.submission_counts.enrolled)} ·
+                  صُحّح {formatNumber(h.submission_counts.graded)} · لم يسلّم {formatNumber(h.submission_counts.missing)}
                 </div>
               )}
             </div>
@@ -185,7 +204,7 @@ export default function HomeworkPage() {
                 {h.my_submission ? (
                   <div className="text-sm">
                     حالتك: <b>{subLabel(h.my_submission.status)}</b>
-                    {h.my_submission.score !== null && <> · درجتك {h.my_submission.score}/{h.max_score}</>}
+                    {h.my_submission.score !== null && <> · درجتك {formatFraction(h.my_submission.score, h.max_score)}</>}
                     {h.my_submission.feedback && <> · تعليق المعلم: {h.my_submission.feedback}</>}
                   </div>
                 ) : <div className="text-sm text-ink-500">لم تسلّم بعد.</div>}
@@ -211,7 +230,7 @@ export default function HomeworkPage() {
                 {(h.children_submissions ?? []).map((s) => (
                     <div key={s.id}>
                       {s.student}: <b>{subLabel(s.status)}</b>
-                      {s.score !== null && <> · الدرجة {s.score}/{h.max_score}</>}
+                      {s.score !== null && <> · الدرجة {formatFraction(s.score, h.max_score)}</>}
                       {s.feedback && <> · تعليق المعلم: {s.feedback}</>}
                     </div>
                   ))}
@@ -225,6 +244,9 @@ export default function HomeworkPage() {
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => close.mutate(h)}>
                   {h.status === "CLOSED" ? "إعادة فتح" : "إغلاق التسليم"}
+                </Button>
+                <Button size="sm" variant="danger" onClick={() => setDeleteTarget(h)}>
+                  حذف الواجب
                 </Button>
               </div>
             )}
@@ -243,7 +265,7 @@ export default function HomeworkPage() {
                           <a className="mt-1 inline-block font-semibold underline" href={row.submission.attachment_url} target="_blank" rel="noreferrer">فتح رابط المرفق</a>
                         )}
                         <div className="mt-2 flex flex-wrap items-end gap-2">
-                          <Input label={`الدرجة (من ${h.max_score})`} type="number" min="0" max={h.max_score} step="0.01"
+                          <Input label={`الدرجة (من ${formatNumber(h.max_score)})`} type="number" min="0" max={h.max_score} step="0.01"
                             value={grades[row.submission.id]?.score ?? row.submission.score ?? ""}
                             onChange={(e) => setGrades({ ...grades, [row.submission!.id]: { score: e.target.value, feedback: grades[row.submission!.id]?.feedback ?? row.submission!.feedback } })} />
                           <Input label="تعليق" value={grades[row.submission.id]?.feedback ?? row.submission.feedback}
@@ -262,6 +284,23 @@ export default function HomeworkPage() {
           </div>
         ))}
       </div>
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="حذف الواجب"
+        description={
+          deleteTarget
+            ? (deleteTarget.submission_counts?.submitted ?? 0) > 0
+              ? `الواجب "${deleteTarget.title}" له تسليمات مسجّلة (${formatNumber(deleteTarget.submission_counts?.submitted ?? 0)} تسليم)، لذا سيُؤرشف بدل الحذف النهائي حفاظًا على درجات الطلاب، وسيختفي من قوائم الطلاب وأولياء الأمور والمعلمين.`
+              : `سيُحذف الواجب "${deleteTarget.title}" نهائيًا. إن وُجدت تسليمات مسجّلة سيُؤرشف بدلًا من ذلك حفاظًا على الدرجات.`
+            : ""
+        }
+        confirmLabel={remove.isPending ? "جارٍ الحذف..." : "حذف / أرشفة"}
+        cancelLabel="إلغاء"
+        variant="danger"
+        onConfirm={() => { if (deleteTarget) remove.mutate(deleteTarget); }}
+        onCancel={() => setDeleteTarget(null)}
+        isPending={remove.isPending}
+      />
     </PageShell>
   );
 }

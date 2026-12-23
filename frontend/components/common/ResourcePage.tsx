@@ -128,6 +128,7 @@ export function ResourcePage<T extends { id: string }, F>({
   const [formKey, setFormKey] = useState(0);
 
   const [editTarget, setEditTarget] = useState<T | null>(null);
+  const [formError, setFormError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<T | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -160,7 +161,15 @@ export function ResourcePage<T extends { id: string }, F>({
   }, [data?.results, pendingDeletes]);
 
   async function handleCreate(values: F) {
-    await onSubmit(values);
+    setFormError("");
+    try {
+      await onSubmit(values);
+    } catch (err) {
+      // Inline in the dialog (caller already toasts); keep it open so
+      // the entered values are not lost.
+      setFormError(extractErrorMessage(err, "تعذّر الحفظ. تحقق من البيانات وحاول مرة أخرى."));
+      return;
+    }
     if (keepOpen) {
       // Stay open: refresh the data and reset the form so the user
       // can immediately enter the next row without any clicking.
@@ -174,7 +183,14 @@ export function ResourcePage<T extends { id: string }, F>({
 
   async function handleUpdate(values: F) {
     if (!editTarget || !onUpdate) return;
-    await onUpdate(editTarget.id, values);
+    setFormError("");
+    try {
+      await onUpdate(editTarget.id, values);
+    } catch (err) {
+      setFormError(extractErrorMessage(err, "تعذّر حفظ التعديلات. حاول مرة أخرى."));
+      return;
+    }
+    await invalidate();
     setEditTarget(null);
   }
 
@@ -260,7 +276,7 @@ export function ResourcePage<T extends { id: string }, F>({
           toastSuccess(`تم حذف ${formatNumber(succeeded)} عنصر.`);
         } else {
           toastError(
-            new Error(`تم حذف ${succeeded} — فشل حذف ${failures.length}.`),
+            new Error(`تم حذف ${formatNumber(succeeded)} — فشل حذف ${formatNumber(failures.length)}.`),
             ""
           );
         }
@@ -394,9 +410,12 @@ export function ResourcePage<T extends { id: string }, F>({
       {canWrite && (
         <QuickCreateModal
           open={createOpen}
-          onClose={() => setCreateOpen(false)}
+          onClose={() => { setCreateOpen(false); setFormError(""); }}
           title={formTitle}
         >
+          {formError && (
+            <p className="mb-3 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger" role="alert">{formError}</p>
+          )}
           <FormComponent
             key={formKey}
             {...createFormProps}
@@ -410,9 +429,12 @@ export function ResourcePage<T extends { id: string }, F>({
       {canEdit && editTarget && rowToFormValues && (
         <QuickCreateModal
           open={true}
-          onClose={() => setEditTarget(null)}
+          onClose={() => { setEditTarget(null); setFormError(""); }}
           title={`تعديل — ${formTitle.replace(/^إضافة\s+/, "")}`}
         >
+          {formError && (
+            <p className="mb-3 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger" role="alert">{formError}</p>
+          )}
           <EditForm
             onSubmit={handleUpdate}
             initialValues={rowToFormValues(editTarget)}
@@ -426,7 +448,7 @@ export function ResourcePage<T extends { id: string }, F>({
           title="تأكيد الحذف"
           description={`سيتم حذف "${
             deleteLabel ? deleteLabel(deleteTarget) : "هذا العنصر"
-          }". يمكنك التراجع خلال ${UNDO_WINDOW_MS / 1000} ثوانٍ.`}
+          }". يمكنك التراجع خلال ${formatNumber(UNDO_WINDOW_MS / 1000)} ثوانٍ.`}
           confirmLabel="حذف"
           cancelLabel="إلغاء"
           variant="danger"
