@@ -11,6 +11,7 @@ import { initialsFromName } from "@/lib/utils/initials";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { YearSwitcher } from "./YearSwitcher";
+import { ViewSiteLink } from "./ViewSiteLink";
 
 function displayName(
   firstName?: string | null,
@@ -68,6 +69,7 @@ export function Topbar() {
       </p>
 
       <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
+        <span className="hidden md:inline-flex"><ViewSiteLink /></span>
         <YearSwitcher />
         <ThemeToggle />
         <NotificationBell />

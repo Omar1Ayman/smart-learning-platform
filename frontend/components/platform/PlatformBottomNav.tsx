@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, GraduationCap, Home, Inbox, Settings } from "lucide-react";
+import { CreditCard, Globe, GraduationCap, Home, Inbox, Settings } from "lucide-react";
 import { useNewDemoRequestsCount } from "./useNewDemoRequests";
 
 const TABS = [
@@ -10,6 +10,7 @@ const TABS = [
   { href: "/platform/demo-requests", label: "الطلبات", icon: Inbox },
   { href: "/platform/billing", label: "الباقات", icon: CreditCard },
   { href: "/platform/settings", label: "الهوية", icon: Settings },
+  { href: "/", label: "الموقع", icon: Globe },
 ];
 export function PlatformBottomNav() {
   const pathname = usePathname();

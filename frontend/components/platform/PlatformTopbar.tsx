@@ -7,6 +7,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { userContactLabel } from "@/lib/utils/identity";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useNewDemoRequestsCount } from "./useNewDemoRequests";
+import { ViewSiteLink } from "@/components/layout/ViewSiteLink";
 
 const PAGE_LABELS = [
   { href: "/platform/tenants", label: "المؤسسات" },
@@ -53,6 +54,7 @@ export function PlatformTopbar() {
         >
           <UserRound size={18} />
         </Link>
+        <ViewSiteLink />
         <Link href="/platform/settings#white-label" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-l from-blue-600 to-violet-600 px-3 text-xs font-extrabold text-white shadow-sm"><Palette size={16}/> هوية المنصة والرئيسية</Link>
         <Link href="/platform/settings" aria-label="إعدادات حساب صاحب المنصة" title="إعدادات حساب صاحب المنصة" className="grid h-9 w-9 place-items-center rounded-lg text-ink-400 hover:bg-paper-muted hover:text-ink"><Settings size={18}/></Link>
         <ThemeToggle />

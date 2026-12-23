@@ -1,4 +1,5 @@
 "use client";
+import { ViewSiteLink } from "./ViewSiteLink";
 import { formatYear } from "@/lib/utils/numbers";
 
 import Link from "next/link";
@@ -261,6 +262,7 @@ export function Sidebar() {
       </nav>
 
       <div className="relative z-10 shrink-0 border-t border-white/10 bg-[#1b1450] px-4 py-3">
+        <ViewSiteLink variant="navDark" />
         <p className="text-[10px] text-white/45">
           © {formatYear(new Date().getFullYear())}{" "}منصة التعلم الذكية
         </p>

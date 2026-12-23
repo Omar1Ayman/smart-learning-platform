@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Calendar, ClipboardList, Home, Mail, Target, Users } from "lucide-react";
+import { Bell, Calendar, ClipboardList, Globe, Home, Mail, Target, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuthStore } from "@/lib/auth/store";
 import type { Role } from "@/types";
@@ -63,7 +63,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper-elevated/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex max-w-lg items-stretch justify-around">
-        {TABS[role].map((t) => {
+        {[...TABS[role], { href: "/", label: "الموقع", icon: <Globe size={sz} /> }].map((t) => {
           const active = pathname === t.href || pathname.startsWith(t.href + "/");
           return (
             <li key={t.href} className="flex-1">

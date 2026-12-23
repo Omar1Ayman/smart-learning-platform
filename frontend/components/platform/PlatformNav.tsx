@@ -16,6 +16,7 @@ import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/store";
 import { userContactLabel } from "@/lib/utils/identity";
 import { useNewDemoRequestsCount } from "./useNewDemoRequests";
+import { ViewSiteLink } from "@/components/layout/ViewSiteLink";
 
 interface NavItem {
   href: string;
@@ -93,7 +94,9 @@ export function PlatformNav() {
             ))}
           </div>
 
-          <AccountLinks
+          <div className="mt-4 border-t border-line pt-3"><ViewSiteLink variant="navLight" /></div>
+          <div className="mt-3 border-t border-line pt-3"><ViewSiteLink variant="navLight" onClick={closeMobileMenu} /></div>
+            <AccountLinks
             pathname={pathname}
             onLogout={() => void handleLogout()}
           />
