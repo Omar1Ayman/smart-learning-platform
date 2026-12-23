@@ -5,7 +5,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { ProductTour } from "@/components/landing/ProductTour";
-import { DashboardPreview, StudentPhoto } from "@/components/landing/PremiumHero";
+import { DashboardPreview, HeroCarousel } from "@/components/landing/PremiumHero";
 import { StickyCta } from "@/components/landing/StickyCta";
 import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { usePlatformBranding } from "@/lib/api/platformBranding";
@@ -53,7 +53,7 @@ export default function LandingPage(){
      <ul className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-sm font-bold text-ink-700 lg:justify-start">{[copy.hero_point_student,copy.hero_point_staff,copy.hero_point_language].map(x=><li key={x} className="inline-flex items-center gap-1.5"><CheckCircle2 size={17} className="text-violet-600 dark:text-violet-300"/>{x}</li>)}</ul>
      <div className="mt-5 flex justify-center lg:justify-start"><InstallAppButton/></div>
     </div>
-    <StudentPhoto heroImageUrl={branding.hero_image_url}/>
+    <HeroCarousel heroImageUrl={branding.hero_image_url} slides={branding.carousel_slides} autoplay={branding.carousel_autoplay} intervalSeconds={branding.carousel_interval_seconds} transitionMs={branding.carousel_transition_ms}/>
    </div>
   </section>
 

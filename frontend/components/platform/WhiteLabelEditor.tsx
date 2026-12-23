@@ -55,6 +55,26 @@ export function WhiteLabelEditor() {
         
         <Input label="رابط صورة الواجهة https (اختياري — يخفي الرسم الافتراضي)" dir="ltr" value={form.hero_image_url} onChange={(e) => set({ hero_image_url: e.target.value })} placeholder="https://example.com/hero.jpg" />
         <Input label="رابط صورة لوحة التحكم https (اختياري — يستبدل صورة المعاينة الافتراضية)" dir="ltr" value={form.dashboard_image_url} onChange={(e) => set({ dashboard_image_url: e.target.value })} placeholder="https://example.com/dashboard.png" />
+        <div className="min-w-0 rounded-2xl border border-line p-4 lg:col-span-2">
+          <h3 className="font-display font-extrabold text-ink">كاروسيل الصفحة الرئيسية</h3>
+          <p className="mt-1 text-xs leading-5 text-ink-500">شرائح صور حقيقية بعناوينها. اتركها فارغة لاستخدام الشرائح الافتراضية.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <label className="flex items-center gap-2 text-sm font-bold text-ink-700"><input type="checkbox" checked={form.carousel_autoplay} onChange={(e) => set({ carousel_autoplay: e.target.checked })} className="h-5 w-5 accent-blue-600" />تشغيل تلقائي</label>
+            <Input label="مدة كل شريحة (ثوانٍ ٣–١٥)" type="number" min={3} max={15} value={form.carousel_interval_seconds} onChange={(e) => set({ carousel_interval_seconds: Number(e.target.value) })} />
+            <Input label="مدة الانتقال (مللي ثانية)" type="number" min={200} max={2000} step={100} value={form.carousel_transition_ms} onChange={(e) => set({ carousel_transition_ms: Number(e.target.value) })} />
+          </div>
+          <div className="mt-4 space-y-3">
+            {form.carousel_slides.map((slide, i) => (
+              <div key={i} className="grid min-w-0 gap-3 rounded-xl bg-paper-muted/60 p-3 sm:grid-cols-[1fr_1fr_auto]">
+                <Input label={`رابط صورة الشريحة ${i + 1} https`} dir="ltr" value={slide.image_url} onChange={(e) => set({ carousel_slides: form.carousel_slides.map((s, j) => j === i ? { ...s, image_url: e.target.value } : s) })} placeholder="https://example.com/slide.jpg" />
+                <Input label="عنوان الشريحة" value={slide.title} onChange={(e) => set({ carousel_slides: form.carousel_slides.map((s, j) => j === i ? { ...s, title: e.target.value } : s) })} />
+                <button type="button" aria-label="حذف الشريحة" onClick={() => set({ carousel_slides: form.carousel_slides.filter((_, j) => j !== i) })} className="self-end rounded-xl border border-line p-3 text-rose-600"><Trash2 size={18} /></button>
+                <Input label="وصف الشريحة" value={slide.subtitle} onChange={(e) => set({ carousel_slides: form.carousel_slides.map((s, j) => j === i ? { ...s, subtitle: e.target.value } : s) })} />
+              </div>
+            ))}
+          </div>
+          {form.carousel_slides.length < 8 && <button type="button" onClick={() => set({ carousel_slides: [...form.carousel_slides, { image_url: "", title: "", subtitle: "" }] })} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-extrabold text-blue-700"><Plus size={16} />إضافة شريحة</button>}
+        </div>
         <Input label="نص زر الواجهة الرئيسي" value={form.hero_cta_label} onChange={(e) => set({ hero_cta_label: e.target.value })} />
         <Input label="نص زر الجولة" value={form.hero_secondary_label} onChange={(e) => set({ hero_secondary_label: e.target.value })} />
         <Input label="ترحيب لوحة التحكم" value={form.dashboard_welcome} onChange={(e) => set({ dashboard_welcome: e.target.value })} />

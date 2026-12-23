@@ -756,6 +756,10 @@ class PlatformBrandingSerializer(serializers.Serializer):
     secondary_color = serializers.CharField(max_length=7, required=False)
     hero_image_url = serializers.URLField(required=False, allow_blank=True)
     dashboard_image_url = serializers.URLField(required=False, allow_blank=True)
+    carousel_slides = serializers.ListField(child=serializers.DictField(), required=False, max_length=8)
+    carousel_autoplay = serializers.BooleanField(required=False)
+    carousel_interval_seconds = serializers.IntegerField(required=False, min_value=3, max_value=15)
+    carousel_transition_ms = serializers.IntegerField(required=False, min_value=200, max_value=2000)
     hero_cta_label = serializers.CharField(max_length=60, required=False)
     hero_secondary_label = serializers.CharField(max_length=60, required=False)
     dashboard_welcome = serializers.CharField(max_length=120, required=False)
@@ -881,6 +885,19 @@ class PlatformBrandingSerializer(serializers.Serializer):
 
     def validate_dashboard_image_url(self, value):
         return self._https(value, "رابط صورة لوحة التحكم")
+
+    def validate_carousel_slides(self, value):
+        slides = []
+        for item in value:
+            image = self._https(str(item.get("image_url", "")).strip(), "رابط صورة الشريحة")
+            if not image:
+                continue
+            slides.append({
+                "image_url": image,
+                "title": str(item.get("title", "")).strip()[:90],
+                "subtitle": str(item.get("subtitle", "")).strip()[:180],
+            })
+        return slides
 
     def validate_social_links(self, value):
         links = []

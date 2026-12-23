@@ -1,5 +1,6 @@
 "use client";
-import { GraduationCap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, GraduationCap, Pause, Play } from "lucide-react";
 import { HERO_STUDENT_IMAGE } from "./heroStudentImage";
 
 /** Student photo alone — sits beside the platform text in the hero. */
@@ -39,4 +40,58 @@ export function DashboardPreview({ imageUrl }: { imageUrl?: string }) {
 /** Back-compat: student + dashboard stacked (unused on homepage now). */
 export function PremiumHeroVisual({ heroImageUrl }: { primaryColor?: string; heroImageUrl?: string }) {
   return <div className="space-y-6"><StudentPhoto heroImageUrl={heroImageUrl} /><DashboardPreview /></div>;
+}
+
+export type CarouselSlide = { image_url: string; title: string; subtitle: string };
+const DEFAULT_SLIDES: CarouselSlide[] = [
+  { image_url: "", title: "تعليم أفضل", subtitle: "لمستقبل أروع" },
+  { image_url: "https://images.pexels.com/photos/8617765/pexels-photo-8617765.jpeg?auto=compress&cs=tinysrgb&w=1200", title: "فصول منظمة", subtitle: "حضور وجداول ومتابعة يومية" },
+  { image_url: "https://images.pexels.com/photos/5427648/pexels-photo-5427648.jpeg?auto=compress&cs=tinysrgb&w=1200", title: "تعلم تفاعلي", subtitle: "امتحانات وواجبات ونتائج فورية" },
+  { image_url: "https://images.pexels.com/photos/9572544/pexels-photo-9572544.jpeg?auto=compress&cs=tinysrgb&w=1200", title: "مدرسة كاملة", subtitle: "كل مدرستك في مكان واحد" },
+];
+
+export function HeroCarousel({ heroImageUrl, slides, autoplay = true, intervalSeconds = 5, transitionMs = 700 }: { heroImageUrl?: string; slides?: CarouselSlide[]; autoplay?: boolean; intervalSeconds?: number; transitionMs?: number }) {
+  const items = (slides && slides.length ? slides : DEFAULT_SLIDES).map((s, i) => ({ ...s, image_url: s.image_url || (i === 0 ? heroImageUrl || HERO_STUDENT_IMAGE : HERO_STUDENT_IMAGE) }));
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(mq.matches); update(); mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!autoplay || paused || reduced || items.length < 2 || document.hidden) return;
+    const id = window.setInterval(() => { if (!document.hidden) setIndex((i) => (i + 1) % items.length); }, Math.min(15, Math.max(3, intervalSeconds)) * 1000);
+    return () => window.clearInterval(id);
+  }, [autoplay, paused, reduced, items.length, intervalSeconds]);
+  const go = (dir: number) => setIndex((i) => (i + dir + items.length) % items.length);
+  return (
+    <div className="relative w-full min-w-0" role="region" aria-roledescription="carousel" aria-label="صور من الحياة المدرسية"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)} onTouchEnd={() => setPaused(false)}>
+      <div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-bl from-blue-400/25 sm:-inset-3 via-violet-400/20 to-cyan-300/20 blur-2xl" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-white/70 shadow-[0_32px_70px_-28px_rgba(37,64,175,.5)] dark:border-white/15">
+        <div className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-[4/3]">
+          {items.map((slide, i) => (
+            <div key={i} aria-hidden={i !== index} className="absolute inset-0" style={{ opacity: i === index ? 1 : 0, transition: reduced ? "none" : `opacity ${Math.min(2000, Math.max(200, transitionMs))}ms ease`, pointerEvents: i === index ? "auto" : "none" }}>
+              <img src={slide.image_url} alt={slide.title || "طلاب في مدرسة حديثة"} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "low"} decoding="async" className="h-full w-full object-cover object-center" />
+              {(slide.title || slide.subtitle) && <div className="absolute bottom-12 start-3 max-w-[80%] rounded-2xl bg-slate-950/65 px-4 py-3 text-white shadow-xl backdrop-blur">
+                {slide.title && <b className="block font-display text-base sm:text-lg">{slide.title}</b>}
+                {slide.subtitle && <span className="text-xs text-white/85 sm:text-sm">{slide.subtitle}</span>}
+              </div>}
+            </div>
+          ))}
+        </div>
+        {items.length > 1 && <>
+          <button type="button" aria-label="الشريحة السابقة" onClick={() => go(-1)} className="absolute start-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-900 shadow-lg backdrop-blur"><ChevronRight size={20} /></button>
+          <button type="button" aria-label="الشريحة التالية" onClick={() => go(1)} className="absolute end-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-900 shadow-lg backdrop-blur"><ChevronLeft size={20} /></button>
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+            {items.map((_, i) => <button key={i} type="button" aria-label={`الشريحة ${i + 1}`} aria-current={i === index} onClick={() => setIndex(i)} className={`h-2.5 rounded-full transition-all ${i === index ? "w-7 bg-white" : "w-2.5 bg-white/55"}`} />)}
+          </div>
+          {autoplay && !reduced && <button type="button" aria-label={paused ? "استئناف التشغيل التلقائي" : "إيقاف التشغيل التلقائي مؤقتًا"} onClick={() => setPaused((p) => !p)} className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-slate-950/55 text-white backdrop-blur">{paused ? <Play size={16} /> : <Pause size={16} />}</button>}
+        </>}
+      </div>
+    </div>
+  );
 }
