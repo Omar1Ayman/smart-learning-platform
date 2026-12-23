@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -19,7 +18,6 @@ const LINKS = [
 ] as const;
 
 export function LandingNavbar() {
-  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const status = useAuthStore((s) => s.status);
@@ -33,11 +31,7 @@ export function LandingNavbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    if (status === "authenticated") {
-      router.replace(isPlatformAdmin ? "/platform" : "/dashboard");
-    }
-  }, [isPlatformAdmin, router, status]);
+  const dashboardHref = isPlatformAdmin ? "/platform" : "/dashboard";
 
   return (
     <header
@@ -73,6 +67,14 @@ export function LandingNavbar() {
               className="hidden text-sm font-medium text-ink-700 hover:text-ink md:inline-block"
             >
               {branding.copy_texts.nav_login}
+            </Link>
+          )}
+          {status === "authenticated" && (
+            <Link
+              href={dashboardHref}
+              className="hidden text-sm font-bold text-ink-700 hover:text-ink md:inline-block"
+            >
+              لوحتي
             </Link>
           )}
           <Link
@@ -123,6 +125,15 @@ export function LandingNavbar() {
                 className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
               >
                 {branding.copy_texts.nav_login}
+              </Link>
+            )}
+            {status === "authenticated" && (
+              <Link
+                href={dashboardHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
+              >
+                لوحتي
               </Link>
             )}
           </div>
