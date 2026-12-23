@@ -54,6 +54,7 @@ export function WhiteLabelEditor() {
         </label>
         
         <Input label="رابط صورة الواجهة https (اختياري — يخفي الرسم الافتراضي)" dir="ltr" value={form.hero_image_url} onChange={(e) => set({ hero_image_url: e.target.value })} placeholder="https://example.com/hero.jpg" />
+        <Input label="رابط صورة لوحة التحكم https (اختياري — يستبدل صورة المعاينة الافتراضية)" dir="ltr" value={form.dashboard_image_url} onChange={(e) => set({ dashboard_image_url: e.target.value })} placeholder="https://example.com/dashboard.png" />
         <Input label="نص زر الواجهة الرئيسي" value={form.hero_cta_label} onChange={(e) => set({ hero_cta_label: e.target.value })} />
         <Input label="نص زر الجولة" value={form.hero_secondary_label} onChange={(e) => set({ hero_secondary_label: e.target.value })} />
         <Input label="ترحيب لوحة التحكم" value={form.dashboard_welcome} onChange={(e) => set({ dashboard_welcome: e.target.value })} />

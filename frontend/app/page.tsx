@@ -59,7 +59,7 @@ export default function LandingPage(){
 
   <section className="landing-section-alt py-10 sm:py-14"><div className="mx-auto w-full max-w-[90rem] px-3 sm:px-6 lg:px-8">
    <div className="mb-6 text-center"><span className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-paper-muted px-4 py-1.5 text-sm font-extrabold text-blue-700 dark:text-cyan-300"><Sparkles size={15}/>{copy.dashboard_preview_eyebrow}</span><h2 className="font-display text-3xl font-extrabold leading-tight text-ink sm:text-4xl">{copy.dashboard_preview_title}</h2><p className="mx-auto mt-3 max-w-xl leading-8 text-ink-600">{copy.dashboard_preview_subtitle}</p></div>
-   <DashboardPreview/>
+   <DashboardPreview imageUrl={branding.dashboard_image_url}/>
   </div></section>
 
   <section className="border-b border-line bg-paper-elevated"><div className={`${wrap} grid grid-cols-2 gap-2 py-6 text-center lg:grid-cols-4`}>{[["٥ أدوار داخل المؤسسة","مالك · إدارة · معلم · طالب · ولي أمر"],["٤ أنواع أسئلة","موضوعية ومقالية بمراجعة المعلم"],["دخول دون بريد إجباري","كود طالب ورقم جوال"],["هوية بصرية مخصصة","في الباقة الاحترافية"]].map(([a,b])=><div key={a} className="px-2 py-2"><p className="font-display text-xl font-extrabold sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>)}</div></section>

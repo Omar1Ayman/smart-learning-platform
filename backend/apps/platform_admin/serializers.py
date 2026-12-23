@@ -755,6 +755,7 @@ class PlatformBrandingSerializer(serializers.Serializer):
     accent_color = serializers.CharField(max_length=7, required=False)
     secondary_color = serializers.CharField(max_length=7, required=False)
     hero_image_url = serializers.URLField(required=False, allow_blank=True)
+    dashboard_image_url = serializers.URLField(required=False, allow_blank=True)
     hero_cta_label = serializers.CharField(max_length=60, required=False)
     hero_secondary_label = serializers.CharField(max_length=60, required=False)
     dashboard_welcome = serializers.CharField(max_length=120, required=False)
@@ -877,6 +878,9 @@ class PlatformBrandingSerializer(serializers.Serializer):
 
     def validate_hero_image_url(self, value):
         return self._https(value, "رابط صورة الواجهة")
+
+    def validate_dashboard_image_url(self, value):
+        return self._https(value, "رابط صورة لوحة التحكم")
 
     def validate_social_links(self, value):
         links = []

@@ -827,7 +827,7 @@ class PlatformBrandingView(APIView):
     def get(self, request):
         from .models import PlatformBranding
         b = PlatformBranding.load()
-        fields = ["platform_name","logo_url","primary_color","accent_color","secondary_color","hero_image_url","hero_eyebrow","hero_title","hero_subtitle","hero_cta_label","hero_secondary_label","dashboard_welcome","dashboard_subtitle","institution_title","institution_subtitle","institution_cards","benefits","final_cta_title","final_cta_subtitle","final_cta_label","footer_text","social_links","pricing_title","pricing_subtitle","pricing_note","contact_email","contact_phone","announcements","about_title","about_intro","about_sections","copy_texts","default_currency","trial_enabled","trial_default_days","trial_max_days"]
+        fields = ["platform_name","logo_url","primary_color","accent_color","secondary_color","hero_image_url","dashboard_image_url","hero_eyebrow","hero_title","hero_subtitle","hero_cta_label","hero_secondary_label","dashboard_welcome","dashboard_subtitle","institution_title","institution_subtitle","institution_cards","benefits","final_cta_title","final_cta_subtitle","final_cta_label","footer_text","social_links","pricing_title","pricing_subtitle","pricing_note","contact_email","contact_phone","announcements","about_title","about_intro","about_sections","copy_texts","default_currency","trial_enabled","trial_default_days","trial_max_days"]
         data = {f: getattr(b, f) for f in fields}
         from .copy_texts import DEFAULT_COPY_TEXTS
         data["copy_texts"] = {**DEFAULT_COPY_TEXTS, **(b.copy_texts or {})}

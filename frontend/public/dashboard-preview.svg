@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, Tahoma, Arial, sans-serif">
+<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+<rect width="1600" height="1000" fill="#f4f7ff"/>
+<rect x="1320" width="280" height="1000" fill="#11184d"/>
+<rect x="1350" y="42" width="220" height="64" rx="18" fill="url(#g)"/>
+<text x="1460" y="84" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">منصة التعلم الذكية</text>
+<g fill="#c7d2fe" font-size="27" font-weight="600" text-anchor="end">
+<text x="1530" y="180" fill="#fff">الرئيسية</text><text x="1530" y="245">الطلاب</text><text x="1530" y="310">الحضور</text><text x="1530" y="375">الامتحانات</text><text x="1530" y="440">الرسوم</text><text x="1530" y="505">الإعلانات</text><text x="1530" y="570">التقارير</text>
+</g>
+<text x="1260" y="105" fill="#0f172a" font-size="44" font-weight="800" text-anchor="end">مرحبًا بك في لوحة التحكم</text>
+<text x="1260" y="155" fill="#64748b" font-size="25" text-anchor="end">مدرستك في نظرة واحدة · بيانات توضيحية</text>
+<g>
+<rect x="880" y="205" width="380" height="180" rx="28" fill="#fff"/><text x="1220" y="260" fill="#64748b" font-size="24" text-anchor="end">الطلاب والمعلمون</text><text x="1220" y="325" fill="#0f172a" font-size="46" font-weight="800" text-anchor="end">١٬٢٤٠ طالبًا</text>
+<rect x="460" y="205" width="380" height="180" rx="28" fill="#fff"/><text x="800" y="260" fill="#64748b" font-size="24" text-anchor="end">الحضور اليوم</text><text x="800" y="325" fill="#059669" font-size="46" font-weight="800" text-anchor="end">٩٤٪ حاضر</text>
+<rect x="40" y="205" width="380" height="180" rx="28" fill="#fff"/><text x="380" y="260" fill="#64748b" font-size="24" text-anchor="end">الامتحانات</text><text x="380" y="325" fill="#2563eb" font-size="46" font-weight="800" text-anchor="end">١٢ هذا الأسبوع</text>
+</g>
+<rect x="40" y="435" width="1220" height="360" rx="30" fill="#fff"/>
+<text x="1210" y="505" fill="#0f172a" font-size="30" font-weight="800" text-anchor="end">نسبة الحضور اليومية</text>
+<g>
+<rect x="1050" y="560" width="110" height="170" rx="16" fill="#2563eb"/><rect x="890" y="535" width="110" height="195" rx="16" fill="#7c3aed"/><rect x="730" y="545" width="110" height="185" rx="16" fill="#2563eb"/><rect x="570" y="520" width="110" height="210" rx="16" fill="#7c3aed"/><rect x="410" y="540" width="110" height="190" rx="16" fill="#2563eb"/><rect x="250" y="550" width="110" height="180" rx="16" fill="#7c3aed"/>
+</g>
+<g fill="#64748b" font-size="22" text-anchor="middle"><text x="1105" y="770">السبت</text><text x="945" y="770">الأحد</text><text x="785" y="770">الاثنين</text><text x="625" y="770">الثلاثاء</text><text x="465" y="770">الأربعاء</text><text x="305" y="770">الخميس</text></g>
+<rect x="660" y="835" width="600" height="105" rx="26" fill="#eff6ff"/><text x="1210" y="900" fill="#1e40af" font-size="28" font-weight="700" text-anchor="end">أداء الطلاب والرسوم</text>
+<rect x="40" y="835" width="580" height="105" rx="26" fill="#f5f3ff"/><text x="570" y="900" fill="#5b21b6" font-size="28" font-weight="700" text-anchor="end">إشعارات ولي الأمر داخل المنصة</text>
+</svg>

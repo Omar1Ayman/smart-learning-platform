@@ -58,6 +58,7 @@ class PlatformBranding(models.Model):
     accent_color = models.CharField(max_length=7, default="#7C3AED")
     secondary_color = models.CharField(max_length=7, default="#06B6D4")
     hero_image_url = models.URLField(blank=True, default="")
+    dashboard_image_url = models.URLField(blank=True, default="")
     hero_cta_label = models.CharField(max_length=60, default="اطلب عرضًا توضيحيًا")
     hero_secondary_label = models.CharField(max_length=60, default="جولة داخل المنصة")
     dashboard_welcome = models.CharField(max_length=120, default="مرحبًا بك في لوحة التحكم")

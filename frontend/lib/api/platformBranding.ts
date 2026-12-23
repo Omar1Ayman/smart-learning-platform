@@ -242,7 +242,7 @@ export type CopyTexts = Record<CopyTextKey, string>;
 
 export interface PlatformBranding {
   platform_name: string; logo_url: string; primary_color: string; accent_color: string; secondary_color: string;
-  hero_image_url: string; hero_cta_label: string; hero_secondary_label: string;
+  hero_image_url: string; dashboard_image_url: string; hero_cta_label: string; hero_secondary_label: string;
   dashboard_welcome: string; dashboard_subtitle: string;
   institution_title: string; institution_subtitle: string;
   institution_cards: { title: string; detail: string }[]; benefits: { title: string; detail: string }[];
@@ -500,7 +500,7 @@ export const DEFAULT_COPY_TEXTS: CopyTexts = {
 };
 export const DEFAULT_BRANDING: PlatformBranding = {
   platform_name: "منصة التعلم الذكية", logo_url: "", primary_color: "#2563EB", accent_color: "#7C3AED", secondary_color: "#06B6D4",
-  hero_image_url: "", hero_cta_label: "اطلب عرضًا توضيحيًا", hero_secondary_label: "جولة داخل المنصة",
+  hero_image_url: "", dashboard_image_url: "", hero_cta_label: "اطلب عرضًا توضيحيًا", hero_secondary_label: "جولة داخل المنصة",
   dashboard_welcome: "مرحبًا بك في لوحة التحكم", dashboard_subtitle: "متابعة مؤسستك اليومية من لوحة واحدة واضحة.",
   institution_title: "للمدارس والمراكز والمؤسسات التعليمية", institution_subtitle: "نظام واحد منظم، بهوية وصلاحيات تناسب حجم مؤسستك وطريقة عملها.",
   institution_cards: [{title:"المدارس",detail:"إدارة الطلاب والمعلمين والجدول والحضور والرسوم"},{title:"المراكز التعليمية",detail:"فصول ومجموعات وحضور وامتحانات ورسوم"},{title:"معاهد التدريب",detail:"جداول وحضور ونتائج منظمة لكل مجموعة"},{title:"الأكاديميات",detail:"تجربة واضحة للطالب وولي الأمر"}],
@@ -541,6 +541,7 @@ export function safeBranding(b?: Partial<PlatformBranding> | null): PlatformBran
   if (!HEX.test(d.accent_color)) d.accent_color = DEFAULT_BRANDING.accent_color;
   if (!HEX.test(d.secondary_color)) d.secondary_color = DEFAULT_BRANDING.secondary_color;
   if (d.hero_image_url && !d.hero_image_url.startsWith("https://")) d.hero_image_url = "";
+  if (d.dashboard_image_url && !d.dashboard_image_url.startsWith("https://")) d.dashboard_image_url = "";
   type Card = { title: string; detail: string };
   const isCard = (x: unknown): x is Card =>
     Boolean(x) && typeof (x as Card).title === "string" && Boolean((x as Card).title.trim());
