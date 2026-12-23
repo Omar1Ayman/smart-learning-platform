@@ -44,7 +44,8 @@ export function SecuritySettings({
     // Keep setupPassword: enable re-verifies it server-side. Clearing
     // here made confirmation always fail with "incorrect password".
     onSuccess: (data) => { setSetup(data); setShowCodes(true); },
-    onError: (err) => toastError(err, "تعذّر بدء الإعداد."),
+    // Wrong password: no QR/secret may remain on screen.
+    onError: (err) => { setSetup(null); setEnableCode(""); setSetupPassword(""); toastError(err, "تعذّر بدء الإعداد."); },
   });
 
   const enableMutation = useMutation({
@@ -56,7 +57,9 @@ export function SecuritySettings({
       const me = useAuthStore.getState().user;
       if (me) useAuthStore.getState().setUser({ ...me, two_factor_enabled: true, two_factor_required: false, two_factor_enforcement: "off" });
     },
-    onError: (err) => toastError(err, "رمز غير صحيح."),
+    // Any confirmation failure clears QR/secret/codes and forces fresh
+    // current-password verification before a new secret is issued.
+    onError: (err) => { setSetup(null); setEnableCode(""); setSetupPassword(""); toastError(err, "رمز غير صحيح."); },
   });
 
   const disableMutation = useMutation({

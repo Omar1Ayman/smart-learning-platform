@@ -779,6 +779,21 @@ class UserViewSet(UUIDLookupMixin, TenantContextMixin, viewsets.ModelViewSet):
         )
 
 
+def _clear_pending_two_factor(user):
+    """Invalidate a not-yet-enabled TOTP secret/recovery codes.
+
+    A wrong current password during setup/enable must kill any QR/secret
+    already shown, forcing fresh password verification and a new secret.
+    Never touches an already-enabled enrollment.
+    """
+    if user.two_factor_enabled:
+        return
+    if user.two_factor_secret or user.two_factor_recovery_codes:
+        user.two_factor_secret = ""
+        user.two_factor_recovery_codes = []
+        user.save(update_fields=["two_factor_secret", "two_factor_recovery_codes"])
+
+
 class TwoFactorSetupView(APIView):
     """POST /auth/2fa/setup/ — generate secret + QR + recovery codes.
     Does NOT enable 2FA yet — that requires confirmation with a valid
@@ -791,8 +806,9 @@ class TwoFactorSetupView(APIView):
     def post(self, request):
         user = request.user
         if not user.check_password(request.data.get("password") or ""):
+            _clear_pending_two_factor(user)
             return Response(
-                {"error": {"status": 403, "detail": "أدخل كلمة المرور الحالية لبدء إعداد المصادقة الثنائية."}},
+                {"error": {"status": 403, "detail": "كلمة المرور غير صحيحة."}},
                 status=status.HTTP_403_FORBIDDEN,
             )
         if user.two_factor_enabled:
@@ -840,6 +856,7 @@ class TwoFactorEnableView(APIView):
     def post(self, request):
         user = request.user
         if not user.check_password(str(request.data.get("password") or "")):
+            _clear_pending_two_factor(user)
             return Response({"error": {"status": 400, "detail": "كلمة المرور غير صحيحة."}}, status=status.HTTP_400_BAD_REQUEST)
         if user.two_factor_enabled:
             return Response(

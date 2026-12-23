@@ -47,6 +47,36 @@ def test_setup_returns_secret_and_recovery_codes(api_client):
     assert user.two_factor_enabled is False
 
 
+def test_setup_wrong_password_issues_no_secret_and_clears_pending(api_client):
+    user = UserFactory()
+    client = login_as(api_client, user)
+    _setup_2fa(client)
+    user.refresh_from_db()
+    assert user.two_factor_secret
+    r = client.post("/api/v1/auth/2fa/setup/", {"password": "wrong"}, format="json")
+    assert r.status_code == 403
+    assert "secret" not in r.data
+    user.refresh_from_db()
+    assert user.two_factor_secret == ""
+    assert user.two_factor_recovery_codes == []
+    assert user.two_factor_enabled is False
+
+
+def test_enable_wrong_password_clears_pending_secret(api_client):
+    user = UserFactory()
+    client = login_as(api_client, user)
+    data = _setup_2fa(client)
+    code = pyotp.totp.TOTP(data["secret"]).now()
+    r = client.post(
+        "/api/v1/auth/2fa/enable/", {"code": code, "password": "wrong"}, format="json"
+    )
+    assert r.status_code == 400
+    user.refresh_from_db()
+    assert user.two_factor_secret == ""
+    assert user.two_factor_recovery_codes == []
+    assert user.two_factor_enabled is False
+
+
 def test_enable_requires_valid_code(api_client):
     user = UserFactory()
     client = login_as(api_client, user)
