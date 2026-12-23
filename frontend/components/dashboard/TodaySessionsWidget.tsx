@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -126,7 +127,7 @@ export function TodaySessionsWidget() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate text-ink">
-                        {s.group_name}
+                        {isolateCode(s.group_name)}
                       </p>
                       <p className="text-[11px] text-ink-400">
                         {s.start_time} - {s.end_time}

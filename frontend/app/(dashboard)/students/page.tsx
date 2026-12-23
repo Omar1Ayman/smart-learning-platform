@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -442,10 +443,10 @@ export default function StudentsPage() {
         actions={
           canWrite ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <ButtonLink href="/settings/data" variant="secondary" className="flex-1 sm:flex-none">
+              <ButtonLink href="/settings/data" variant="secondary">
                   <Upload size={14} className="me-1.5" /> استيراد
                 </ButtonLink>
-              <Button onClick={() => setCreateOpen(true)} block className="flex-1 sm:flex-none">
+              <Button onClick={() => setCreateOpen(true)}>
                 <span className="me-1.5 text-lg leading-none">+</span> إضافة طالب
               </Button>
             </div>
@@ -631,7 +632,7 @@ export default function StudentsPage() {
                                   <span className="font-medium text-ink-700">{student.current_grade_name}</span>
                                 )}
                                 {student.current_group_name && (
-                                  <span className="text-xs text-ink-400">{student.current_group_name}</span>
+                                  <span className="text-xs text-ink-400">{isolateCode(student.current_group_name)}</span>
                                 )}
                               </div>
                             ) : (
@@ -735,7 +736,7 @@ export default function StudentsPage() {
                       )}
                       {student.current_group_name && (
                         <span className="inline-flex items-center rounded-lg bg-ink-50 px-2.5 py-1 text-[11px] text-ink-600">
-                          {student.current_group_name}
+                          {isolateCode(student.current_group_name)}
                         </span>
                       )}
                     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -110,7 +111,7 @@ export function TermTransitionModal({
             {enrollment.student_name}
           </p>
           <p className="mt-0.5 text-xs text-ink-400">
-            {enrollment.group_name} · {enrollment.term_name} ·{" "}
+            {isolateCode(enrollment.group_name)} · {enrollment.term_name} ·{" "}
             {enrollment.academic_year_name}
           </p>
         </div>

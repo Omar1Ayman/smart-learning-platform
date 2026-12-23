@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -172,7 +173,7 @@ export default function TeacherDetailPage({
                             key={g}
                             className="rounded-full bg-ink-50 px-2 py-0.5 text-[11px] text-ink-700"
                           >
-                            {g}
+                            {isolateCode(g)}
                           </span>
                         ))}
                       </div>

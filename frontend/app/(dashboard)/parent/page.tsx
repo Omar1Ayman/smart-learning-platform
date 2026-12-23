@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -142,7 +143,7 @@ function ChildCard({ child }: { child: ParentChildSummary }) {
           </p>
           <p className="mt-0.5">
             <span className="text-ink-400">المجموعة: </span>
-            {child.group_name}
+            {isolateCode(child.group_name)}
           </p>
           <p className="mt-0.5">
             <span className="text-ink-400">السنة: </span>

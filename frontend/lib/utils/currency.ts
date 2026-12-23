@@ -49,7 +49,7 @@ export function formatMoney(
       currency: code,
       minimumFractionDigits: options.decimals ?? 0,
       maximumFractionDigits: options.decimals ?? 2,
-    }).format(amount)}\u2069`;
+    }).format(amount).replace(/[\u00a0\u202f]/g, " ")}\u2069`;
   } catch {
     return `${amount.toLocaleString("ar-EG")} ${code}`;
   }

@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 import { Glyph } from "@/components/ui/Glyph";
 
 import { useQuery } from "@tanstack/react-query";
@@ -295,7 +296,7 @@ export default function AttendanceKioskPage({
       <header className="shrink-0 border-b border-white/10 px-6 py-4">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div>
-            <p className="font-display text-lg font-bold">{session.group_name}</p>
+            <p className="font-display text-lg font-bold">{isolateCode(session.group_name)}</p>
             <p className="mt-0.5 text-xs text-white/60">
               {session.date} · {session.start_time} - {session.end_time}
             </p>

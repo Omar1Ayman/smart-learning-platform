@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
 import Link from "next/link";
 import { getClassPulse } from "@/lib/api/dashboard";
-import { formatNumber, formatPercent } from "@/lib/utils/numbers";
+import { formatNumber, formatPercent, isolateCode } from "@/lib/utils/numbers";
 
 const pct = (v: number | null) => (v === null ? "—" : formatPercent(Math.round(v), 0));
 
@@ -25,7 +25,7 @@ export function ClassPulseCard() {
           <li key={g.group_id} className="py-3">
             <div className="flex items-center justify-between gap-3">
               <Link href={`/enrollments?group=${g.group_id}`} className="font-medium text-ink hover:underline">
-                {g.group_name}
+                {isolateCode(g.group_name)}
               </Link>
               {g.flagged > 0 && (
                 <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-bold text-warning">

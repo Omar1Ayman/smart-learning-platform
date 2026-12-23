@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -101,7 +102,7 @@ export default function LiveAttendancePage({
             → الجلسة
           </Link>
           <h1 className="mt-1 truncate font-display text-xl font-bold text-ink">
-            {session.group_name}
+            {isolateCode(session.group_name)}
           </h1>
           <p className="mt-0.5 text-xs text-ink-400">
             {session.date} · {session.start_time} - {session.end_time}

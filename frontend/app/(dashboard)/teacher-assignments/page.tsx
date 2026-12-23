@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -442,7 +443,7 @@ export default function TeacherAssignmentsPage() {
                               key={`${g}-${idx}`}
                               className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700"
                             >
-                              {g}
+                              {isolateCode(g)}
                             </span>
                           ))}
                         </div>

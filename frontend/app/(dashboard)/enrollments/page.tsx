@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -117,7 +118,7 @@ function StudentEnrollmentHistory() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-ink">
-              {enrollment.group_name}
+              {isolateCode(enrollment.group_name)}
             </h3>
             <p className="mt-1 text-xs text-ink-400">
               {enrollment.academic_year_name}
@@ -514,7 +515,7 @@ function StaffEnrollmentsPage() {
                         </p>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-ink-400">{e.group_name}</td>
+                    <td className="px-4 py-3 text-ink-400">{isolateCode(e.group_name)}</td>
                     <td className="px-4 py-3 text-xs text-ink-400">
                       {e.academic_year_name}
                       {e.term_name ? ` · ${e.term_name}` : ""}

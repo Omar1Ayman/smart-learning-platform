@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 import { roleLabel, statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -180,7 +181,7 @@ function StudentContext({ userId }: { userId: string }) {
           <dl className="grid gap-4 sm:grid-cols-2">
             <div><dt className="text-xs text-ink-400">المرحلة</dt><dd className="mt-1 text-sm font-medium text-ink">{e.stage_name}</dd></div>
             <div><dt className="text-xs text-ink-400">الصف</dt><dd className="mt-1 text-sm font-medium text-ink">{e.grade_name}</dd></div>
-            <div><dt className="text-xs text-ink-400">المجموعة</dt><dd className="mt-1 text-sm font-medium text-ink">{e.group_name}</dd></div>
+            <div><dt className="text-xs text-ink-400">المجموعة</dt><dd className="mt-1 text-sm font-medium text-ink">{isolateCode(e.group_name)}</dd></div>
             <div><dt className="text-xs text-ink-400">السنة الدراسية</dt><dd className="mt-1 text-sm font-medium text-ink">{e.academic_year_name}</dd></div>
           </dl>
         </div>
@@ -249,7 +250,7 @@ function TeacherContext({ userId }: { userId: string }) {
               <li key={a.id} className="py-3">
                 <p className="text-sm font-medium text-ink">{a.course_name}</p>
                 <p className="mt-0.5 text-xs text-ink-400">{a.subject_name} · {a.grade_name} · {a.scope_label}</p>
-                {a.group_names.length > 0 && <p className="mt-1 text-xs text-ink-400">المجموعات: {a.group_names.join("، ")}</p>}
+                {a.group_names.length > 0 && <p className="mt-1 text-xs text-ink-400">المجموعات: {a.group_names.map(isolateCode).join("، ")}</p>}
               </li>
             ))}
           </ul>

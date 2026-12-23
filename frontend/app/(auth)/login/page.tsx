@@ -213,7 +213,7 @@ export default function LoginPage() {
               <Input
                 label="كلمة المرور"
                 type="password"
-                placeholder="••••••••"
+                placeholder="أدخل كلمة المرور"
                 autoComplete="current-password"
                 error={errors.password?.message}
                 {...register("password")}

@@ -17,7 +17,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ErrorState } from "@/components/ui/States";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatFraction, formatNumber, formatPercent } from "@/lib/utils/numbers";
+import { formatFraction, formatNumber, formatPercent , isolateCode } from "@/lib/utils/numbers";
 import {
   getAdminReports,
   type DashboardRange,
@@ -207,7 +207,7 @@ export default function ReportsPage() {
                       type="category"
                       dataKey="group_name"
                       tick={{ fontSize: 10, fill: "#6B7280" }}
-                      tickFormatter={(v: string) => (v.length > 14 ? `${v.slice(0, 13)}…` : v)}
+                      tickFormatter={(v: string) => isolateCode(v.length > 14 ? `${v.slice(0, 13)}…` : v)}
                       interval={0}
                       width={104}
                     />

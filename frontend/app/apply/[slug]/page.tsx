@@ -52,9 +52,16 @@ export default function ApplyPage() {
 
   const brand = school && HEX.test(school.primary_color) ? school.primary_color : "#2563eb";
   const { branding } = usePlatformBranding();
-  const schoolName =
-    school?.name ||
-    (schoolState === "loading" ? "جارٍ تحميل بيانات المؤسسة…" : "المؤسسة");
+  const schoolName = school?.name || "المؤسسة";
+  const schoolNameNode =
+    schoolState === "loading" && !school ? (
+      <>
+        <span className="sr-only">جارٍ تحميل بيانات المؤسسة…</span>
+        <span aria-hidden="true" className="inline-block h-5 w-40 animate-pulse rounded bg-ink-100 align-middle dark:bg-white/10" />
+      </>
+    ) : (
+      schoolName
+    );
 
   const apply = useMutation({
     mutationFn: () => applyAdmission(slug, {
@@ -106,7 +113,7 @@ export default function ApplyPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
           <Link href={`/s/${slug}`} className="flex min-w-0 items-center gap-3">
             <PlatformLogo logoUrl={school?.logo_url} primaryColor={brand} size={40} />
-            <span className="truncate font-display text-lg font-bold">{schoolName}</span>
+            <span className="truncate font-display text-lg font-bold">{schoolNameNode}</span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
@@ -124,7 +131,7 @@ export default function ApplyPage() {
           <div className="rounded-3xl p-7 text-white lg:sticky lg:top-24" style={{ background: `linear-gradient(155deg, #0b1e4b 0%, ${brand} 60%, #7c3aed 140%)` }}>
             <GraduationCap size={36} aria-hidden="true" />
             <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
-              {school ? `الالتحاق بـ${school.name}` : schoolName}
+              {school ? `الالتحاق بـ${school.name}` : schoolState === "loading" ? <span aria-hidden="true" className="inline-block h-7 w-56 animate-pulse rounded bg-white/20 align-middle" /> : schoolName}
             </h2>
             {school?.tagline && <p className="mt-2 leading-7 text-white/80">{school.tagline}</p>}
             <ul className="mt-7 space-y-5">
@@ -163,8 +170,9 @@ export default function ApplyPage() {
             {school ? ` — ${school.name}` : ""}
           </h1>
           <p className="mt-2 leading-7 text-ink-500">
-            {branding.copy_texts.apply_subtitle}{" "}
-            الحقول المعلّمة بـ <span className="font-bold text-danger">*</span> إلزامية.
+            {`${branding.copy_texts.apply_subtitle} الحقول المعلّمة بـ `}
+            <span className="font-bold text-danger">*</span>
+            {" إلزامية."}
           </p>
           {schoolState === "error" && (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-7 text-danger" role="alert">

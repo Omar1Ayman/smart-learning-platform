@@ -18,7 +18,7 @@ import { useUrlState } from "@/lib/hooks/useUrlState";
 import { AlarmClock, Bell, PlayCircle, RotateCcw } from "lucide-react";
 import { toastError } from "@/lib/utils/toast";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatNumber } from "@/lib/utils/numbers";
+import { formatFraction, formatNumber, formatPercent, isolateCode } from "@/lib/utils/numbers";
 import type { UpcomingAssessment } from "@/types";
 import { ActivityChart } from "./ActivityChart";
 import { DateRangeSelector } from "./DateRangeSelector";
@@ -167,7 +167,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
           label="متوسط درجاتي"
           value={
             data.metrics.avg_percentage !== null
-              ? `${data.metrics.avg_percentage}%`
+              ? formatPercent(data.metrics.avg_percentage)
               : "—"
           }
           accent="success"
@@ -175,7 +175,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
         />
         <MetricCard
           label="نسبة النجاح"
-          value={data.metrics.pass_rate !== null ? `${data.metrics.pass_rate}%` : "—"}
+          value={data.metrics.pass_rate !== null ? formatPercent(data.metrics.pass_rate) : "—"}
           accent="warning"
           hint={`للمحاولات خلال آخر ${formatNumber(days)} يومًا`}
         />
@@ -196,7 +196,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
             <p className="text-[10px] text-ink-400">نسبة الحضور</p>
             <p className="text-xl font-bold font-display text-ink">
               {data.attendance.attendance_pct !== null
-                ? `${data.attendance.attendance_pct}%`
+                ? formatPercent(data.attendance.attendance_pct)
                 : "—"}
             </p>
           </div>
@@ -218,7 +218,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink">
-                    {row.group_name}
+                    {isolateCode(row.group_name)}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-400">
                     {row.date} · {row.start_time}
@@ -251,7 +251,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
                 <div>
                   <h3 className="text-sm font-bold text-ink">تابع نسبة حضورك</h3>
                   <p className="mt-1 text-sm text-ink-700">
-                    حضورك {data.attendance.attendance_pct}% من الحصص المكتملة. راجع السجل إذا كنت تتوقع تصحيح غياب.
+                    حضورك {formatPercent(data.attendance.attendance_pct)} من الحصص المكتملة. راجع السجل إذا كنت تتوقع تصحيح غياب.
                   </p>
                 </div>
                 <Link
@@ -267,7 +267,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-ink">راجع نتيجة تحتاج إلى اهتمام</h3>
                   <p className="mt-1 truncate text-sm text-ink-700">
-                    {lowestRecentResult.assessment_title} · {lowestRecentResult.percentage}%
+                    {lowestRecentResult.assessment_title} · {formatPercent(lowestRecentResult.percentage)}
                   </p>
                 </div>
                 <Link
@@ -286,7 +286,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
       {remaining.length > 0 && (
         <div className="p-5 card">
           <h2 className="mb-3 text-base font-bold font-display text-ink">
-            {branding.copy_texts.dashboard_student_upcoming_title} ({remaining.length})
+            {branding.copy_texts.dashboard_student_upcoming_title} ({formatNumber(remaining.length)})
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {remaining.map((a) => (
@@ -315,7 +315,7 @@ export function StudentDashboardView({ name, userId, headerExtras }: { name?: st
                     {r.assessment_title}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {r.score ?? "—"} / {r.max_score} · {r.percentage}%
+                    {formatFraction(r.score ?? "—", r.max_score)} · {formatPercent(r.percentage)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -533,7 +533,7 @@ function UpcomingCard({ exam }: { exam: UpcomingAssessment }) {
     <div className="p-3 border rounded-lg border-line bg-paper-muted/20">
       <p className="text-sm font-medium text-ink">{exam.title}</p>
       <p className="mt-1 text-xs text-ink-400">
-        محاولات: {exam.my_attempts_used} / {exam.max_attempts}
+        محاولات: {formatFraction(exam.my_attempts_used, exam.max_attempts)}
         {exam.duration_minutes && ` · ${exam.duration_minutes} دقيقة`}
       </p>
       {countdown && (

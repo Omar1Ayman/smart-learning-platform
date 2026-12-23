@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth/store";
@@ -30,7 +31,7 @@ export function ParentGapsCard() {
               className="inline-block rounded-full bg-paper-muted px-3 py-1 text-sm text-ink-700 hover:underline"
             >
               {s.name}
-              {s.group_name ? ` · ${s.group_name}` : ""}
+              {s.group_name ? ` · ${isolateCode(s.group_name)}` : ""}
             </Link>
           </li>
         ))}

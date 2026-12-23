@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { use, useState } from "react";
@@ -104,7 +105,7 @@ export default function SessionDetailPage({
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-bold text-ink">
-              {session.group_name}
+              {isolateCode(session.group_name)}
             </h1>
             <p className="mt-0.5 text-sm text-ink-400">
               {session.date} · {session.start_time} - {session.end_time}

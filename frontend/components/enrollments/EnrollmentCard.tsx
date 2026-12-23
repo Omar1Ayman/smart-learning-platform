@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import Link from "next/link";
@@ -101,7 +102,7 @@ export function EnrollmentCard({ enrollment, actions }: EnrollmentCardProps) {
       {/* Body: group + year + term */}
       <div className="flex flex-wrap items-center gap-1 border-t border-line pt-2.5">
         <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700">
-          {enrollment.group_name}
+          {isolateCode(enrollment.group_name)}
         </span>
         <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[10px] font-medium text-ink-700">
           {enrollment.academic_year_name}

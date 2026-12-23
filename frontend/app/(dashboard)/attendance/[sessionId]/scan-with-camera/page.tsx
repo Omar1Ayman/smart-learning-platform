@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { BrowserMultiFormatReader, IScannerControls } from "@zxing/browser";
 import { useQuery } from "@tanstack/react-query";
@@ -163,7 +164,7 @@ export default function CameraScanPage({
       <header className="px-4 py-3 border-b shrink-0 border-white/10">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-base font-bold font-display">{session.group_name}</p>
+            <p className="text-base font-bold font-display">{isolateCode(session.group_name)}</p>
             <p className="text-xs text-white/60">مسح البطاقات بالكاميرا</p>
           </div>
           <ButtonLink href={`/attendance/${sessionId}`} variant="ghost" className="text-xs text-white hover:bg-white/10">

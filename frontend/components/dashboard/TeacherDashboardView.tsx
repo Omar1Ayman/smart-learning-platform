@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/ui/States";
 import { getTeacherDashboard, type DashboardRange } from "@/lib/api/dashboard";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatNumber } from "@/lib/utils/numbers";
+import { formatNumber, isolateCode } from "@/lib/utils/numbers";
 import type { PendingGradingItem } from "@/types";
 import { ClassPulseCard } from "./ClassPulseCard";
 import { AtRiskCard } from "./AtRiskCard";
@@ -222,7 +222,7 @@ export function TeacherDashboardView({ name, userId, headerExtras }: { name?: st
                     className="flex items-center justify-between gap-3 py-3 hover:text-accent-dark"
                   >
                     <span className="truncate text-sm font-medium">
-                      {session.group_name}
+                      {isolateCode(session.group_name)}
                     </span>
                     <span className="shrink-0 text-xs text-ink-400">
                       {session.start_time} · مفتوحة ←
@@ -263,7 +263,7 @@ export function TeacherDashboardView({ name, userId, headerExtras }: { name?: st
                         {absence.student_name}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-ink-400">
-                        {absence.group_name} · {absence.start_time}
+                        {isolateCode(absence.group_name)} · {absence.start_time}
                       </span>
                     </span>
                     <span className="shrink-0 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger">
@@ -308,7 +308,7 @@ export function TeacherDashboardView({ name, userId, headerExtras }: { name?: st
                       {student.student_name}
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-ink-400">
-                      {student.group_name}
+                      {isolateCode(student.group_name)}
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-medium text-danger">

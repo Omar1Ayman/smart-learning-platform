@@ -254,7 +254,9 @@ function resolveDisplayState(
         subtext: `استخدمت ${formatNumber(a.my_attempts_used)} من ${formatNumber(a.max_attempts)} محاولة`,
         canStartNow: false,
         buttonLabel: "انتهى الامتحان",
-        disabledReason: "أُغلق الامتحان، ويمكنك الاطّلاع على نتيجتك من الزر بالأسفل.",
+        disabledReason: a.latest_attempt
+          ? "أُغلق الامتحان، ويمكنك الاطّلاع على نتيجتك من الزر بالأسفل."
+          : "أُغلق الامتحان. لا توجد نتيجة مسجلة لهذه المحاولة بعد؛ تواصل مع المعلم إذا كنت قد سلّمتها.",
         buttonVariant: "secondary",
       };
     }

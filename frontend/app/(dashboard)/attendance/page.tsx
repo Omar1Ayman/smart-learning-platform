@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -233,7 +234,7 @@ export default function AttendancePage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
-                      {s.group_name}
+                      {isolateCode(s.group_name)}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-400">
                       {dateLabel(s.date)} · <span dir="ltr">{s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)}</span>

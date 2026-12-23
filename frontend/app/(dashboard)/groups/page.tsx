@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { usePlatformBranding } from "@/lib/api/platformBranding";
 
@@ -102,7 +103,7 @@ export default function GroupsPage() {
                 href={`/groups/${g.id}`}
                 className="font-medium text-ink hover:underline"
               >
-                {g.name}
+                {isolateCode(g.name)}
               </Link>
             ),
             sortValue: (g) => g.name,

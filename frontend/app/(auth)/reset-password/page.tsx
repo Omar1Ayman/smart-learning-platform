@@ -204,7 +204,7 @@ function ResetForm() {
               label="كلمة المرور الجديدة"
               type="password"
               autoComplete="new-password"
-              placeholder="••••••••"
+              placeholder="أدخل كلمة المرور"
               error={errors.new_password?.message}
               {...register("new_password")}
             />
@@ -213,7 +213,7 @@ function ResetForm() {
               label="تأكيد كلمة المرور"
               type="password"
               autoComplete="new-password"
-              placeholder="••••••••"
+              placeholder="أدخل كلمة المرور"
               error={errors.confirm_password?.message}
               {...register("confirm_password")}
             />

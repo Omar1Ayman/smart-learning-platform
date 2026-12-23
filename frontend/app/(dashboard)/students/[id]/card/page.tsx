@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useQuery } from "@tanstack/react-query";
 import { use } from "react";
@@ -125,7 +126,7 @@ export default function StudentCardPage({
                     {data.current_enrollment?.group_name && (
                       <p className="truncate text-[10px] text-ink-700">
                         <span className="text-ink-400">المجموعة: </span>
-                        {data.current_enrollment.group_name}
+                        {isolateCode(data.current_enrollment.group_name)}
                       </p>
                     )}
                     <p className="mt-0.5 truncate font-mono text-[9px] text-ink-400">

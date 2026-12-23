@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { getAtRiskStudents, getParentDraft, type ParentDraft } from "@/lib/api/dashboard";
-import { formatNumber } from "@/lib/utils/numbers";
+import { formatNumber, isolateCode } from "@/lib/utils/numbers";
 
 /**
  * Early-warning list: students whose attendance and exam results suggest they
@@ -62,7 +62,7 @@ export function AtRiskCard() {
                 >
                   {s.name}
                   {s.group_name ? (
-                    <span className="text-xs text-ink-400"> · {s.group_name}</span>
+                    <span className="text-xs text-ink-400"> · {isolateCode(s.group_name)}</span>
                   ) : null}
                 </Link>
                 <span

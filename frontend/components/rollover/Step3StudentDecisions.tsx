@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
@@ -402,7 +403,7 @@ export function Step3StudentDecisions({
                           {row.enrollment.student_name}
                         </p>
                         <p className="text-xs text-ink-400">
-                          {row.enrollment.group_name}
+                          {isolateCode(row.enrollment.group_name)}
                         </p>
                       </td>
                       <td className="px-3 py-2">

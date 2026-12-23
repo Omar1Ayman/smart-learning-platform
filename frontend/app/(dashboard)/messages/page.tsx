@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -131,11 +132,11 @@ function AnnouncementsSection() {
                 {unread && <span className="rounded-full bg-danger px-2 py-0.5 text-[10px] text-white">جديد</span>}
                 {(a.mine || role === "OWNER" || role === "ADMIN") ? (
                   <span className="rounded-full bg-paper-muted px-2 py-0.5 text-[10px] text-ink-600">
-                    الجمهور: {AUDIENCE_LABEL[a.audience] ?? "جمهور محدد"}{a.group_name ? ` — ${a.group_name}` : ""}
+                    الجمهور: {AUDIENCE_LABEL[a.audience] ?? "جمهور محدد"}{a.group_name ? ` — ${isolateCode(a.group_name)}` : ""}
                   </span>
                 ) : a.group_name ? (
                   <span className="rounded-full bg-paper-muted px-2 py-0.5 text-[10px] text-ink-600">
-                    مجموعة {a.group_name}
+                    مجموعة {isolateCode(a.group_name)}
                   </span>
                 ) : null}
                 {a.mine && <span className="text-[10px] text-ink-500">أرسلته إلى {a.recipient_count} مستلم</span>}

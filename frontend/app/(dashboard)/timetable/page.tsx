@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
@@ -53,7 +54,7 @@ function SlotCard({ s, isAdmin, onDelete }: { s: Slot; isAdmin: boolean; onDelet
     <li className={`rounded-lg border border-line border-s-4 p-2.5 text-sm shadow-sm ${colourFor(s.course_name)}`}>
       <div className="font-bold text-ink">{s.course_name}</div>
       <div className="text-xs text-ink-600">{s.teacher_name}</div>
-      <div className="text-xs text-ink-500">{s.group_name}</div>
+      <div className="text-xs text-ink-500">{isolateCode(s.group_name)}</div>
       <div className="mt-1 flex items-center justify-between gap-2 text-xs font-medium text-ink-700">
         <span dir="ltr">
           {s.start_time.slice(0, 5)} - {s.end_time.slice(0, 5)}

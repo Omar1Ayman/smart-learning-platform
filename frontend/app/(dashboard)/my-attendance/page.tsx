@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export default function MyAttendancePage() {
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper-elevated p-3 text-sm">
             <div>
               <span className="font-semibold text-ink" dir="ltr">{r.date}</span>
-              <span className="text-ink-500"> · {r.group_name}{r.course_name ? ` · ${r.course_name}` : ""} · </span>
+              <span className="text-ink-500"> · {isolateCode(r.group_name)}{r.course_name ? ` · ${r.course_name}` : ""} · </span>
               <span dir="ltr" className="text-ink-500">{r.start_time} - {r.end_time}</span>
             </div>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ATTENDANCE_STATUS_STYLE[r.status] ?? ""}`}>

@@ -10,6 +10,16 @@ export function isolateBidi(text: string): string {
   return `${LRI}${text}${PDI}`;
 }
 
+const FSI = "\u2068";
+
+/** Bidi-isolate a group/class code («١ع-أ») so surrounding RTL/LTR
+ * context (tables, chart axes) cannot visually reverse it. FSI takes
+ * direction from the first strong character of the code itself. */
+export function isolateCode(text: string | null | undefined): string {
+  if (!text) return "";
+  return `${FSI}${text}${PDI}`;
+}
+
 export function formatNumber(
   value: number | string | null | undefined,
   options: Intl.NumberFormatOptions = {},
@@ -26,11 +36,12 @@ export function formatPercent(
 ): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";
-  const text = new Intl.NumberFormat("ar-EG", {
-    style: "percent",
+  // Not Intl style:"percent": ar-EG renders its sign as the doubled
+  // sequence «٪؜». Build it manually with one Arabic percent sign.
+  const text = `${new Intl.NumberFormat("ar-EG", {
     minimumFractionDigits: 0,
     maximumFractionDigits,
-  }).format(n / 100);
+  }).format(n)}٪`;
   return isolateBidi(text);
 }
 

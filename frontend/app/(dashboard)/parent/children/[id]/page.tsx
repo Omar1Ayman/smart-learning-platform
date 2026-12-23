@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 import { statusLabelAr } from "@/lib/utils/enumLabels";
 
 import { useQuery } from "@tanstack/react-query";
@@ -112,7 +113,7 @@ export default function ParentChildDetailPage({
               <div>
                 <p className="text-xs text-ink-400">المجموعة</p>
                 <p className="mt-0.5 text-ink">
-                  {child.current_enrollment.group_name}
+                  {isolateCode(child.current_enrollment.group_name)}
                 </p>
               </div>
               <div>
@@ -277,7 +278,7 @@ function AttendanceRow({ record }: { record: ParentChildRecentAttendance }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-ink">{record.group_name}</p>
+        <p className="text-sm font-medium text-ink">{isolateCode(record.group_name)}</p>
         <p className="mt-0.5 text-xs text-ink-400">
           {new Date(record.date).toLocaleDateString("ar-EG", {
             weekday: "short",

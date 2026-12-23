@@ -16,7 +16,7 @@ import {
 import { toastError } from "@/lib/utils/toast";
 import { useUrlState } from "@/lib/hooks/useUrlState";
 import { arabicPlural } from "@/lib/utils/arabicPlural";
-import { formatNumber } from "@/lib/utils/numbers";
+import { formatNumber, isolateCode } from "@/lib/utils/numbers";
 import type { AdminReports } from "@/types";
 import { ParentGapsCard } from "./ParentGapsCard";
 import { SchoolHealthCard } from "./SchoolHealthCard";
@@ -192,7 +192,7 @@ export function AdminDashboardView({ name, userId, headerExtras }: { name?: stri
                     <p className="truncate text-sm font-medium text-ink">
                       {s.name}
                     </p>
-                    <p className="mt-0.5 text-xs text-ink-400">{s.group_name}</p>
+                    <p className="mt-0.5 text-xs text-ink-400">{isolateCode(s.group_name)}</p>
                   </div>
                   <span className="text-xs text-ink-400">
                     {new Date(s.enrolled_at).toLocaleDateString("ar-EG")}
@@ -268,7 +268,7 @@ function AdminAttentionPanel({ report, title }: { report: AdminReports; title: s
                 className="flex items-center justify-between gap-3 py-3 hover:text-accent-dark"
               >
                 <span className="truncate text-sm font-medium text-ink">
-                  {group.group_name}
+                  {isolateCode(group.group_name)}
                 </span>
                 <span className="shrink-0 text-xs font-semibold text-danger">
                   {group.avg_present_pct}% حضور · {group.total_sessions} حصة

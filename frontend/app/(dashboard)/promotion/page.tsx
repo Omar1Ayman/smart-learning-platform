@@ -1,4 +1,5 @@
 "use client";
+import { isolateCode } from "@/lib/utils/numbers";
 
 import { Glyph } from "@/components/ui/Glyph";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -995,7 +996,7 @@ export default function PromotionPage() {
                             {enrollment.student_email ?? "—"}
                           </p>
                           <p className="mt-2 text-sm text-ink-600">
-                            {enrollment.group_name}
+                            {isolateCode(enrollment.group_name)}
                             <span className="mx-1 text-ink-400">·</span>
                             {enrollment.academic_year_name}
                           </p>
@@ -1110,7 +1111,7 @@ export default function PromotionPage() {
                         <p dir="ltr" className="text-start text-xs text-ink-400">{e.student_email ?? "—"}</p>
                       </td>
                       <td className="px-4 py-3 text-ink-500">
-                        <div>{e.group_name}</div>
+                        <div>{isolateCode(e.group_name)}</div>
                         <div className="text-xs">{e.academic_year_name}</div>
                       </td>
                       <td className="px-4 py-3">
