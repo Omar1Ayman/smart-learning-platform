@@ -32,6 +32,5 @@ if os.environ.get("RUN_DEMO_SEED_ON_STARTUP") == "1":
         "seed_demo_school",
         allow_demo_seed=True,
         rotate_passwords=True,
-        interactive=False,
         verbosity=1,
     )
