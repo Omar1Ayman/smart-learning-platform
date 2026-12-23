@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import {
   listPlatformUsers,
@@ -34,6 +35,7 @@ export default function PlatformUsersPage() {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("ALL");
   const debouncedSearch = useDebouncedValue(search, 250);
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
 
   const usersQuery = useQuery({
     queryKey: ["platform-users", page, debouncedSearch, activeFilter],
@@ -190,17 +192,21 @@ export default function PlatformUsersPage() {
                           disabled={statusMutation.isPending}
                           onClick={() => {
                             const nextStatus = !user.is_active;
-                            const confirmed = window.confirm(
-                              nextStatus
+                            requestConfirm({
+                              title: nextStatus
                                 ? `تفعيل حساب ${userDisplayName(user)}؟`
-                                : `إيقاف حساب ${userDisplayName(user)} ومنعه من تسجيل الدخول؟`,
-                            );
-                            if (confirmed) {
-                              statusMutation.mutate({
-                                id: user.id,
-                                isActive: nextStatus,
-                              });
-                            }
+                                : `إيقاف حساب ${userDisplayName(user)}؟`,
+                              description: nextStatus
+                                ? undefined
+                                : "سيُمنع من تسجيل الدخول حتى يُعاد تفعيل حسابه.",
+                              confirmLabel: nextStatus ? "تفعيل الحساب" : "إيقاف الحساب",
+                              variant: nextStatus ? "default" : "danger",
+                              onConfirm: () =>
+                                statusMutation.mutate({
+                                  id: user.id,
+                                  isActive: nextStatus,
+                                }),
+                            });
                           }}
                         >
                           {user.is_active ? "إيقاف" : "تفعيل"}
@@ -233,6 +239,7 @@ export default function PlatformUsersPage() {
           </div>
         </>
       )}
+      {confirmDialog}
     </div>
   );
 }

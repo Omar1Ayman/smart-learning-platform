@@ -4,6 +4,7 @@ import { formatDate, formatNumber } from "@/lib/utils/numbers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PageShell } from "@/components/ui/PageShell";
@@ -42,6 +43,7 @@ function AdmissionCard({
   busy: boolean;
 }) {
   const qc = useQueryClient();
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [notes, setNotes] = useState(admission.admin_notes ?? "");
   const [error, setError] = useState("");
   // Optimistic status: the select shows the chosen value immediately and
@@ -139,11 +141,15 @@ function AdmissionCard({
               variant="ghost"
               className="text-danger"
               disabled={busy || archiveM.isPending}
-              onClick={() => {
-                if (window.confirm(
-                  `أرشفة طلب ${admission.student_name} المرفوض؟ سيختفي من القائمة ومن متابعة ولي الأمر، ويبقى محفوظًا في السجل.`,
-                )) archiveM.mutate();
-              }}
+              onClick={() =>
+                requestConfirm({
+                  title: `أرشفة طلب ${admission.student_name} المرفوض؟`,
+                  description:
+                    "سيختفي من القائمة ومن متابعة ولي الأمر، ويبقى محفوظًا في السجل.",
+                  confirmLabel: "أرشفة الطلب",
+                  onConfirm: () => archiveM.mutate(),
+                })
+              }
             >
               أرشفة الطلب
             </Button>
@@ -152,11 +158,15 @@ function AdmissionCard({
             <Button
               size="sm"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(
-                  `تحويل طلب ${admission.student_name} إلى سجل طالب وربط ولي أمره؟ لن يمكن تغيير حالة الطلب بعد التحويل.`,
-                )) onConvert();
-              }}
+              onClick={() =>
+                requestConfirm({
+                  title: `تحويل طلب ${admission.student_name} إلى سجل طالب وربط ولي أمره؟`,
+                  description: "لن يمكن تغيير حالة الطلب بعد التحويل.",
+                  confirmLabel: "تحويل إلى طالب",
+                  variant: "default",
+                  onConfirm: onConvert,
+                })
+              }
             >
               تحويل إلى طالب
             </Button>
@@ -185,6 +195,7 @@ function AdmissionCard({
         </Button>
       </div>
       {error && <p className="mt-2 text-sm text-danger" role="alert">{error}</p>}
+      {confirmDialog}
     </article>
   );
 }

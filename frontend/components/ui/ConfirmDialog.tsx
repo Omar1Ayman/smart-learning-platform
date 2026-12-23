@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { useDialogFocus } from "@/lib/hooks/useDialogFocus";
@@ -69,4 +69,42 @@ export function ConfirmDialog({
     </div>,
     document.body
   );
+}
+export interface ConfirmRequest {
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: "danger" | "default";
+  onConfirm: () => void;
+}
+
+/**
+ * In-app replacement for window.confirm: call requestConfirm({...}) from a
+ * click handler and render {confirmDialog} once in the page. Native
+ * confirm/alert dialogs are inconsistent with the Arabic UI and are
+ * auto-cancelled by browser automation, so they must not be used.
+ */
+export function useConfirmDialog() {
+  const [pending, setPending] = useState<ConfirmRequest | null>(null);
+  const requestConfirm = useCallback((request: ConfirmRequest) => {
+    setPending(request);
+  }, []);
+  const confirmDialog = (
+    <ConfirmDialog
+      open={pending !== null}
+      title={pending?.title ?? ""}
+      description={pending?.description}
+      confirmLabel={pending?.confirmLabel}
+      cancelLabel={pending?.cancelLabel}
+      variant={pending?.variant}
+      onCancel={() => setPending(null)}
+      onConfirm={() => {
+        const request = pending;
+        setPending(null);
+        request?.onConfirm();
+      }}
+    />
+  );
+  return { requestConfirm, confirmDialog };
 }

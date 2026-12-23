@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatMoney } from "@/lib/utils/currency";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/States";
 import {
@@ -49,6 +50,7 @@ export default function DemoRequestsPage() {
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [declineReason, setDeclineReason] = useState("");
   const queryClient = useQueryClient();
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const newCount = useNewDemoRequestsCount();
 
   const { data, isLoading, isError } = useQuery({
@@ -254,11 +256,15 @@ export default function DemoRequestsPage() {
                       variant="ghost"
                       className="text-danger"
                       disabled={archiveMutation.isPending}
-                      onClick={() => {
-                        if (window.confirm(
-                          `أرشفة طلب ${d.school_name} المرفوض؟ سيختفي من القائمة ويبقى محفوظًا في السجل.`,
-                        )) archiveMutation.mutate(d.id);
-                      }}
+                      onClick={() =>
+                        requestConfirm({
+                          title: `أرشفة طلب ${d.school_name} المرفوض؟`,
+                          description:
+                            "سيختفي من القائمة ويبقى محفوظًا في السجل.",
+                          confirmLabel: "أرشفة الطلب",
+                          onConfirm: () => archiveMutation.mutate(d.id),
+                        })
+                      }
                     >
                       أرشفة الطلب
                     </Button>
@@ -330,6 +336,7 @@ export default function DemoRequestsPage() {
           </Button>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

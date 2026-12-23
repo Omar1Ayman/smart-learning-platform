@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { use, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import {
   getPlatformTenant,
@@ -40,6 +41,7 @@ export default function TenantDetailPage({
   const [newStatus, setNewStatus] = useState<PlatformTenantStatus | "">("");
   const [notesDraft, setNotesDraft] = useState<{ tenantId: string; value: string } | null>(null);
   const [newPassword, setNewPassword] = useState<string>("");
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
 
   const { data: tenant, isLoading, isError } = useQuery({
     queryKey: ["platform-tenant", id],
@@ -159,9 +161,12 @@ export default function TenantDetailPage({
             disabled={!newStatus || statusMutation.isPending}
             onClick={() => {
               if (!newStatus) return;
-              if (window.confirm(`تأكيد تغيير حالة المؤسسة إلى «${platformStatusLabel(newStatus)}»؟`)) {
-                statusMutation.mutate(newStatus);
-              }
+              const targetStatus = newStatus;
+              requestConfirm({
+                title: `تأكيد تغيير حالة المؤسسة إلى «${platformStatusLabel(targetStatus)}»؟`,
+                confirmLabel: "تحديث الحالة",
+                onConfirm: () => statusMutation.mutate(targetStatus),
+              });
             }}
           >
             {statusMutation.isPending ? "..." : "تحديث الحالة"}
@@ -206,11 +211,14 @@ export default function TenantDetailPage({
           <Button
             variant="secondary"
             disabled={newPassword.length < 10 || passwordMutation.isPending}
-            onClick={() => {
-              if (window.confirm("تأكيد إعادة تعيين كلمة مرور مالك المؤسسة وإلغاء جلساته السابقة؟")) {
-                passwordMutation.mutate();
-              }
-            }}
+            onClick={() =>
+              requestConfirm({
+                title: "تأكيد إعادة تعيين كلمة مرور مالك المؤسسة؟",
+                description: "ستُلغى جلساته السابقة وسيحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.",
+                confirmLabel: "إعادة تعيين",
+                onConfirm: () => passwordMutation.mutate(),
+              })
+            }
           >
             {passwordMutation.isPending ? "..." : "إعادة تعيين"}
           </Button>
@@ -258,6 +266,7 @@ export default function TenantDetailPage({
         </table>
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormHint } from "@/components/ui/FormHint";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PageShell } from "@/components/ui/PageShell";
@@ -159,6 +160,7 @@ export default function TimetablePage() {
     group: "", course: "", teacher: "", weekday: "5", start_time: "09:00", end_time: "09:45", room: "",
   });
   const [err, setErr] = useState("");
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [formOpen, setFormOpen] = useState(false);
   const [ideas, setIdeas] = useState<{ weekday: number; start_time: string; end_time: string }[]>([]);
   const groups = useQuery({ queryKey: ["tt-groups"], queryFn: () => listGroups({ page_size: 200 }), enabled: isAdmin });
@@ -266,10 +268,15 @@ export default function TimetablePage() {
       <WeekGrid
         slots={slots.data ?? []}
         isAdmin={isAdmin}
-        onDelete={(id) => {
-          if (window.confirm("حذف هذه الحصة من الجدول؟")) del.mutate(id);
-        }}
+        onDelete={(id) =>
+          requestConfirm({
+            title: "حذف هذه الحصة من الجدول؟",
+            confirmLabel: "حذف الحصة",
+            onConfirm: () => del.mutate(id),
+          })
+        }
       />
+      {confirmDialog}
     </PageShell>
   );
 }
