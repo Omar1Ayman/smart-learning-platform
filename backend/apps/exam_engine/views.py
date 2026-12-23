@@ -104,38 +104,9 @@ class AttemptViewSet(TenantScopedViewSet):
         if user.role != "TEACHER":
             return qs.none()
 
-        if user_can(user, "teachers_can_view_all_student_results"):
-            return qs
-
-        # CRIT#2 fix: iterating over TeacherAssignment objects and trying
-        # to unpack each one as (subject_id, grade_id) raised
-        # TypeError: cannot unpack non-iterable TeacherAssignment.
-        # `values_list` yields the two FK ids as a tuple directly, and
-        # avoids N+1 (single JOIN query).
-        tenant = self.request.tenant
-        pairs = (
-            TeacherAssignment.objects.for_tenant(tenant)
-            .filter(teacher=user)
-            .values_list("course__subject_id", "course__grade_id")
-        )
-
-        scope_q = Q(assessment__created_by=user)
-        subject_grade_pairs = [
-            Q(
-                assessment__assessment_questions__question__bank__subject_id=subj,
-                assessment__assessment_questions__question__bank__grade_id=grade,
-            )
-            for subj, grade in pairs
-            if subj and grade
-        ]
-
-        if subject_grade_pairs:
-            combined_q = subject_grade_pairs[0]
-            for q in subject_grade_pairs[1:]:
-                combined_q |= q
-            scope_q |= combined_q
-
-        return qs.filter(scope_q).distinct()
+        # Own exams only — never another teacher's attempts/results,
+        # even in the same subject/grade.
+        return qs.filter(assessment__created_by=user).distinct()
 
     def get_serializer_class(self):
         if self.request.user.role == "STUDENT":
@@ -156,8 +127,6 @@ class AttemptViewSet(TenantScopedViewSet):
         if user.role in ("OWNER", "ADMIN"):
             return
         if attempt.assessment.created_by_id == user.id:
-            return
-        if user_can(user, "teachers_can_view_all_student_results"):
             return
         raise PermissionDenied("هذا الإجراء متاح لصاحب الامتحان أو الإدارة فقط.")
 

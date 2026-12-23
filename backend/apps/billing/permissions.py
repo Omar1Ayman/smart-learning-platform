@@ -20,7 +20,7 @@ def HasFeature(feature_key: str) -> type[BasePermission]:
         message = "هذه الميزة غير متاحة في باقتك الحالية. قم بالترقية للوصول إليها."
 
         def has_permission(self, request, view):
-            tenant = getattr(request, "tenant", None)
+            tenant = getattr(request, "tenant", None) or getattr(request.user, "tenant", None)
             if tenant is None:
                 return False
             return has_feature(tenant, feature_key)

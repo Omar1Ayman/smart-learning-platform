@@ -52,8 +52,10 @@ def _thread_row(t, me):
 def _my_threads(request):
     u = request.user
     qs = Thread.objects.for_tenant(request.tenant)
-    if u.role in ("OWNER", "ADMIN"):
-        return qs  # school oversight: every thread in the tenant
+    if u.role == "OWNER":
+        return qs  # owner oversight only; ADMIN is not a participant
+    if u.role == "ADMIN":
+        return qs.none()
     field = "teacher" if u.role == "TEACHER" else "parent"
     return qs.filter(**{field: u})
 
@@ -209,6 +211,10 @@ class ThreadDetailView(TenantContextMixin, APIView):
 
     def get(self, request, pk):
         th = self._thread(request, pk)
+        if request.user.role != "OWNER" and not _allowed_pair(
+            request.tenant, th.teacher, th.parent, th.student
+        ):
+            return Response({"detail": "لم تعد المراسلة متاحة."}, status=status.HTTP_403_FORBIDDEN)
         if request.user.role not in ("OWNER", "ADMIN"):
             Message.objects.filter(thread=th, read_at__isnull=True).exclude(
                 sender=request.user
@@ -233,7 +239,7 @@ class ThreadDetailView(TenantContextMixin, APIView):
         s = BodySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         th = self._thread(request, pk)
-        if request.user.role in ("OWNER", "ADMIN"):
+        if request.user.role == "OWNER":
             other = [th.teacher, th.parent]
         else:
             other = th.parent if request.user.id == th.teacher_id else th.teacher

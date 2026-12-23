@@ -39,7 +39,7 @@ def _platform_admin(email="root@platform.test"):
 
 def _enroll(client):
     """Run the real setup+enable flow; returns after 2FA is on."""
-    setup = client.post(SETUP_URL)
+    setup = client.post(SETUP_URL, {"password": DEFAULT_TEST_PASSWORD}, format="json")
     assert setup.status_code == 200, setup.data
     code = pyotp.totp.TOTP(setup.data["secret"]).now()
     enable = client.post(ENABLE_URL, {"code": code}, format="json")
@@ -225,7 +225,7 @@ def test_public_endpoints_not_broken_for_blocked_owner(api_client):
 def test_mandated_owner_cannot_disable_2fa(api_client):
     owner = _owner()
     client = login_as(api_client, owner)
-    setup = client.post(SETUP_URL)
+    setup = client.post(SETUP_URL, {"password": DEFAULT_TEST_PASSWORD}, format="json")
     secret = setup.data["secret"]
     code = pyotp.totp.TOTP(secret).now()
     assert client.post(ENABLE_URL, {"code": code}, format="json").status_code == 200

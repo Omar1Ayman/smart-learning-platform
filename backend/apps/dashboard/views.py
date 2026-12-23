@@ -141,6 +141,11 @@ class PrincipalReportExportView(TenantContextMixin, APIView):
     def get(self, request):
         from django.http import HttpResponse
 
+        from apps.tenants.permissions import user_can
+        from rest_framework.exceptions import PermissionDenied
+
+        if request.user.role == "ADMIN" and not user_can(request.user, "admins_can_export_data"):
+            raise PermissionDenied("تصدير التقارير غير مسموح للمسؤول حسب إعدادات المؤسسة.")
         from .export import principal_report_xlsx
 
         days = normalize_days(request.query_params.get("days"), default=30)
@@ -179,6 +184,11 @@ class PrincipalReportPdfView(TenantContextMixin, APIView):
     def get(self, request):
         from django.http import HttpResponse
 
+        from apps.tenants.permissions import user_can
+        from rest_framework.exceptions import PermissionDenied
+
+        if request.user.role == "ADMIN" and not user_can(request.user, "admins_can_export_data"):
+            raise PermissionDenied("تصدير التقارير غير مسموح للمسؤول حسب إعدادات المؤسسة.")
         from .pdf import principal_report_pdf
 
         days = normalize_days(request.query_params.get("days"), default=30)
@@ -212,6 +222,13 @@ class AttendanceReportView(TenantContextMixin, APIView):
         days = normalize_days(request.query_params.get("days"), default=30)
         teacher = request.user if request.user.role == User.Role.TEACHER else None
         if request.query_params.get("export") == "xlsx":
+            from apps.tenants.permissions import user_can
+            from rest_framework.exceptions import PermissionDenied
+
+            if request.user.role == "ADMIN" and not user_can(request.user, "admins_can_export_data"):
+                raise PermissionDenied("تصدير التقارير غير مسموح للمسؤول حسب إعدادات المؤسسة.")
+            if request.user.role == "TEACHER" and not user_can(request.user, "teachers_can_export_data"):
+                raise PermissionDenied("تصدير التقارير غير مسموح لك حسب إعدادات المؤسسة.")
             resp = HttpResponse(
                 attendance_report_xlsx(request.tenant, days, teacher),
                 content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

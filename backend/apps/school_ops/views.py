@@ -495,6 +495,12 @@ class AdmissionPublicView(APIView):
             Tenant.objects.exclude(status__in=[Tenant.Status.SUSPENDED, Tenant.Status.CHURNED]),
             slug=slug,
         )
+        from apps.billing.services import subscription_access
+
+        if not subscription_access(tenant)["has_access"]:
+            return Response(
+                {"detail": "التقديم غير متاح حاليًا لهذه المؤسسة."}, status=403
+            )
         serializer = AdmissionApplySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
@@ -1025,6 +1031,20 @@ class AIReviewView(TenantContextMixin, APIView):
         bank = get_object_or_404(
             QuestionBank.objects.for_tenant(request.tenant), pk=request.data.get("bank_id")
         )
+        if request.user.role == "TEACHER":
+            from apps.people.models import TeacherAssignment
+
+            pairs = set(
+                TeacherAssignment.objects.for_tenant(request.tenant)
+                .filter(teacher=request.user)
+                .values_list("course__subject_id", "course__grade_id")
+            )
+            if bank.created_by_id != request.user.id and (
+                bank.subject_id, bank.grade_id
+            ) not in pairs:
+                return Response(
+                    {"detail": "يمكنك الاعتماد في بنوك موادك وصفوفك فقط."}, status=403
+                )
         created_ids = []
         for d in job.draft_questions:
             q = Question.objects.create(

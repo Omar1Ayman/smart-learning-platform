@@ -58,6 +58,8 @@ class TimetableSlotViewSet(UUIDLookupMixin, TenantContextMixin, ModelViewSet):
                 .values("group_id")
             )
             return qs.filter(group_id__in=groups)
+        if u.role not in ("OWNER", "ADMIN"):
+            return qs.none()
         group = self.request.query_params.get("group")
         teacher = self.request.query_params.get("teacher")
         if group:

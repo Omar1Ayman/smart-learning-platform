@@ -416,18 +416,6 @@ export default function TenantSettingsPage() {
               disabled={isReadOnly}
             />
 
-            <Toggle
-              label="المدرسون يستطيعون النشر مباشرة"
-              description="إذا كان مغلقًا، يحتاج المدرس اعتماد المدير"
-              checked={settings.exam_policy.teachers_can_self_publish}
-              onChange={(v) =>
-                setSettings({
-                  ...settings,
-                  exam_policy: { ...settings.exam_policy, teachers_can_self_publish: v },
-                })
-              }
-              disabled={isReadOnly}
-            />
 
             <Toggle
               label="خلط الأسئلة افتراضيًا"

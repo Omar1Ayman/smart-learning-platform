@@ -27,6 +27,8 @@ export default function ParentChildDetailPage({
   const q = useQuery({
     queryKey: ["parent", "child", id],
     queryFn: () => getMyChild(id),
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 4000),
   });
 
   if (q.isLoading) {

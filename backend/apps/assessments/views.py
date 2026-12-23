@@ -86,10 +86,8 @@ class AssessmentViewSet(YearAwareViewSet):
         if user.role == User.Role.STUDENT:
             return visible_assessments_for_student(self.request.tenant, user)
         if user.role == User.Role.TEACHER:
-            return qs.filter(
-                django_models.Q(created_by=user)
-                | django_models.Q(status=Assessment.Status.PUBLISHED)
-            )
+            # Own exams only — never another teacher's, published or not.
+            return qs.filter(created_by=user)
         # Fail-closed (PARENT and any future role): parents follow their
         # child's submitted results via /parent/children/ and the scoped
         # attempts endpoint — they must never browse exams, and the old
@@ -307,11 +305,9 @@ class AssessmentViewSet(YearAwareViewSet):
         if errors:
             return self._validation_error_response(errors)
 
-        teacher_needs_review = request.user.role == User.Role.TEACHER and not (
-            request.tenant.get_policy("exam_policy").get(
-                "teachers_can_self_publish", False
-            )
-        )
+        # A teacher NEVER self-publishes: publish always routes to
+        # PENDING_REVIEW for OWNER/ADMIN approval (no policy bypass).
+        teacher_needs_review = request.user.role == User.Role.TEACHER
         if not teacher_needs_review:
             return self._finalize_publish(request, assessment, "assessment.published")
 
@@ -495,29 +491,7 @@ class AssessmentViewSet(YearAwareViewSet):
 
     def _check_teacher_results_access(self, assessment):
         user = self.request.user
-        if user.role != User.Role.TEACHER or assessment.created_by_id == user.id:
-            return
-        if user_can(user, "teachers_can_view_all_student_results"):
-            return
-
-        subject_grade_pairs = assessment.assessment_questions.filter(
-            question__bank__subject__isnull=False,
-            question__bank__grade__isnull=False,
-        ).values_list("question__bank__subject_id", "question__bank__grade_id")
-        assignment_scope = django_models.Q()
-        for subject_id, grade_id in subject_grade_pairs:
-            assignment_scope |= django_models.Q(
-                course__subject_id=subject_id,
-                course__grade_id=grade_id,
-            )
-        has_assignment = (
-            bool(subject_grade_pairs)
-            and TeacherAssignment.objects.for_tenant(self.request.tenant)
-            .filter(teacher=user)
-            .filter(assignment_scope)
-            .exists()
-        )
-        if not has_assignment:
+        if user.role == User.Role.TEACHER and assessment.created_by_id != user.id:
             raise PermissionDenied("عرض نتائج هذا الامتحان غير مسموح لك.")
 
     @action(
@@ -1062,12 +1036,52 @@ class AssessmentTargetViewSet(TenantScopedViewSet):
             assessment.status = Assessment.Status.DRAFT
             assessment.save(update_fields=["status", "updated_at"])
 
+    def _check_target_scope(self, data):
+        # A teacher may target only own assigned groups / own students.
+        # TENANT/STAGE/GRADE targets reach students outside the teacher's
+        # scope, so they are OWNER/ADMIN-only.
+        user = self.request.user
+        if user.role != User.Role.TEACHER:
+            return
+        from apps.messaging.views_announcements import teacher_group_ids
+        from apps.people.models import Enrollment
+
+        group_ids = teacher_group_ids(self.request.tenant, user)
+        target_type = data.get("target_type")
+        group = data.get("group")
+        student = data.get("student")
+        if target_type == AssessmentTarget.TargetType.GROUP:
+            if group is None or group.id not in group_ids:
+                raise PermissionDenied("يمكنك استهداف مجموعاتك المسندة إليك فقط.")
+        elif target_type == AssessmentTarget.TargetType.STUDENT:
+            in_scope = student is not None and Enrollment.objects.for_tenant(
+                self.request.tenant
+            ).filter(
+                student=student, status=Enrollment.Status.ACTIVE,
+                group_id__in=group_ids,
+            ).exists()
+            if not in_scope:
+                raise PermissionDenied("يمكنك استهداف طلاب مجموعاتك فقط.")
+        else:
+            raise PermissionDenied(
+                "استهداف المؤسسة أو المرحلة أو الصف كاملًا متاح للإدارة فقط؛ "
+                "اختر مجموعة من مجموعاتك."
+            )
+
     def perform_create(self, serializer):
         self._check_can_edit(serializer.validated_data["assessment"])
+        self._check_target_scope(serializer.validated_data)
         super().perform_create(serializer)
 
     def perform_update(self, serializer):
         self._check_can_edit(serializer.instance.assessment)
+        merged = {
+            "target_type": serializer.instance.target_type,
+            "group": serializer.instance.group,
+            "student": serializer.instance.student,
+            **serializer.validated_data,
+        }
+        self._check_target_scope(merged)
         super().perform_update(serializer)
 
     def perform_destroy(self, instance):

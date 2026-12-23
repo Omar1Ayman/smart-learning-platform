@@ -69,6 +69,13 @@ class TenantSettingsView(TenantContextMixin, APIView):
         return Response(request.tenant.get_settings())
 
     def patch(self, request):
+        # The permissions section itself is OWNER-only: an admin granted
+        # settings management must not grant themselves export/billing/
+        # teacher-management or weaken role policies.
+        if "permissions" in (request.data or {}) and request.user.role != "OWNER":
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied("تعديل صلاحيات الأدوار متاح لمالك المؤسسة فقط.")
         serializer = TenantSettingsSerializer(
             data=request.data, partial=True, context={"request": request}
         )

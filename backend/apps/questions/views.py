@@ -24,6 +24,26 @@ from .models import Question, QuestionBank
 from .serializers import QuestionBankSerializer, QuestionSerializer
 
 
+def _teacher_subject_grade_pairs(tenant, user):
+    from apps.people.models import TeacherAssignment
+
+    return set(
+        TeacherAssignment.objects.for_tenant(tenant)
+        .filter(teacher=user)
+        .values_list("course__subject_id", "course__grade_id")
+    )
+
+
+def _bank_scope_q(pairs, prefix=""):
+    q = django_models.Q()
+    for subject_id, grade_id in pairs:
+        if subject_id and grade_id:
+            q |= django_models.Q(
+                **{f"{prefix}subject_id": subject_id, f"{prefix}grade_id": grade_id}
+            )
+    return q
+
+
 class QuestionBankViewSet(YearAwareViewSet):
     queryset = QuestionBank.objects.all()
     serializer_class = QuestionBankSerializer
@@ -34,7 +54,30 @@ class QuestionBankViewSet(YearAwareViewSet):
     ]
     filterset_fields = ["subject", "grade", "is_archived"]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.role in (User.Role.OWNER, User.Role.ADMIN):
+            return qs
+        if user.role == User.Role.TEACHER:
+            pairs = _teacher_subject_grade_pairs(self.request.tenant, user)
+            return qs.filter(
+                django_models.Q(created_by=user) | _bank_scope_q(pairs)
+            ).distinct()
+        return qs.none()
+
+    def _check_bank_scope(self, data, instance=None):
+        user = self.request.user
+        if user.role != User.Role.TEACHER:
+            return
+        subject = data.get("subject", getattr(instance, "subject", None))
+        grade = data.get("grade", getattr(instance, "grade", None))
+        pairs = _teacher_subject_grade_pairs(self.request.tenant, user)
+        if subject is None or grade is None or (subject.id, grade.id) not in pairs:
+            raise PermissionDenied("يمكنك إنشاء بنوك لموادك وصفوفك المسندة إليك فقط.")
+
     def perform_create(self, serializer):
+        self._check_bank_scope(serializer.validated_data)
         super().perform_create(serializer)
         log_action(
             actor=self.request.user,
@@ -45,6 +88,7 @@ class QuestionBankViewSet(YearAwareViewSet):
         )
 
     def perform_update(self, serializer):
+        self._check_bank_scope(serializer.validated_data, serializer.instance)
         super().perform_update(serializer)
         log_action(
             actor=self.request.user,
@@ -157,8 +201,20 @@ class QuestionViewSet(YearAwareViewSet):
     ordering_fields = ["created_at", "updated_at", "points", "text"]
     ordering = ["-created_at"]
 
+    def _check_question_bank_scope(self, data, instance=None):
+        user = self.request.user
+        if user.role != User.Role.TEACHER:
+            return
+        bank = data.get("bank", getattr(instance, "bank", None))
+        if bank is None:
+            return
+        pairs = _teacher_subject_grade_pairs(self.request.tenant, user)
+        if bank.created_by_id != user.id and (bank.subject_id, bank.grade_id) not in pairs:
+            raise PermissionDenied("يمكنك إضافة أسئلة لبنوك موادك وصفوفك فقط.")
+
     def perform_create(self, serializer):
         self._ensure_can_create_questions()
+        self._check_question_bank_scope(serializer.validated_data)
         super().perform_create(serializer)
         log_action(
             actor=self.request.user,
@@ -169,6 +225,7 @@ class QuestionViewSet(YearAwareViewSet):
         )
 
     def perform_update(self, serializer):
+        self._check_question_bank_scope(serializer.validated_data, serializer.instance)
         super().perform_update(serializer)
         log_action(
             actor=self.request.user,
@@ -239,10 +296,16 @@ class QuestionViewSet(YearAwareViewSet):
         user = self.request.user
         if user.role in (User.Role.OWNER, User.Role.ADMIN):
             return qs
+        if user.role != User.Role.TEACHER:
+            return qs.none()
+        pairs = _teacher_subject_grade_pairs(self.request.tenant, user)
         return qs.filter(
             django_models.Q(created_by=user)
-            | django_models.Q(review_status=Question.ReviewStatus.APPROVED)
-        )
+            | (
+                django_models.Q(review_status=Question.ReviewStatus.APPROVED)
+                & _bank_scope_q(pairs, prefix="bank__")
+            )
+        ).distinct()
 
     def _ensure_can_create_questions(self):
         if self.request.user.role == User.Role.TEACHER and not user_can(

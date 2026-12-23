@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.attendance.models import AttendanceRecord
+from apps.billing.permissions import HasFeature
 from apps.attendance.services import attendance_rate
 from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
@@ -92,7 +93,7 @@ def _build_child_summary(student, link):
 class ParentChildrenView(TenantContextMixin, APIView):
     """GET /api/v1/parent/children/ — the parent's list of children."""
 
-    permission_classes = [IsAuthenticated, IsTenantMember, IsParent]
+    permission_classes = [IsAuthenticated, IsTenantMember, IsParent, HasFeature("parent_portal")]
 
     def get(self, request):
         links = (
@@ -109,15 +110,14 @@ class ParentChildrenView(TenantContextMixin, APIView):
 class ParentChildDetailView(TenantContextMixin, APIView):
     """GET /api/v1/parent/children/{student_id}/ — child profile."""
 
-    permission_classes = [IsAuthenticated, IsTenantMember, IsParent]
+    permission_classes = [IsAuthenticated, IsTenantMember, IsParent, HasFeature("parent_portal")]
 
     def get(self, request, student_id):
         link = (
             ParentChild.objects.filter(
                 tenant=request.tenant,
                 parent=request.user,
-                student_id=student_id,
-            )
+            ).filter(Q(student_id=student_id) | Q(id=student_id))
             .select_related("student")
             .first()
         )
@@ -320,7 +320,7 @@ class AdminParentLinkViewSet(TenantContextMixin, APIView):
 class ParentWeeklyDigestView(TenantContextMixin, APIView):
     """GET /api/v1/parent/weekly-digest/ — last 7 days for each linked child."""
 
-    permission_classes = [IsAuthenticated, IsTenantMember, IsParent]
+    permission_classes = [IsAuthenticated, IsTenantMember, IsParent, HasFeature("parent_portal")]
 
     def get(self, request):
         from .digest import parent_weekly_digest

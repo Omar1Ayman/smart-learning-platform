@@ -25,7 +25,7 @@ class AuditLogViewSet(UUIDLookupMixin, TenantContextMixin, ReadOnlyModelViewSet)
     permission_classes = [IsAuthenticated, IsTenantMember, CanViewAuditLog]
 
     def get_queryset(self):
-        qs = AuditLog.objects.filter(tenant=self.request.tenant).select_related("actor")
+        qs = AuditLog.objects.filter(tenant=self.request.tenant).exclude(action__startswith="platform.").select_related("actor")
 
         action = self.request.query_params.get("action")
         if action:

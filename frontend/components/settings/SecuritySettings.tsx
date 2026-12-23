@@ -22,6 +22,7 @@ export function SecuritySettings({
   const queryClient = useQueryClient();
   const [setup, setSetup] = useState<TwoFactorSetupResponse | null>(null);
   const [enableCode, setEnableCode] = useState("");
+  const [setupPassword, setSetupPassword] = useState("");
   const [disablePassword, setDisablePassword] = useState("");
   const [disableCode, setDisableCode] = useState("");
   const [showCodes, setShowCodes] = useState(true);
@@ -39,8 +40,8 @@ export function SecuritySettings({
   });
 
   const setupMutation = useMutation({
-    mutationFn: setupTwoFactor,
-    onSuccess: (data) => { setSetup(data); setShowCodes(true); },
+    mutationFn: () => setupTwoFactor(setupPassword),
+    onSuccess: (data) => { setSetup(data); setShowCodes(true); setSetupPassword(""); },
     onError: (err) => toastError(err, "تعذّر بدء الإعداد."),
   });
 
@@ -99,9 +100,12 @@ export function SecuritySettings({
             </div>
 
             {!user?.two_factor_enabled && !setup && (
-              <Button onClick={() => setupMutation.mutate()} disabled={setupMutation.isPending} className="w-full">
-                {setupMutation.isPending ? "..." : "بدء تفعيل المصادقة الثنائية"}
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Input label="كلمة المرور الحالية" type="password" autoComplete="current-password" value={setupPassword} onChange={(e) => setSetupPassword(e.target.value)} />
+                <Button onClick={() => setupMutation.mutate()} disabled={setupMutation.isPending || !setupPassword} className="w-full">
+                  {setupMutation.isPending ? "..." : "بدء تفعيل المصادقة الثنائية"}
+                </Button>
+              </div>
             )}
 
             {setup && !user?.two_factor_enabled && (

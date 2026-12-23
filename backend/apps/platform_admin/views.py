@@ -641,7 +641,7 @@ class PlatformDemoRequestViewSet(UUIDLookupMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsPlatformAdmin]
     queryset = DemoRequest.objects.all()
     serializer_class = DemoRequestAdminSerializer
-    http_method_names = ["get", "post", "delete"]
+    http_method_names = ["get", "delete"]
 
     def destroy(self, request, pk=None):
         """Archive a DECLINED lead: hidden from lists, row kept for audit.

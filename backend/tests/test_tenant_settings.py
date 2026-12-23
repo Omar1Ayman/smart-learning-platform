@@ -129,7 +129,7 @@ def test_require_review_off_auto_approves_teacher_question(api_client):
     tenant.save()
 
     teacher = TeacherUserFactory(tenant=tenant)
-    bank = QuestionBankFactory(tenant=tenant)
+    bank = QuestionBankFactory(tenant=tenant, created_by=teacher)
 
     client = login_as(api_client, teacher)
     r = client.post(
@@ -150,7 +150,7 @@ def test_require_review_on_keeps_teacher_question_pending(api_client):
     tenant = TenantFactory()
     # Default: require_review = True
     teacher = TeacherUserFactory(tenant=tenant)
-    bank = QuestionBankFactory(tenant=tenant)
+    bank = QuestionBankFactory(tenant=tenant, created_by=teacher)
 
     client = login_as(api_client, teacher)
     r = client.post(

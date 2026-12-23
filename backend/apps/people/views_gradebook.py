@@ -79,6 +79,11 @@ class GradebookView(TenantContextMixin, APIView):
         attempts = (
             ExamAttempt.objects.for_tenant(tenant)
             .filter(student_id__in=sids, status="GRADED", score__isnull=False)
+        )
+        if user.role == "TEACHER":
+            attempts = attempts.filter(assessment__created_by=user)
+        attempts = (
+            attempts
             .select_related("assessment")
             .order_by("submitted_at", "started_at")
         )

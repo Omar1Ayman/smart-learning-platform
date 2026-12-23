@@ -4,13 +4,13 @@ import pyotp
 import pytest
 
 from .conftest import login_as
-from .factories import UserFactory
+from .factories import DEFAULT_TEST_PASSWORD, UserFactory
 
 pytestmark = pytest.mark.django_db
 
 
 def _setup_2fa(client):
-    r = client.post("/api/v1/auth/2fa/setup/")
+    r = client.post("/api/v1/auth/2fa/setup/", {"password": DEFAULT_TEST_PASSWORD}, format="json")
     assert r.status_code == 200
     return r.data
 

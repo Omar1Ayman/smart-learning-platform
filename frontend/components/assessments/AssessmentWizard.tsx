@@ -539,7 +539,7 @@ export function AssessmentWizard({ assessmentId }: { assessmentId?: string }) {
                   : undefined
               }
             >
-              {publishMutation.isPending ? "جارٍ النشر..." : "نشر الامتحان"}
+              {publishMutation.isPending ? (role === "TEACHER" ? "جارٍ الإرسال للمراجعة..." : "جارٍ النشر...") : role === "TEACHER" ? "إرسال للمراجعة" : "نشر الامتحان"}
             </Button>
           )}
 

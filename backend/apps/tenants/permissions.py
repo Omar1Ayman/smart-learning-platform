@@ -70,8 +70,8 @@ class CanExportTenant(BasePermission):
             return True
         if user.role == "ADMIN":
             return user_can(user, "admins_can_export_data")
-        if user.role == "TEACHER":
-            return user_can(user, "teachers_can_export_data")
+        # A teacher never exports the whole tenant (all PII + question
+        # bank answers), whatever the legacy toggle says.
         return False
 
 

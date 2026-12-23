@@ -84,7 +84,32 @@ class ContentViewSet(YearAwareViewSet):
                     )
                 )
             return Content.objects.for_tenant(self.request.tenant).filter(id__in=visible_ids)
-        return super().get_queryset()
+        if role == User.Role.TEACHER:
+            # Own content (any state) + published clean content scoped to
+            # assigned groups/grades/subjects. Never other teachers'
+            # drafts or other groups' material.
+            from django.db.models import Q
+
+            from apps.messaging.views_announcements import teacher_group_ids
+            from apps.people.models import TeacherAssignment
+
+            group_ids = teacher_group_ids(self.request.tenant, self.request.user)
+            pairs = TeacherAssignment.objects.for_tenant(self.request.tenant).filter(
+                teacher=self.request.user
+            ).values_list("course__subject_id", "course__grade_id")
+            subject_ids = {a for a, _ in pairs if a}
+            grade_ids = {b for _, b in pairs if b}
+            published_scope = Q(is_published=True, scan_status=Content.ScanStatus.CLEAN) & (
+                Q(group_id__in=group_ids)
+                | Q(group__isnull=True, grade_id__in=grade_ids)
+                | Q(group__isnull=True, grade__isnull=True, subject_id__in=subject_ids)
+            )
+            return super().get_queryset().filter(
+                Q(created_by=self.request.user) | published_scope
+            ).distinct()
+        if role in (User.Role.OWNER, User.Role.ADMIN):
+            return super().get_queryset()
+        return Content.objects.none()
 
     def _can_edit(self, obj, action="edit") -> bool:
         """Tenant-policy-aware write check.
@@ -116,7 +141,35 @@ class ContentViewSet(YearAwareViewSet):
         ):
             raise PermissionDenied("نشر المحتوى مباشرة غير مسموح لك حسب إعدادات المؤسسة.")
 
+    def _check_teacher_scope(self, data, instance=None):
+        if self.request.user.role != User.Role.TEACHER:
+            return
+        from apps.messaging.views_announcements import teacher_group_ids
+        from apps.people.models import TeacherAssignment
+
+        def val(field):
+            return data.get(field, getattr(instance, field, None))
+
+        group, grade, subject = val("group"), val("grade"), val("subject")
+        group_ids = teacher_group_ids(self.request.tenant, self.request.user)
+        if group is not None:
+            if group.id not in group_ids:
+                raise PermissionDenied("يمكنك إضافة محتوى لمجموعاتك المسندة إليك فقط.")
+            return
+        pairs = set(
+            TeacherAssignment.objects.for_tenant(self.request.tenant)
+            .filter(teacher=self.request.user)
+            .values_list("course__subject_id", "course__grade_id")
+        )
+        if grade is not None and subject is not None and (subject.id, grade.id) in pairs:
+            return
+        raise PermissionDenied(
+            "حدّد مجموعة من مجموعاتك، أو مادة وصفًا مسندين إليك — "
+            "المحتوى العام لكل المؤسسة متاح للإدارة فقط."
+        )
+
     def perform_create(self, serializer):
+        self._check_teacher_scope(serializer.validated_data)
         if self.request.user.role == User.Role.TEACHER and not user_can(
             self.request.user, "teachers_can_manage_own_content"
         ):
@@ -132,6 +185,7 @@ class ContentViewSet(YearAwareViewSet):
         )
 
     def perform_update(self, serializer):
+        self._check_teacher_scope(serializer.validated_data, serializer.instance)
         if not self._can_edit(serializer.instance):
             raise PermissionDenied("لا يمكنك تعديل محتوى أنشأه شخص آخر.")
         self._check_teacher_publish(serializer.validated_data, serializer.instance)
@@ -311,7 +365,11 @@ class ContentViewSet(YearAwareViewSet):
         different permissions); that matches `download`'s behavior.
         """
         content = self.get_object()
-
+        if (
+            content.scan_status != Content.ScanStatus.CLEAN
+            and request.user.role not in (User.Role.OWNER, User.Role.ADMIN)
+        ):
+            raise Http404("الملف غير متاح حاليًا.")
         if content.content_type != Content.ContentType.IMAGE or not content.file:
             raise Http404("لا توجد معاينة لهذا العنصر.")
 

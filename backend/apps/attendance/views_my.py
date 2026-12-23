@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import ParentChild, User
+from apps.billing.permissions import HasFeature
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import HasRole, IsTenantMember
 from apps.dashboard.risk import teacher_scope_enrollments, teacher_student_ids
@@ -34,7 +35,7 @@ def _name(u):
 
 
 class MyAttendanceView(TenantContextMixin, APIView):
-    permission_classes = [IsAuthenticated, IsTenantMember, HasRole("STUDENT", "PARENT")]
+    permission_classes = [IsAuthenticated, IsTenantMember, HasRole("STUDENT", "PARENT"), HasFeature("attendance")]
 
     def get(self, request):
         tenant, user = request.tenant, request.user
@@ -233,6 +234,11 @@ class ExcuseReviewView(TenantContextMixin, APIView):
             .select_for_update(),
             pk=pk,
         )
+        if user.role == "TEACHER":
+            from apps.tenants.permissions import user_can
+
+            if not user_can(user, "teachers_can_mark_attendance"):
+                return Response({"detail": "غير مسموح."}, status=status.HTTP_403_FORBIDDEN)
         if user.role == "TEACHER" and not teacher_scope_enrollments(tenant, user).filter(
             student=excuse.student
         ).exists():

@@ -58,14 +58,9 @@ def teacher_group_ids(tenant, teacher):
         .filter(Exists(whole))
         .values_list("id", flat=True)
     )
-    from apps.timetable.models import TimetableSlot
-
-    timetable_ids = set(
-        TimetableSlot.objects.for_tenant(tenant)
-        .filter(teacher=teacher)
-        .values_list("group_id", flat=True)
-    )
-    return narrowed | whole_ids | timetable_ids
+    # A timetable slot alone is NOT an assignment and must not grant
+    # roster/grades/homework/attendance scope.
+    return narrowed | whole_ids
 
 
 def _resolve_recipients(tenant, sender, audience, group):

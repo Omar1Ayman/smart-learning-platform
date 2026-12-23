@@ -781,6 +781,11 @@ class TwoFactorSetupView(APIView):
 
     def post(self, request):
         user = request.user
+        if not user.check_password(request.data.get("password") or ""):
+            return Response(
+                {"error": {"status": 403, "detail": "أدخل كلمة المرور الحالية لبدء إعداد المصادقة الثنائية."}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         if user.two_factor_enabled:
             return Response(
                 {

@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.billing.permissions import HasFeature
 from apps.audit.services import log_action
 from apps.common.mixins import TenantContextMixin
 from apps.common.permissions import (
@@ -60,6 +61,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
     serializer_class = AttendanceSessionSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [
         IsStaffForWriteActions,
+        HasFeature("attendance"),
     ]
     filterset_fields = ["group", "course", "teacher", "status", "date"]
     ordering_fields = ["date", "start_time", "status", "created_at"]
@@ -89,6 +91,8 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             )
             return qs.filter(group_id__in=student_group_ids)
 
+        if user.role != User.Role.TEACHER:
+            return qs.none()
         # TEACHER — sessions they own OR for one of their groups, via
         # the canonical teacher_group_ids resolution (same as homework).
         from apps.messaging.views_announcements import teacher_group_ids
@@ -106,9 +110,7 @@ class AttendanceSessionViewSet(YearAwareViewSet):
         if user.role == User.Role.TEACHER:
             if not teacher_can_manage_group(user, group):
                 raise PermissionDenied("لا يمكنك إنشاء جلسة لمجموعة خارج نطاق تكليفاتك.")
-            # Force teacher = caller (unless admin explicitly picks another).
-            if "teacher" not in serializer.validated_data:
-                serializer.validated_data["teacher"] = user
+            serializer.validated_data["teacher"] = user
 
         super().perform_create(serializer)
         log_action(
@@ -649,6 +651,14 @@ class AttendanceSessionViewSet(YearAwareViewSet):
             .filter(student_code=code, role=User.Role.STUDENT)
             .first()
         )
+        if student is not None and request.user.role == User.Role.TEACHER:
+            from apps.dashboard.risk import teacher_student_ids
+            from apps.tenants.permissions import user_can as _uc
+
+            if not _uc(request.user, "teachers_can_mark_attendance") or (
+                student.id not in teacher_student_ids(request.tenant, request.user)
+            ):
+                student = None
         if student is None:
             return Response(
                 {
@@ -939,6 +949,10 @@ class AttendanceSessionViewSet(YearAwareViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        if request.user.role == User.Role.TEACHER and not teacher_can_manage_group(
+            request.user, schedule.group
+        ):
+            raise PermissionDenied("لا يمكنك بدء حصة لمجموعة خارج نطاق تكليفاتك.")
         today_date = dj_tz.localdate(timezone=request.tenant.tzinfo)
 
         # Resume: if a session for this group today already exists, return it.
@@ -1159,7 +1173,7 @@ class GroupScheduleViewSet(YearAwareViewSet):
 class MarkQRView(TenantContextMixin, APIView):
     """POST /attendance/mark-qr/ — student scans the QR."""
 
-    permission_classes = [IsAuthenticated, IsTenantMember, HasRole("STUDENT")]
+    permission_classes = [IsAuthenticated, IsTenantMember, HasRole("STUDENT"), HasFeature("attendance")]
 
     def post(self, request):
         serializer = MarkQRInputSerializer(data=request.data)

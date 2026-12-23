@@ -1,8 +1,8 @@
 import { apiClient } from "@/lib/api/client";
 import type { TwoFactorSetupResponse } from "@/types";
 
-export async function setupTwoFactor() {
-  const { data } = await apiClient.post<TwoFactorSetupResponse>("/auth/2fa/setup/");
+export async function setupTwoFactor(password: string) {
+  const { data } = await apiClient.post<TwoFactorSetupResponse>("/auth/2fa/setup/", { password });
   return data;
 }
 

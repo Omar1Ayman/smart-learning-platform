@@ -34,10 +34,18 @@ def can_issue_credential_link(actor, target: User) -> bool:
         return False
     if actor.id == target.id or actor.role == User.Role.OWNER:
         return True
-    return actor.role == User.Role.ADMIN and target.role not in (
+    if actor.role != User.Role.ADMIN or target.role in (
         User.Role.OWNER,
         User.Role.ADMIN,
-    )
+    ):
+        return False
+    if target.role == User.Role.TEACHER:
+        # Minting a teacher's bearer link IS teacher management: respect
+        # the owner's admins_can_manage_teachers policy.
+        from apps.tenants.permissions import user_can
+
+        return user_can(actor, "admins_can_manage_teachers")
+    return True
 
 
 def build_invitation_url(user: User) -> str:

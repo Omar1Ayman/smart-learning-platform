@@ -55,7 +55,7 @@ function AdmissionCard({
     onSuccess: () => {
       setError("");
       toastSuccess("حُدّثت حالة الطلب");
-      qc.invalidateQueries({ queryKey: ["admissions"] });
+      qc.invalidateQueries({ queryKey: ["admissions"], refetchType: "all" });
     },
     onError: (e) => {
       setPendingStatus(null);
@@ -73,7 +73,17 @@ function AdmissionCard({
     onSuccess: () => {
       setError("");
       toastSuccess("أُرشف الطلب");
-      qc.invalidateQueries({ queryKey: ["admissions"] });
+      // Remove from every cached list immediately (except the ARCHIVED
+      // filter view), then refetch — invalidation alone left the card
+      // visible until reload.
+      qc.setQueriesData({ queryKey: ["admissions"] }, (old: unknown) => {
+        if (!old || typeof old !== "object") return old;
+        const data = old as { results?: AdmissionRow[]; count?: number };
+        if (!Array.isArray(data.results)) return old;
+        const results = data.results.filter((r) => r.id !== admission.id);
+        return { ...data, results, count: Math.max((data.count ?? results.length) - (data.results.length - results.length), 0) };
+      });
+      qc.invalidateQueries({ queryKey: ["admissions"], refetchType: "all" });
     },
     onError: (e) => { setError(apiMessage(e, "تعذّر أرشفة الطلب.")); toastError(e, "تعذّر أرشفة الطلب."); },
   });

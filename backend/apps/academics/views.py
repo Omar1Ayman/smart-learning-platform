@@ -94,7 +94,63 @@ def _require_staff_detail(request):
         raise PermissionDenied("تفاصيل الهيكل الأكاديمي متاحة للعاملين فقط.")
 
 
-class AcademicYearViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
+class ScopedStructureMixin:
+    """Structure reads scoped to caller: O/A tenant; T assigned
+    subject/grade/course; S own grade; Pa children's grades."""
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.role in ("OWNER", "ADMIN"):
+            return qs
+        tenant = self.request.tenant
+        if user.role == "TEACHER":
+            pairs = TeacherAssignment.objects.for_tenant(tenant).filter(
+                teacher=user
+            ).values_list("course_id", "course__subject_id", "course__grade_id",
+                          "course__academic_year_id")
+            course_ids = {a for a, _, _, _ in pairs}
+            subject_ids = {b for _, b, _, _ in pairs}
+            grade_ids = {c for _, _, c, _ in pairs}
+            year_ids = {d for _, _, _, d in pairs}
+        elif user.role in ("STUDENT", "PARENT"):
+            if user.role == "STUDENT":
+                student_ids = [user.id]
+            else:
+                from apps.accounts.models import ParentChild
+                student_ids = list(ParentChild.objects.filter(
+                    tenant=tenant, parent=user).values_list("student_id", flat=True))
+            enrollments = Enrollment.objects.for_tenant(tenant).filter(
+                student_id__in=student_ids, status=Enrollment.Status.ACTIVE
+            ).values_list("group__grade_id", "academic_year_id")
+            grade_ids = {a for a, _ in enrollments}
+            year_ids = {b for _, b in enrollments}
+            courses = Course.objects.for_tenant(tenant).filter(grade_id__in=grade_ids)
+            course_ids = set(courses.values_list("id", flat=True))
+            subject_ids = set(courses.values_list("subject_id", flat=True))
+        else:
+            return qs.none()
+        name = qs.model.__name__
+        if name == "Subject":
+            return qs.filter(id__in=subject_ids)
+        if name == "Course":
+            return qs.filter(id__in=course_ids)
+        if name == "Grade":
+            return qs.filter(id__in=grade_ids)
+        if name == "Stage":
+            return qs.filter(grades__id__in=grade_ids).distinct()
+        if name == "AcademicYear":
+            return qs.filter(id__in=year_ids)
+        if name == "Term":
+            return qs.filter(academic_year_id__in=year_ids)
+        if name == "Chapter":
+            return qs.filter(course_id__in=course_ids)
+        if name == "Lesson":
+            return qs.filter(chapter__course_id__in=course_ids)
+        return qs.none()
+
+
+class AcademicYearViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = AcademicYear.objects.all()
     serializer_class = AcademicYearSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -103,6 +159,8 @@ class AcademicYearViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
     @action(detail=True, methods=["get"], url_path="close-preflight")
     def close_preflight(self, request, pk=None):
         """GET /academic-years/<id>/close-preflight/ — readiness report."""
+        if request.user.role not in ("OWNER", "ADMIN"):
+            raise PermissionDenied("هذا التقرير متاح للإدارة فقط.")
         year = self.get_object()
         from .services import close_preflight
 
@@ -209,7 +267,7 @@ class AcademicYearViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
         return Response(AcademicYearSerializer(year).data)
 
 
-class TermViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
+class TermViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Term.objects.all()
     serializer_class = TermSerializer
     draft_write_allowed = True
@@ -217,7 +275,7 @@ class TermViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     filterset_fields = ["academic_year"]
 
 
-class StageViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
+class StageViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = Stage.objects.all()
     serializer_class = StageSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -264,7 +322,7 @@ class StageViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
         )
 
 
-class GradeViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
+class GradeViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = Grade.objects.all()
     serializer_class = GradeSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
@@ -451,13 +509,13 @@ class GroupViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
         )
 
 
-class SubjectViewSet(GuardedStructureDeleteMixin, TenantScopedViewSet):
+class SubjectViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, TenantScopedViewSet):
     queryset = Subject.objects.all()
     serializer_class = SubjectSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
 
 
-class CourseViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
+class CourseViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
     draft_write_allowed = True
@@ -600,6 +658,8 @@ class CourseViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
     @action(detail=False, methods=["get"], url_path="import_template")
     def import_template(self, request):
         """GET /courses/import_template/ — download XLSX curriculum template."""
+        if request.user.role not in ("OWNER", "ADMIN"):
+            raise PermissionDenied("هذا الملف متاح للإدارة فقط.")
         from .import_service import build_template_xlsx
 
         buf = build_template_xlsx()
@@ -772,14 +832,14 @@ class CourseViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
         )
 
 
-class ChapterViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
+class ChapterViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Chapter.objects.all()
     serializer_class = ChapterSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
     filterset_fields = ["course"]
 
 
-class LessonViewSet(GuardedStructureDeleteMixin, YearAwareViewSet):
+class LessonViewSet(ScopedStructureMixin, GuardedStructureDeleteMixin, YearAwareViewSet):
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
     permission_classes = TenantScopedViewSet.permission_classes + [IsAdminForWriteActions]
