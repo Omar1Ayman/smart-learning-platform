@@ -210,6 +210,9 @@ EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
 # Weekly parent digest emails: off unless explicitly enabled (and --send is passed).
 PARENT_DIGEST_EMAILS_ENABLED = config("PARENT_DIGEST_EMAILS_ENABLED", default=False, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@smart-learning.local")
+# Production settings recompute this from env completeness; dashboard SMTP
+# can still enable sending at runtime (apps.common.emailing).
+EMAIL_DISABLED = False
 
 # Reset links are bearer credentials sitting in inboxes; 1 hour is
 # plenty and shrinks the exposure window vs the previous 3 days.

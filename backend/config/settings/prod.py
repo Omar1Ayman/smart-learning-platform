@@ -50,31 +50,35 @@ if missing_database_variables:
 if not FRONTEND_URL.startswith("https://"):  # noqa: F405
     raise RuntimeError("FRONTEND_URL must use HTTPS in production.")
 
-# --- Wave E1 — require a real email backend in production ---
-# Silently dropping password-reset emails is worse than a hard fail at
-# boot. If you're using a third-party transactional email API (SendGrid
-# HTTP API, Mailgun, Postmark), override EMAIL_BACKEND to its backend
-# AND set EMAIL_HOST_USER to the API key. Any SMTP-based provider works
-# out of the box.
-if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":  # noqa: F405
-    raise RuntimeError(
-        "EMAIL_BACKEND must not be the console backend in production. "
-        "Set EMAIL_BACKEND, EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD "
-        "in your environment (see .env.production.example)."
+# --- Outbound email: optional at boot, honest when unconfigured ---
+# The platform owner configures SMTP from the dashboard (encrypted at
+# rest), so production must boot before that step is done. Environment
+# SMTP is the fallback. Until either source is complete, outbound email
+# is disabled (EMAIL_DISABLED) instead of crashing the whole platform
+# or silently pretending messages were delivered. Required production
+# secrets/hosts/database/HTTPS checks above and below stay fail-closed.
+_SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+_NON_DELIVERING_BACKENDS = {
+    "django.core.mail.backends.console.EmailBackend",
+    "django.core.mail.backends.locmem.EmailBackend",
+}
+if DEFAULT_FROM_EMAIL.endswith(".local") and "@" in EMAIL_HOST_USER:  # noqa: F405
+    # The SMTP account itself is a real sender address.
+    DEFAULT_FROM_EMAIL = EMAIL_HOST_USER  # noqa: F405
+_env_email_configured = (
+    EMAIL_BACKEND not in _NON_DELIVERING_BACKENDS  # noqa: F405
+    and not DEFAULT_FROM_EMAIL.endswith(".local")  # noqa: F405
+    and (
+        EMAIL_BACKEND != _SMTP_BACKEND  # noqa: F405
+        or bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)  # noqa: F405
     )
-# Explicit opt-in: EMAIL_BACKEND=...locmem.EmailBackend disables outbound
-# email (e.g. before SMTP credentials exist). Password-reset emails will
-# not be delivered until a real SMTP backend is configured.
-EMAIL_DISABLED = EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend"  # noqa: F405
-if not EMAIL_DISABLED and DEFAULT_FROM_EMAIL.endswith(".local"):  # noqa: F405
-    raise RuntimeError(
-        "DEFAULT_FROM_EMAIL must be a real sender address in production "
-        "(the .local placeholder is rejected/spam-flagged by receivers)."
-    )
-if not EMAIL_DISABLED and (not EMAIL_HOST or not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD):  # noqa: F405
-    raise RuntimeError(
-        "EMAIL_HOST, EMAIL_HOST_USER, and EMAIL_HOST_PASSWORD must be set in production."
-    )
+)
+EMAIL_DISABLED = not _env_email_configured
+if EMAIL_DISABLED:
+    # Never let a partial/console configuration attempt delivery.
+    # Dashboard SMTP (apps.common.emailing) overrides this at send time
+    # once the owner completes it; no env password is required for that.
+    EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 # --- HTTPS / proxies ---
 # Railway terminates TLS at its edge and forwards X-Forwarded-Proto. Trust

@@ -454,12 +454,12 @@ def _send_absence_email(session, record, is_warning: bool = False) -> bool:
     the alert is visible in the platform even if the email is missed.
     """
     from django.conf import settings
-    from django.core.mail import EmailMultiAlternatives
     from django.template import TemplateDoesNotExist
     from django.template.loader import render_to_string
     from django.utils import timezone as dj_tz
 
     from apps.accounts.models import ParentChild
+    from apps.common.emailing import send_platform_mail
     from apps.notifications.services import notify
 
     student = record.student
@@ -512,16 +512,18 @@ def _send_absence_email(session, record, is_warning: bool = False) -> bool:
         text_body = fallback_body
 
     try:
-        msg = EmailMultiAlternatives(
-            subject=subject,
-            body=text_body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[parent_email],
+        # One sending path for the whole platform: dashboard SMTP first,
+        # complete environment SMTP second, honestly unsent otherwise.
+        email_sent = (
+            send_platform_mail(
+                subject,
+                text_body,
+                [parent_email],
+                fail_silently=False,
+                html_message=html_body,
+            )
+            == 1
         )
-        if html_body:
-            msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
-        email_sent = True
     except Exception:
         email_sent = False
 

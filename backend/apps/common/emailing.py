@@ -6,16 +6,18 @@ derived from SECRET_KEY and is never returned by any API. The same
 encrypt/decrypt helpers protect the TOTP secret (apps.accounts.
 two_factor), so there is exactly one at-rest encryption scheme.
 
-When owner SMTP is not configured, sending falls back to Django's
-configured EMAIL_BACKEND (which production settings force to be real,
-or explicitly disabled via locmem).
+When owner SMTP is not configured, sending falls back to a complete
+environment SMTP/backend configuration. If neither source is complete,
+production settings set EMAIL_DISABLED and sending returns 0 honestly
+instead of crashing at boot or pretending delivery happened. Dashboard
+SMTP therefore works without any environment password.
 """
 
 import base64
 import hashlib
 
 from django.conf import settings
-from django.core.mail import EmailMessage, get_connection
+from django.core.mail import EmailMultiAlternatives, get_connection
 
 
 def _fernet():
@@ -59,6 +61,8 @@ def _owner_smtp_ready(branding) -> bool:
         branding
         and branding.smtp_enabled
         and branding.smtp_host
+        and branding.smtp_username
+        and (branding.smtp_from_email or branding.contact_email)
         and decrypt_secret(branding.smtp_password_encrypted)
     )
 
@@ -69,8 +73,12 @@ def email_disabled() -> bool:
     return getattr(settings, "EMAIL_DISABLED", False)
 
 
-def send_platform_mail(subject, message, recipient_list, fail_silently=False):
+def send_platform_mail(
+    subject, message, recipient_list, fail_silently=False, html_message=None
+):
     recipients = [address for address in recipient_list if address]
+    if not recipients:
+        return 0
     branding = _branding()
     if _owner_smtp_ready(branding):
         connection = get_connection(
@@ -84,14 +92,16 @@ def send_platform_mail(subject, message, recipient_list, fail_silently=False):
             timeout=15,
             fail_silently=fail_silently,
         )
-        from_email = (
-            branding.smtp_from_email
-            or branding.contact_email
-            or settings.DEFAULT_FROM_EMAIL
-        )
-        return EmailMessage(
+        from_email = branding.smtp_from_email or branding.contact_email
+        email = EmailMultiAlternatives(
             subject, message, from_email, recipients, connection=connection
-        ).send(fail_silently=fail_silently)
-    return EmailMessage(
-        subject, message, settings.DEFAULT_FROM_EMAIL, recipients
-    ).send(fail_silently=fail_silently)
+        )
+    elif getattr(settings, "EMAIL_DISABLED", False):
+        return 0
+    else:
+        email = EmailMultiAlternatives(
+            subject, message, settings.DEFAULT_FROM_EMAIL, recipients
+        )
+    if html_message:
+        email.attach_alternative(html_message, "text/html")
+    return email.send(fail_silently=fail_silently)
