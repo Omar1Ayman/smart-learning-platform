@@ -19,3 +19,19 @@ if os.environ.get("RUN_MIGRATIONS_ON_STARTUP") == "1":
     from django.core.management import call_command
 
     call_command("migrate", interactive=False, verbosity=1)
+# One-shot demo-login repair switch, same pattern as migrations above:
+# inert unless RUN_DEMO_SEED_ON_STARTUP=1 for a single deploy. The seed
+# command's own guard still requires SMART_ALLOW_DEMO_SEED set to its
+# documented confirmation phrase, and operator demo passwords come from
+# SMART_DEMO_SEED_<ROLE>_PASSWORD env vars (never printed). Turn the
+# switch off and clear those env vars immediately after the repair.
+if os.environ.get("RUN_DEMO_SEED_ON_STARTUP") == "1":
+    from django.core.management import call_command
+
+    call_command(
+        "seed_demo_school",
+        allow_demo_seed=True,
+        rotate_passwords=True,
+        interactive=False,
+        verbosity=1,
+    )

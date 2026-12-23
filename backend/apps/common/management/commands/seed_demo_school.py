@@ -21,8 +21,10 @@ Safety / idempotency:
   - Plain re-run changes no passwords and prints NO credentials (the
     previously issued ones keep working but are not recoverable); it
     only re-extends the pro subscription. ``--rotate-passwords``
-    explicitly issues fresh passwords for the existing demo accounts
-    and revokes their sessions.
+    explicitly issues fresh passwords for the existing demo accounts,
+    revokes their sessions, and repairs demo usability (reactivates demo
+    users, clears stale demo 2FA, re-enables the public page, recreates
+    any missing hero account) without deleting demo data.
   - ``--refresh`` deletes ONLY the demo-noor tenant (FK-safe order,
     see apps.tenants.deletion) and rebuilds it from scratch.
   - With DEBUG=False it refuses to run without the double opt-in
@@ -335,6 +337,7 @@ class Command(BaseCommand):
             with transaction.atomic():
                 self._ensure_subscription(existing)
                 if options["rotate_passwords"]:
+                    self._repair_existing_demo(existing)
                     rotated = rotate_passwords(
                         User.objects.filter(tenant=existing).order_by("role", "id"),
                         self.credentials,
@@ -382,6 +385,107 @@ class Command(BaseCommand):
                 f"Demo identifier already used by another tenant "
                 f"('{clash.tenant.name if clash.tenant else 'platform'}'). Aborting."
             )
+
+    def _repair_existing_demo(self, tenant):
+        """Restore demo usability during explicit password rotation.
+
+        Rotation is the operator's deliberate "make the demo logins work
+        again" action, so it also repairs the states that otherwise make
+        a rotated password useless: deactivated demo users, a stale 2FA
+        enrollment nobody can complete, a disabled public page, or a
+        missing hero account. Only the marker-verified demo tenant is
+        touched; existing demo data is preserved (no refresh/rebuild).
+        """
+        settings_data = dict(tenant.settings or {})
+        public_site = dict(settings_data.get("public_site") or {})
+        public_site["enabled"] = True
+        settings_data["public_site"] = public_site
+        tenant.settings = settings_data
+        tenant.save(update_fields=["settings", "updated_at"])
+
+        User.objects.filter(tenant=tenant).update(
+            is_active=True,
+            two_factor_enabled=False,
+            two_factor_secret="",
+            two_factor_recovery_codes=[],
+        )
+
+        heroes = [
+            # (lookup, role, create kwargs)
+            (
+                {"email": OWNER_EMAIL},
+                User.Role.OWNER,
+                {"email": OWNER_EMAIL, "first_name": "عمر", "last_name": "النور"},
+            ),
+            (
+                {"phone": ADMIN_PHONE},
+                User.Role.ADMIN,
+                {
+                    "email": None,
+                    "phone": ADMIN_PHONE,
+                    "first_name": "هبة",
+                    "last_name": "الشرقاوي",
+                },
+            ),
+            (
+                {"phone": HERO_TEACHER_PHONE},
+                User.Role.TEACHER,
+                {
+                    "email": None,
+                    "phone": HERO_TEACHER_PHONE,
+                    "first_name": "محمد",
+                    "last_name": "حسن",
+                },
+            ),
+            (
+                {"student_code": "NOOR-1002"},
+                User.Role.STUDENT,
+                {
+                    "email": None,
+                    "student_code": "NOOR-1002",
+                    "first_name": "مريم",
+                    "last_name": "عبد الله",
+                },
+            ),
+            (
+                {"phone": HERO_PARENT_PHONE},
+                User.Role.PARENT,
+                {
+                    "email": None,
+                    "phone": HERO_PARENT_PHONE,
+                    "first_name": "خالد",
+                    "last_name": "إبراهيم",
+                },
+            ),
+        ]
+        repaired = {}
+        for lookup, role, create_kwargs in heroes:
+            user = User.objects.filter(**lookup).first()
+            if user is not None and user.tenant_id != tenant.id:
+                raise CommandError(
+                    "Demo hero identifier already used by another tenant. Aborting."
+                )
+            if user is None:
+                # Unusable password until rotate_passwords runs immediately
+                # after this repair in the same transaction.
+                user = User.objects.create_user(
+                    password=None, tenant=tenant, role=role, **create_kwargs
+                )
+            elif user.role != role or not user.is_active:
+                user.role = role
+                user.is_active = True
+                user.save(update_fields=["role", "is_active", "updated_at"])
+            repaired[role] = user
+
+        ParentChild.objects.get_or_create(
+            tenant=tenant,
+            parent=repaired[User.Role.PARENT],
+            student=repaired[User.Role.STUDENT],
+            defaults={
+                "relationship": ParentChild.Relationship.FATHER,
+                "is_primary": True,
+            },
+        )
 
     def _ensure_subscription(self, tenant):
         from apps.billing.default_plans import ensure_default_plans

@@ -453,3 +453,67 @@ def test_cleanup_test_tenants_safety(demo):
     assert Tenant.objects.filter(slug="real-noor").exists()
     assert Tenant.objects.filter(slug="test-omar").exists()  # Omar account protects it
     assert not DemoRequest.objects.filter(school_name__startswith="TEST").exists()
+
+
+def test_rotate_passwords_repairs_demo_logins(demo):
+    """Rotation restores a demo whose logins stopped working.
+
+    Regression: all five hero logins were rejected in production while
+    the tenant still existed. Rotating must reactivate demo users,
+    clear stale demo 2FA, re-enable the public page, recreate a
+    missing hero account, and issue working passwords — without
+    rebuilding (deleting) the demo data.
+    """
+    heroes = {
+        "OWNER": "owner@demo-noor.school",
+        "ADMIN": "01005550101",
+        "TEACHER": "01005550111",
+        "STUDENT": "NOOR-1002",
+        "PARENT": "01005550201",
+    }
+    # Break the demo the ways production can: deactivated users, a 2FA
+    # enrollment nobody can complete, public page off, one hero deleted.
+    User.objects.filter(tenant=demo).update(
+        is_active=False,
+        two_factor_enabled=True,
+        two_factor_secret="stale-secret",
+        two_factor_recovery_codes=["stale"],
+    )
+    settings_data = dict(demo.settings or {})
+    public_site = dict(settings_data.get("public_site") or {})
+    public_site["enabled"] = False
+    settings_data["public_site"] = public_site
+    demo.settings = settings_data
+    demo.save(update_fields=["settings"])
+    # Simulate a missing hero identifier (deleting the student is
+    # restricted by exam attempts, exactly as in production).
+    User.objects.filter(tenant=demo, student_code="NOOR-1002").update(
+        student_code="NOOR-9999"
+    )
+
+    passwords = {
+        f"SMART_DEMO_SEED_{role}_PASSWORD": f"Demo-{role}-Repair#2026!"
+        for role in heroes
+    }
+    with mock.patch.dict(os.environ, passwords):
+        seed(rotate_passwords=True)
+
+    demo.refresh_from_db()
+    assert demo.settings["public_site"]["enabled"] is True
+    assert User.objects.filter(tenant=demo).count() == 83
+    assert not User.objects.filter(tenant=demo, is_active=False).exists()
+    assert not User.objects.filter(tenant=demo, two_factor_enabled=True).exists()
+
+    client = APIClient()
+    for role, identifier in heroes.items():
+        resp = client.post(
+            "/api/v1/auth/login/",
+            {
+                "identifier": identifier,
+                "password": passwords[f"SMART_DEMO_SEED_{role}_PASSWORD"],
+            },
+            format="json",
+        )
+        assert resp.status_code == 200, (role, resp.data)
+        assert not resp.data.get("requires_2fa"), role
+    assert client.get("/api/v1/public/school/demo-noor/").status_code == 200
