@@ -31,6 +31,13 @@ export function LandingNavbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen]);
+
   const dashboardHref = isPlatformAdmin ? "/platform" : "/dashboard";
 
   return (
@@ -44,15 +51,15 @@ export function LandingNavbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4">
         <Link href="/" className="flex min-w-0 items-center gap-2">
           <PlatformLogo logoUrl={branding.logo_url} primaryColor={branding.primary_color} size={38} />
-          <span className="whitespace-nowrap font-display text-[15px] font-extrabold leading-tight text-ink sm:text-base">{branding.platform_name}</span>
+          <span className="min-w-0 truncate font-display text-[15px] font-extrabold leading-tight text-ink sm:text-base">{branding.platform_name}</span>
         </Link>
 
-        <nav className="items-center hidden gap-6 md:flex">
+        <nav className="hidden items-center gap-5 xl:flex 2xl:gap-6" aria-label="التنقل الرئيسي">
           {LINKS.map((l) => (
             <Link 
               key={l.href} 
               href={l.href} 
-              className="text-sm font-medium text-ink-700 hover:text-ink transition-colors"
+              className="whitespace-nowrap text-sm font-medium text-ink-700 transition-colors hover:text-ink"
             >
               {branding.copy_texts[l.key]}
             </Link>
@@ -64,7 +71,7 @@ export function LandingNavbar() {
           {status === "anonymous" && (
             <Link
               href="/login"
-              className="hidden text-sm font-medium text-ink-700 hover:text-ink md:inline-block"
+              className="hidden whitespace-nowrap text-sm font-medium text-ink-700 hover:text-ink xl:inline-block"
             >
               {branding.copy_texts.nav_login}
             </Link>
@@ -72,14 +79,14 @@ export function LandingNavbar() {
           {status === "authenticated" && (
             <Link
               href={dashboardHref}
-              className="hidden text-sm font-bold text-ink-700 hover:text-ink md:inline-block"
+              className="hidden whitespace-nowrap text-sm font-bold text-ink-700 hover:text-ink xl:inline-block"
             >
               لوحتي
             </Link>
           )}
           <Link
             href="/request-demo"
-            className="hidden min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold text-white transition-transform active:scale-95 sm:inline-flex" style={{ background: branding.primary_color }}
+            className="hidden min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold text-white transition-transform active:scale-95 sm:inline-flex" style={{ background: branding.primary_color }}
           >
             {branding.copy_texts.nav_demo}
           </Link>
@@ -89,7 +96,7 @@ export function LandingNavbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="landing-mobile-navigation"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="grid h-10 w-10 place-items-center rounded-lg text-ink hover:bg-ink-50 md:hidden"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink hover:bg-ink-50 xl:hidden"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -98,7 +105,7 @@ export function LandingNavbar() {
       {mobileMenuOpen && (
         <nav
           id="landing-mobile-navigation"
-          className="border-t border-line bg-paper-elevated px-6 py-3 md:hidden"
+          className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-line bg-paper-elevated px-4 py-3 sm:px-6 xl:hidden"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {LINKS.map((link) => (
@@ -106,7 +113,7 @@ export function LandingNavbar() {
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
               >
                 {branding.copy_texts[link.key]}
               </Link>
@@ -114,7 +121,7 @@ export function LandingNavbar() {
             <Link
               href="/request-demo"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
+              className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
             >
               {branding.copy_texts.nav_demo}
             </Link>
@@ -122,7 +129,7 @@ export function LandingNavbar() {
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50"
               >
                 {branding.copy_texts.nav_login}
               </Link>
@@ -131,7 +138,7 @@ export function LandingNavbar() {
               <Link
                 href={dashboardHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-ink-50"
               >
                 لوحتي
               </Link>

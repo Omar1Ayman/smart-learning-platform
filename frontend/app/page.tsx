@@ -41,8 +41,8 @@ export default function LandingPage(){
   <LandingNavbar/>
   <section className="landing-hero relative isolate flex min-h-[92svh] items-center overflow-hidden bg-slate-950">
    <HeroCarousel fill heroImageUrl={branding.hero_image_url} slides={branding.carousel_slides} autoplay={branding.carousel_autoplay} intervalSeconds={branding.carousel_interval_seconds} transitionMs={branding.carousel_transition_ms}/>
-   <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-l from-slate-950/85 via-slate-950/60 to-blue-950/35 dark:from-slate-950/90 dark:via-slate-950/70 dark:to-blue-950/45"/>
-   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-slate-950/80 to-transparent"/>
+   <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-slate-950/70 via-slate-950/45 to-slate-950/70 lg:bg-gradient-to-l lg:from-slate-950/85 lg:via-slate-950/55 lg:to-blue-950/25"/>
+   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-32 bg-gradient-to-t from-slate-950/75 to-transparent"/>
    <div className={`${wrap} pointer-events-none relative z-10 grid min-w-0 grid-cols-1 items-center gap-8 pb-28 pt-16 sm:pt-20 lg:pb-32 lg:pt-24`}>
     <div className="min-w-0 text-center text-white lg:max-w-2xl lg:text-start">
      <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-extrabold text-cyan-100 shadow-sm backdrop-blur sm:text-sm"><span className="h-2 w-2 shrink-0 rotate-45 bg-violet-400"/>{branding.hero_eyebrow}</span>
@@ -64,7 +64,7 @@ export default function LandingPage(){
    <DashboardPreview imageUrl={branding.dashboard_image_url}/>
   </div></section>
 
-  <section className="border-b border-line bg-paper-elevated"><div className={`${wrap} grid grid-cols-2 gap-2 py-6 text-center lg:grid-cols-4`}>{[["٥ أدوار داخل المؤسسة","مالك · إدارة · معلم · طالب · ولي أمر"],["٤ أنواع أسئلة","موضوعية ومقالية بمراجعة المعلم"],["دخول دون بريد إجباري","كود طالب ورقم جوال"],["هوية بصرية مخصصة","في الباقة الاحترافية"]].map(([a,b])=><div key={a} className="px-2 py-2"><p className="font-display text-xl font-extrabold sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>)}</div></section>
+  <section className="border-b border-line bg-paper-elevated"><div className={`${wrap} grid grid-cols-2 gap-2 py-6 text-center lg:grid-cols-4`}>{[["٥ أدوار داخل المؤسسة","مالك · إدارة · معلم · طالب · ولي أمر"],["٤ أنواع أسئلة","موضوعية ومقالية بمراجعة المعلم"],["دخول دون بريد إجباري","كود طالب ورقم جوال"],["هوية بصرية مخصصة","في الباقة الاحترافية"]].map(([a,b])=><div key={a} className="px-2 py-2"><p className="font-display text-lg font-extrabold leading-snug sm:text-2xl">{a}</p><p className="mt-1 text-xs leading-5 text-ink-500">{b}</p></div>)}</div></section>
 
   <section className="py-14 sm:py-20"><div className={wrap}>
    <Heading eyebrow="أنواع المؤسسات" title={branding.institution_title} text={branding.institution_subtitle}/>
